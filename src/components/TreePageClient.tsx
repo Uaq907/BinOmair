@@ -33,6 +33,7 @@ export default function TreePageClient({
   const [showPhotos, setShowPhotos] = useState(showMalePhotosDefault);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [person, setPerson] = useState<PersonDetailView | null>(null);
+  const [personLoading, setPersonLoading] = useState(false);
   const [collapsed, setCollapsed] = useState<Set<string>>(() => buildDefaultCollapsedSet(treeRoot, 3));
   const [branchView, setBranchView] = useState<"all" | "محمد" | "علي" | "خليفة">("all");
   const [exportScope, setExportScope] = useState<"all" | "محمد" | "علي" | "خليفة">("all");
@@ -63,8 +64,20 @@ export default function TreePageClient({
 
   const loadPerson = useCallback(async (id: string) => {
     setSelectedId(id);
-    const res = await fetch(`/api/persons/${id}`);
-    if (res.ok) setPerson(await res.json());
+    setPersonLoading(true);
+    try {
+      const res = await fetch(`/api/persons/${id}`);
+      if (res.ok) setPerson(await res.json());
+      else setPerson(null);
+    } finally {
+      setPersonLoading(false);
+    }
+  }, []);
+
+  const closePerson = useCallback(() => {
+    setPerson(null);
+    setSelectedId(null);
+    setPersonLoading(false);
   }, []);
 
   const toggleCollapse = useCallback((id: string) => {
@@ -169,15 +182,14 @@ export default function TreePageClient({
       </div>
 
       <p className="shrink-0 bg-[#f4efe6] px-3 py-1 text-center text-[10px] text-[#6b5c4a] md:text-xs">
-        اضغط على الاسم للتفاصيل — زر + / − لفتح وإغلاق الفروع
+        اضغط على الاسم لفتح التفاصيل في اللوحة الجانبية — زر + / − لفتح وإغلاق الفروع
       </p>
 
       <PersonModal
         person={person}
-        onClose={() => {
-          setPerson(null);
-          setSelectedId(null);
-        }}
+        open={selectedId !== null}
+        loading={personLoading}
+        onClose={closePerson}
         onNavigate={loadPerson}
         canEdit={canEdit}
       />

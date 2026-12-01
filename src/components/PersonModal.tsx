@@ -20,131 +20,183 @@ export type PersonDetailView = {
 
 type Props = {
   person: PersonDetailView | null;
+  open: boolean;
+  loading?: boolean;
   onClose: () => void;
   onNavigate: (id: string) => void;
   canEdit?: boolean;
 };
 
-export default function PersonModal({ person, onClose, onNavigate, canEdit }: Props) {
-  if (!person) return null;
-
-  const displayName = person.treeDisplayName ?? person.firstName;
-
+export default function PersonModal({ person, open, loading, onClose, onNavigate, canEdit }: Props) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
-      <div
-        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-xl"
-        onClick={(e) => e.stopPropagation()}
+    <>
+      {/* تظليل خفيف على الشجرة فقط — بدون حجب كامل */}
+      <button
+        type="button"
+        aria-label="إغلاق اللوحة"
+        className={`fixed inset-0 z-30 bg-[#14243d]/15 transition-opacity duration-300 ${
+          open ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0"
+        }`}
+        onClick={onClose}
+      />
+
+      <aside
+        className={`fixed inset-y-0 right-0 z-40 flex w-[min(100vw,22rem)] flex-col border-l-2 border-[#d4af37]/50 bg-[#faf7f0] shadow-[-12px_0_40px_rgba(20,36,61,0.18)] transition-transform duration-300 ease-out md:w-[26rem] ${
+          open ? "translate-x-0" : "translate-x-full"
+        }`}
         dir="rtl"
+        aria-hidden={!open}
       >
-        <div className="mb-4 flex items-start justify-between gap-3">
-          <div>
-            <h2 className="text-xl font-bold text-gray-900">{displayName}</h2>
-            <span
-              className={`mt-1 inline-block rounded-full px-2 py-0.5 text-xs ${
-                person.isDeceased ? "border border-dashed border-gray-400 bg-gray-100 text-gray-700" : "bg-green-100 text-green-800"
-              }`}
+        <header className="shrink-0 border-b border-[#d4af37]/30 bg-gradient-to-l from-[#1a2f4d] to-[#14243d] px-4 py-3 text-[#f5e6b8]">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-base font-bold md:text-lg">
+              {loading && !person ? "جاري التحميل…" : person ? person.treeDisplayName ?? person.firstName : "بطاقة الفرد"}
+            </h2>
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-lg border border-[#d4af37]/40 px-2.5 py-1 text-sm hover:bg-white/10"
             >
-              {person.isDeceased ? "متوفى — رحمه الله" : "حي"}
-            </span>
+              إغلاق
+            </button>
           </div>
-          <button type="button" onClick={onClose} className="text-2xl leading-none text-gray-400 hover:text-gray-700">
-            ×
-          </button>
-        </div>
+        </header>
 
-        {person.photoUrl && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={person.photoUrl} alt="" className="mb-4 h-32 w-32 rounded-xl object-cover" />
-        )}
+        <div className="min-h-0 flex-1 overflow-y-auto p-4">
+          {loading && !person && (
+            <div className="flex flex-col items-center gap-3 py-12 text-sm text-[#6b5c4a]">
+              <span className="h-8 w-8 animate-spin rounded-full border-2 border-[#c9a227] border-t-transparent" />
+              جاري جلب البيانات…
+            </div>
+          )}
 
-        <dl className="space-y-3 text-sm">
-          {person.phone && (
-            <div>
-              <dt className="text-gray-500">الهاتف</dt>
-              <dd className="font-medium" dir="ltr">
-                {person.phone}
-              </dd>
-            </div>
+          {!loading && !person && open && (
+            <p className="py-8 text-center text-sm text-red-700">تعذّر تحميل بيانات هذا الفرد.</p>
           )}
-          {person.father && (
-            <div>
-              <dt className="text-gray-500">الأب</dt>
-              <dd>
-                <button type="button" className="text-blue-600 hover:underline" onClick={() => onNavigate(person.father!.id)}>
-                  {person.father.firstName}
-                </button>
-              </dd>
-            </div>
-          )}
-          {person.mother && (
-            <div>
-              <dt className="text-gray-500">الوالدة</dt>
-              <dd>
-                <button type="button" className="text-blue-600 hover:underline" onClick={() => onNavigate(person.mother!.id)}>
-                  {person.mother.firstName}
-                </button>
-              </dd>
-            </div>
-          )}
-          {person.spouses.length > 0 && (
-            <div>
-              <dt className="text-gray-500">الزوج / الزوجة</dt>
-              <dd className="flex flex-wrap gap-2">
-                {person.spouses.map((s) => (
-                  <button key={s.id} type="button" className="text-blue-600 hover:underline" onClick={() => onNavigate(s.id)}>
-                    {s.firstName}
-                  </button>
-                ))}
-              </dd>
-            </div>
-          )}
-          {person.children.length > 0 && (
-            <div>
-              <dt className="text-gray-500">الأبناء والبنات</dt>
-              <dd className="flex flex-wrap gap-2">
-                {person.children.map((c) => (
-                  <button
-                    key={c.id}
-                    type="button"
-                    className={`rounded-full px-2 py-0.5 hover:underline ${c.isDeceased ? "bg-gray-100 text-gray-600" : "bg-orange-50 text-blue-700"}`}
-                    onClick={() => onNavigate(c.id)}
-                  >
-                    {c.firstName}
-                  </button>
-                ))}
-              </dd>
-            </div>
-          )}
-          {person.isDeceased && (
+
+          {person && (
             <>
-              {person.deathDate && (
-                <div>
-                  <dt className="text-gray-500">تاريخ الوفاة</dt>
-                  <dd>{new Date(person.deathDate).toLocaleDateString("ar-AE")}</dd>
-                </div>
+              <h3 className="mb-2 text-xl font-bold text-[#14243d]">{person.treeDisplayName ?? person.firstName}</h3>
+              <span
+                className={`mb-4 inline-block rounded-full px-2.5 py-0.5 text-xs ${
+                  person.isDeceased
+                    ? "border border-dashed border-gray-400 bg-gray-100 text-gray-700"
+                    : "bg-green-100 text-green-800"
+                }`}
+              >
+                {person.isDeceased ? "متوفى — رحمه الله" : "حي"}
+              </span>
+
+              {person.photoUrl && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={person.photoUrl} alt="" className="mb-4 h-32 w-32 rounded-xl object-cover shadow-md" />
               )}
-              {person.graveNumber && (
-                <div>
-                  <dt className="text-gray-500">رقم القبر</dt>
-                  <dd>{person.graveNumber}</dd>
+
+              <dl className="space-y-3 text-sm">
+                {person.phone && (
+                  <div>
+                    <dt className="text-[#6b5c4a]">الهاتف</dt>
+                    <dd className="font-medium text-[#14243d]" dir="ltr">
+                      {person.phone}
+                    </dd>
+                  </div>
+                )}
+                {person.father && (
+                  <div>
+                    <dt className="text-[#6b5c4a]">الأب</dt>
+                    <dd>
+                      <button
+                        type="button"
+                        className="font-medium text-[#1e5a8a] hover:underline"
+                        onClick={() => onNavigate(person.father!.id)}
+                      >
+                        {person.father.firstName}
+                      </button>
+                    </dd>
+                  </div>
+                )}
+                {person.mother && (
+                  <div>
+                    <dt className="text-[#6b5c4a]">الوالدة</dt>
+                    <dd>
+                      <button
+                        type="button"
+                        className="font-medium text-[#1e5a8a] hover:underline"
+                        onClick={() => onNavigate(person.mother!.id)}
+                      >
+                        {person.mother.firstName}
+                      </button>
+                    </dd>
+                  </div>
+                )}
+                {person.spouses.length > 0 && (
+                  <div>
+                    <dt className="text-[#6b5c4a]">الزوج / الزوجة</dt>
+                    <dd className="flex flex-wrap gap-2">
+                      {person.spouses.map((s) => (
+                        <button
+                          key={s.id}
+                          type="button"
+                          className="text-[#1e5a8a] hover:underline"
+                          onClick={() => onNavigate(s.id)}
+                        >
+                          {s.firstName}
+                        </button>
+                      ))}
+                    </dd>
+                  </div>
+                )}
+                {person.children.length > 0 && (
+                  <div>
+                    <dt className="text-[#6b5c4a]">الأبناء والبنات</dt>
+                    <dd className="flex flex-wrap gap-2">
+                      {person.children.map((c) => (
+                        <button
+                          key={c.id}
+                          type="button"
+                          className={`rounded-full px-2 py-0.5 hover:underline ${
+                            c.isDeceased ? "bg-gray-100 text-gray-600" : "bg-[#fff3dc] text-[#1e5a8a]"
+                          }`}
+                          onClick={() => onNavigate(c.id)}
+                        >
+                          {c.firstName}
+                        </button>
+                      ))}
+                    </dd>
+                  </div>
+                )}
+                {person.isDeceased && (
+                  <>
+                    {person.deathDate && (
+                      <div>
+                        <dt className="text-[#6b5c4a]">تاريخ الوفاة</dt>
+                        <dd className="text-[#14243d]">{new Date(person.deathDate).toLocaleDateString("ar-AE")}</dd>
+                      </div>
+                    )}
+                    {person.graveNumber && (
+                      <div>
+                        <dt className="text-[#6b5c4a]">رقم القبر</dt>
+                        <dd className="text-[#14243d]">{person.graveNumber}</dd>
+                      </div>
+                    )}
+                  </>
+                )}
+              </dl>
+
+              {canEdit && (
+                <div className="mt-6 border-t border-[#d4af37]/25 pt-4">
+                  <Link
+                    href={`/admin/members?edit=${person.id}`}
+                    className="inline-block rounded-lg bg-[#1a2f4d] px-4 py-2 text-sm text-[#f5e6b8] hover:bg-[#14243d]"
+                  >
+                    تعديل البيانات
+                  </Link>
                 </div>
               )}
             </>
           )}
-        </dl>
-
-        {canEdit && (
-          <div className="mt-6 border-t pt-4">
-            <Link
-              href={`/admin/members?edit=${person.id}`}
-              className="inline-block rounded-lg bg-blue-600 px-4 py-2 text-sm text-white hover:bg-blue-700"
-            >
-              تعديل البيانات
-            </Link>
-          </div>
-        )}
-      </div>
-    </div>
+        </div>
+      </aside>
+    </>
   );
 }
