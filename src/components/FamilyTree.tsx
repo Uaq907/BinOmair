@@ -38,6 +38,7 @@ import {
   dynamicLevelGapMultiplier,
 } from "@/lib/tree-auto-view";
 import { nodeHeight as layoutNodeHeight, nodeWidth as layoutNodeWidth } from "@/lib/tree-node-size";
+import { TREE_LABEL_FONT_FAMILY, treeLabelFont } from "@/lib/tree-label-font";
 
 export type FamilyTreeHandle = {
   zoomIn: () => void;
@@ -499,10 +500,11 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
         .attr("dominant-baseline", "central")
         .attr("y", labelY)
         .attr("class", "tree-node-label")
+        .style("font-family", TREE_LABEL_FONT_FAMILY)
+        .style("direction", "rtl")
         .attr("font-size", fs)
         .attr("font-weight", isRoot || isMainTier ? 700 : 600)
         .attr("fill", color)
-        .attr("direction", "rtl")
         .attr("pointer-events", "none")
         .text(name);
 
@@ -513,6 +515,7 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
           .attr("dominant-baseline", "central")
           .attr("y", 14)
           .attr("class", "tree-node-label")
+          .style("font-family", TREE_LABEL_FONT_FAMILY)
           .attr("font-size", 11)
           .attr("fill", "#6b7280")
           .attr("pointer-events", "none")
@@ -525,6 +528,7 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
           .attr("text-anchor", "middle")
           .attr("y", 52)
           .attr("class", "tree-node-label")
+          .style("font-family", TREE_LABEL_FONT_FAMILY)
           .attr("font-size", 10)
           .attr("fill", THEME.gold)
           .attr("opacity", 0.85)
@@ -622,7 +626,7 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
   return (
     <div
       ref={containerRef}
-      className="tree-canvas relative h-full w-full overflow-hidden bg-transparent"
+      className={`tree-canvas relative h-full w-full overflow-hidden bg-transparent ${treeLabelFont.className}`}
       data-tree-canvas
     >
       <svg ref={svgRef} className="h-full w-full" aria-label="شجرة العائلة" />

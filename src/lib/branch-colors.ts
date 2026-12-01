@@ -96,5 +96,5 @@ export function nodePillTextPoster(branch: BranchKey, deceased: boolean, isMainT
   if (deceased) return "#4b5563";
   if (isMainTier && branch !== "center") return BRANCH_PLAQUE[branch].text;
   if (branch === "center") return BRANCH_STYLES.center.text;
-  return "#fffef9";
+  return BRANCH_STYLES[branch].text;
 }

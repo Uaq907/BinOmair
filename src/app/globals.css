@@ -35,7 +35,7 @@ body {
 }
 
 .tree-canvas text.tree-node-label {
-  font-family: var(--font-tree), var(--font-arabic), "Noto Sans Arabic", "Cairo", Tahoma, Arial, sans-serif;
+  font-family: "Noto Sans Arabic", "Cairo", Tahoma, Arial, sans-serif;
 }
 
 .scrollbar-none {
