@@ -60,6 +60,7 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
   const svgRef = useRef<SVGSVGElement>(null);
   const zoomLayerRef = useRef<d3.Selection<SVGGElement, unknown, null, undefined> | null>(null);
   const zoomBehaviorRef = useRef<d3.ZoomBehavior<SVGSVGElement, unknown> | null>(null);
+  const layoutRadiusRef = useRef(400);
   const [size, setSize] = useState({ w: 1200, h: 800 });
 
   const filteredRoot = useMemo(() => filterTreeBySearch(root, searchQuery), [root, searchQuery]);
@@ -88,7 +89,11 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
     const zoom = zoomBehaviorRef.current;
     const g = zoomLayerRef.current;
     if (!svg || !zoom || !g) return;
-    const bounds = (g.node() as SVGGElement).getBBox();
+    let bounds = (g.node() as SVGGElement).getBBox();
+    if (bounds.width < 8 || bounds.height < 8) {
+      const r = layoutRadiusRef.current + 120;
+      bounds = { x: -r, y: -r, width: r * 2, height: r * 2 } as DOMRect;
+    }
     const scale = Math.min(
       0.88 / Math.max(bounds.width / size.w, bounds.height / size.h),
       4,
@@ -125,6 +130,7 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
     const levelGap = Math.max(112, Math.min(220, 98 + siblingMax * 6));
     const depthMax = maxDepth(displayRoot);
     const radius = Math.max(depthMax * levelGap + 100, Math.min(width, height) / 2 - 20);
+    layoutRadiusRef.current = radius;
 
     const hierarchy = d3.hierarchy(displayRoot, (d) => d.children);
     const tree = d3
@@ -337,8 +343,12 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
 
   useEffect(() => {
     draw();
-    const t = window.setTimeout(() => fitView(), 150);
-    return () => window.clearTimeout(t);
+    const t1 = window.setTimeout(() => fitView(), 200);
+    const t2 = window.setTimeout(() => fitView(), 750);
+    return () => {
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+    };
   }, [draw, fitView]);
 
   if (!displayRoot) {
