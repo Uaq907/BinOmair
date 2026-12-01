@@ -29,17 +29,25 @@ export default function TreeTopBar({
 }: Props) {
   return (
     <header
-      className="relative z-30 shrink-0 border-b-2 text-white shadow-md"
+      className="relative z-30 shrink-0 overflow-hidden border-b-2 text-white shadow-md"
       style={{
         borderColor: THEME.gold,
         background: `linear-gradient(180deg, #1a3050 0%, ${THEME.navy} 42%, #0c1828 100%)`,
       }}
     >
-      <div className="flex flex-wrap items-center gap-2 px-3 py-2.5 md:gap-3 md:px-5 lg:px-6">
-        <div className="flex shrink-0 items-center gap-2.5">
+      <div
+        className="pointer-events-none absolute inset-0 opacity-[0.14]"
+        aria-hidden
+        style={{
+          backgroundImage:
+            "repeating-linear-gradient(45deg, transparent, transparent 2px, rgba(255,255,255,0.03) 2px, rgba(255,255,255,0.03) 4px)",
+        }}
+      />
+      <div className="relative flex flex-wrap items-center gap-2 px-3 py-2.5 md:gap-3 md:px-5 lg:flex-nowrap lg:gap-4 lg:px-6">
+        <div className="flex shrink-0 items-center gap-2.5 lg:order-1">
           <TreeLogo className="h-11 w-11 shrink-0 md:h-12 md:w-12" />
           <h1
-            className="max-w-[9rem] text-base font-bold leading-snug md:max-w-none md:text-xl"
+            className="max-w-[9rem] font-[family-name:var(--font-title)] text-base font-bold leading-snug md:max-w-none md:text-[1.35rem]"
             style={{
               color: "#e8d5a3",
               textShadow: "0 1px 0 rgba(0,0,0,0.4), 0 0 18px rgba(212,175,55,0.22)",
@@ -49,7 +57,10 @@ export default function TreeTopBar({
           </h1>
         </div>
 
-        <form className="mx-auto w-full min-w-0 max-w-lg flex-1 basis-full sm:basis-0" onSubmit={(e) => e.preventDefault()}>
+        <form
+          className="w-full min-w-0 flex-1 basis-full lg:order-2 lg:max-w-xl"
+          onSubmit={(e) => e.preventDefault()}
+        >
           <div className="relative">
             <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400" aria-hidden>
               <SearchIcon />
@@ -64,7 +75,7 @@ export default function TreeTopBar({
           </div>
         </form>
 
-        <div className="flex w-full flex-wrap items-center gap-1.5 sm:mr-auto sm:w-auto">
+        <div className="flex w-full flex-wrap items-center justify-end gap-1.5 lg:order-3 lg:w-auto lg:shrink-0">
           <BranchSwitch value={branchView} onChange={onBranchView} showPhotos={showPhotos} onShowPhotos={onShowPhotos} />
           <OutlineBtn label="PNG" onClick={() => onExport("png")} />
           <OutlineBtn label="JPG" onClick={() => onExport("jpeg")} />
