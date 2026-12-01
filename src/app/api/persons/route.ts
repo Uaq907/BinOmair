@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createPerson, type PersonInput } from "@/lib/person-service";
+import { findSimilarPersons } from "@/lib/person-similar";
 import { getSession, canEditFamily, canModerate } from "@/lib/auth";
 import { canCreateUnderParent } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
@@ -21,6 +22,7 @@ const createSchema = z.object({
   fatherNameText: z.string().nullable().optional(),
   notes: z.string().nullable().optional(),
   submitForReview: z.boolean().optional(),
+  confirmNewPerson: z.boolean().optional(),
 });
 
 export async function GET() {
@@ -70,6 +72,22 @@ export async function POST(req: Request) {
       },
     });
     return NextResponse.json({ pending: true });
+  }
+
+  if (!body.confirmNewPerson) {
+    const similar = await findSimilarPersons(body.firstName, {
+      fatherId: body.fatherId ?? null,
+    });
+    if (similar.length) {
+      return NextResponse.json(
+        {
+          code: "SIMILAR_EXISTS",
+          candidates: similar,
+          message: "يوجد أشخاص بنفس الاسم — اختر الموجود أو أضف شخصاً جديداً",
+        },
+        { status: 409 },
+      );
+    }
   }
 
   try {

@@ -86,27 +86,9 @@ export type PersonInput = {
   wifeIds?: string[];
 };
 
-export async function assertNoDuplicate(
-  firstName: string,
-  fatherId: string | null | undefined,
-  motherId: string | null | undefined,
-  excludeId?: string,
-) {
-  const existing = await prisma.person.findFirst({
-    where: {
-      firstName,
-      fatherId: fatherId ?? null,
-      motherId: motherId ?? null,
-      ...(excludeId ? { NOT: { id: excludeId } } : {}),
-    },
-  });
-  if (existing) {
-    throw new Error("يوجد فرد بنفس الاسم ونفس الأبوين.");
-  }
-}
+export type CreatePersonOptions = { confirmNewPerson?: boolean };
 
-export async function createPerson(data: PersonInput) {
-  await assertNoDuplicate(data.firstName, data.fatherId, data.motherId);
+export async function createPerson(data: PersonInput, _opts?: CreatePersonOptions) {
   const person = await prisma.person.create({
     data: {
       firstName: data.firstName.trim(),
@@ -140,10 +122,6 @@ export async function createPerson(data: PersonInput) {
 }
 
 export async function updatePerson(id: string, data: Partial<PersonInput>) {
-  if (data.firstName) {
-    await assertNoDuplicate(data.firstName, data.fatherId, data.motherId, id);
-  }
-
   const updateData: Prisma.PersonUpdateInput = {};
   if (data.firstName) updateData.firstName = data.firstName.trim();
   if (data.gender) updateData.gender = data.gender;

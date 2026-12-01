@@ -1,6 +1,7 @@
 import { PrismaClient, Gender } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { familySeedTree, type SeedNode } from "./seed-data";
+import { isProductionDatabase, refuseDestructiveDb } from "../src/lib/db-guard";
 
 const prisma = new PrismaClient();
 
@@ -24,6 +25,9 @@ async function insertTree(node: SeedNode, fatherId: string | null) {
 }
 
 async function main() {
+  if (isProductionDatabase()) {
+    refuseDestructiveDb("محظور: المسح الكامل لقاعدة Production — استخدم scripts/sync-reference-tree.ts");
+  }
   if (process.env.SEED_FULL_WIPE !== "1") {
     console.error(
       "⚠️ prisma/seed.ts يحذف كل الأشخاص. للإنتاج استخدم: npx tsx scripts/sync-reference-tree.ts",

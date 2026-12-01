@@ -1,15 +1,18 @@
 /**
  * نسخة احتياطية JSON كاملة (أشخاص، زيجات، إعدادات، حسابات دون كلمات مرور).
+ * المسار: BACKUP_DIR (يفضل Volume على Railway: /data/backups)
+ * رفع اختياري: BACKUP_UPLOAD_URL + BACKUP_UPLOAD_TOKEN
  */
 import { PrismaClient } from "@prisma/client";
 import fs from "node:fs";
 import path from "node:path";
+import { ensureBackupDir, mirrorBackupPayload, resolveBackupDir } from "../src/lib/backup-path";
 
 const prisma = new PrismaClient();
 
 async function main() {
-  const outDir = path.join(process.cwd(), "artifacts", "backups");
-  fs.mkdirSync(outDir, { recursive: true });
+  const outDir = resolveBackupDir();
+  ensureBackupDir(outDir);
   const stamp = new Date().toISOString().replace(/[:.]/g, "-");
   const outFile = path.join(outDir, `backup-${stamp}.json`);
 
@@ -44,7 +47,18 @@ async function main() {
   };
 
   fs.writeFileSync(outFile, JSON.stringify(payload, null, 2), "utf8");
-  console.log(JSON.stringify({ ok: true, file: outFile, counts: payload.counts }, null, 2));
+  await mirrorBackupPayload(payload, outFile);
+
+  const mirrorLocal = process.env.BACKUP_MIRROR_PATH?.trim();
+  if (mirrorLocal) {
+    const mirrorDir = path.resolve(mirrorLocal);
+    ensureBackupDir(mirrorDir);
+    const mirrorFile = path.join(mirrorDir, path.basename(outFile));
+    fs.copyFileSync(outFile, mirrorFile);
+    console.log(JSON.stringify({ mirroredTo: mirrorFile }));
+  }
+
+  console.log(JSON.stringify({ ok: true, file: outFile, dir: outDir, counts: payload.counts }, null, 2));
 }
 
 main()

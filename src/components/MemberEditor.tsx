@@ -100,7 +100,7 @@ export default function MemberEditor({ people, editId }: Props) {
     window.location.reload();
   };
 
-  const addChild = async () => {
+  const addChild = async (confirmNewPerson = false) => {
     if (!editing || !form.firstName.trim()) return;
     const res = await fetch("/api/persons", {
       method: "POST",
@@ -109,8 +109,20 @@ export default function MemberEditor({ people, editId }: Props) {
         firstName: form.firstName,
         gender: form.gender,
         fatherId: editing,
+        confirmNewPerson,
       }),
     });
+    const data = await res.json().catch(() => ({}));
+    if (res.status === 409 && data.code === "SIMILAR_EXISTS") {
+      const list = (data.candidates as { pathLabel: string }[] | undefined)
+        ?.map((c) => c.pathLabel)
+        .join("\n");
+      const addAnyway = window.confirm(
+        `${data.message ?? "يوجد أشخاص بنفس الاسم"}\n\n${list ?? ""}\n\nهل تريد إضافة شخص جديد على أي حال؟`,
+      );
+      if (addAnyway) return addChild(true);
+      return;
+    }
     if (res.ok) {
       setMessage("تم إضافة المولود.");
       window.location.reload();
@@ -263,7 +275,7 @@ export default function MemberEditor({ people, editId }: Props) {
           حفظ
         </button>
         {editing && (
-          <button type="button" onClick={addChild} className="rounded border px-4 py-2">
+          <button type="button" onClick={() => void addChild()} className="rounded border px-4 py-2">
             إضافة مولود (بالاسم الحالي)
           </button>
         )}

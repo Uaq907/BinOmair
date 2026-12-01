@@ -3,7 +3,8 @@ import { z } from "zod";
 import { getSession, canEditFamily } from "@/lib/auth";
 import { canCreateUnderParent, canEditPerson } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
-import { createPerson, assertNoDuplicate } from "@/lib/person-service";
+import { createPerson } from "@/lib/person-service";
+import { findSimilarPersons } from "@/lib/person-similar";
 
 const linkChildSchema = z.object({
   action: z.literal("link_child"),
@@ -40,6 +41,7 @@ const createChildSchema = z.object({
   gender: z.enum(["MALE", "FEMALE"]),
   fatherId: z.string(),
   motherId: z.string().nullable().optional(),
+  confirmNewPerson: z.boolean().optional(),
 });
 
 const bodySchema = z.discriminatedUnion("action", [
@@ -65,11 +67,6 @@ export async function POST(req: Request) {
     if (!existing) return NextResponse.json({ error: "غير موجود" }, { status: 404 });
     if (existing.fatherId && existing.fatherId !== body.fatherId) {
       return NextResponse.json({ error: "الفرد مربوط بأب آخر مسبقاً" }, { status: 400 });
-    }
-    try {
-      await assertNoDuplicate(existing.firstName, body.fatherId, body.motherId ?? existing.motherId, body.personId);
-    } catch (e) {
-      return NextResponse.json({ error: e instanceof Error ? e.message : "تكرار" }, { status: 400 });
     }
     const updated = await prisma.person.update({
       where: { id: body.personId },
@@ -149,14 +146,17 @@ export async function POST(req: Request) {
   if (body.action === "create_child") {
     const allowed = await canCreateUnderParent(session, body.fatherId, body.motherId ?? null);
     if (!allowed) return NextResponse.json({ error: "غير مسموح" }, { status: 403 });
-    const dup = await prisma.person.findFirst({
-      where: {
-        firstName: body.firstName.trim(),
-        fatherId: body.fatherId,
-        motherId: body.motherId ?? null,
-      },
-    });
-    if (dup) return NextResponse.json({ error: "الاسم موجود — اختر «ربط موجود»", existingId: dup.id }, { status: 409 });
+    const similar = await findSimilarPersons(body.firstName, { fatherId: body.fatherId });
+    if (similar.length && !body.confirmNewPerson) {
+      return NextResponse.json(
+        {
+          code: "SIMILAR_EXISTS",
+          candidates: similar,
+          message: "يوجد أشخاص بنفس الاسم — اختر الموجود أو أضف شخصاً جديداً",
+        },
+        { status: 409 },
+      );
+    }
     const child = await createPerson(body);
     await prisma.auditLog.create({
       data: { userId: session.id, action: "CREATE_CHILD", entity: "Person", entityId: child.id, details: body },

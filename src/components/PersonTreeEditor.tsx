@@ -57,6 +57,9 @@ export default function PersonTreeEditor({
   });
 
   const [childForm, setChildForm] = useState({ firstName: "", gender: "MALE" as "MALE" | "FEMALE" });
+  const [similarChild, setSimilarChild] = useState<
+    { id: string; firstName: string; gender: string; pathLabel: string }[] | null
+  >(null);
   const [spouseMode, setSpouseMode] = useState<"family" | "external">("family");
   const [extSpouse, setExtSpouse] = useState({ firstName: "", fatherNameText: "", siblingName: "" });
 
@@ -140,7 +143,7 @@ export default function PersonTreeEditor({
     onNavigate(hit.id);
   };
 
-  const createChild = async () => {
+  const createChild = async (confirmNewPerson = false) => {
     if (!personId || !person || !childForm.firstName.trim()) return;
     const fatherId = fatherIdForChild(person, personId);
     if (!fatherId) {
@@ -157,18 +160,21 @@ export default function PersonTreeEditor({
         gender: childForm.gender,
         fatherId,
         motherId: person.gender === "FEMALE" ? personId : null,
+        confirmNewPerson,
       }),
     });
     setSaving(false);
     const data = await res.json();
-    if (res.status === 409 && data.existingId) {
-      flash("يوجد فرد بنفس الاسم — اختره من البحث للربط", true);
+    if (res.status === 409 && data.code === "SIMILAR_EXISTS") {
+      setSimilarChild(data.candidates ?? []);
+      flash(data.message ?? "يوجد أشخاص بنفس الاسم", true);
       return;
     }
     if (!res.ok) {
       flash(data.error ?? "فشل الإضافة", true);
       return;
     }
+    setSimilarChild(null);
     flash("تم إضافة الابن/البنت");
     setChildForm({ firstName: "", gender: "MALE" });
     onRefresh();
@@ -304,7 +310,43 @@ export default function PersonTreeEditor({
                 <option value="MALE">ابن</option>
                 <option value="FEMALE">ابنة</option>
               </select>
-              <button type="button" onClick={createChild} className="w-full rounded-lg bg-[#1a2f4d] py-2 text-[#f5e6b8]">
+              {similarChild && similarChild.length > 0 && (
+                <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs">
+                  <p className="mb-2 font-semibold text-amber-900">أسماء مشابهة مسجلة:</p>
+                  <ul className="mb-2 max-h-32 space-y-1 overflow-y-auto">
+                    {similarChild.map((c) => (
+                      <li key={c.id}>
+                        <button
+                          type="button"
+                          className="text-right text-[#1a2f4d] underline"
+                          onClick={() =>
+                            linkExistingChild({
+                              id: c.id,
+                              firstName: c.firstName,
+                              gender: c.gender,
+                              label: c.pathLabel,
+                            })
+                          }
+                        >
+                          {c.firstName} — {c.pathLabel}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                  <button
+                    type="button"
+                    className="w-full rounded border border-amber-600 py-1.5 text-amber-900"
+                    onClick={() => void createChild(true)}
+                  >
+                    إضافة شخص جديد على أي حال
+                  </button>
+                </div>
+              )}
+              <button
+                type="button"
+                onClick={() => void createChild(false)}
+                className="w-full rounded-lg bg-[#1a2f4d] py-2 text-[#f5e6b8]"
+              >
                 حفظ الابن/البنت
               </button>
             </fieldset>
