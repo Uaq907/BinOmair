@@ -1,0 +1,28 @@
+{
+  "auditedAt": "2026-12-01T18:52:51.396Z",
+  "methodology": {
+    "referenceSource": "شجرة الملصق الأصلي — نسخة يدوية في data/poster-image-tree.ts (مستقلة عن prisma/seed-data)",
+    "matchingRule": "كل فرد يُقارَن بمسار كامل: بن عمير آل علي > … > الاسم (لتمييز التكرار)",
+    "databaseSource": "Production PostgreSQL عبر Railway — لقطة backup 2026-12-01T18:38:21Z",
+    "mutationsPolicy": "لا حذف ولا دمج ولا تعديل fatherId لأي سجل موجود"
+  },
+  "summary": {
+    "personsOnPosterReference": 173,
+    "personsInDatabase": 173,
+    "uniquePathsInDatabase": 173,
+    "missingFromDatabase": 0,
+    "addedRecovered": 0,
+    "fatherLinkMismatches": 0,
+    "extraInDatabaseNotOnPoster": 0,
+    "duplicateSamePathInDatabase": 0,
+    "totalAfterReview": 173
+  },
+  "missingPaths": [],
+  "recoveredAdded": [],
+  "fatherMismatchDetails": [],
+  "extraPathsInDatabase": [],
+  "imageOcrNotes": [
+    "قراءة آلية للصورة قد تخطئ (مثل: مياد بدل مايد، بندر بدل بدر، حمود بدل حميد) — المرجع المعتمد في هذا التقرير هو النص اليدوي من الملصق.",
+    "إذا لاحظت اسماً على الصورة وغير موجود في التقرير، أرسل الاسم مع موقعه (تحت من) وسيُضاف دون المساس بالموجودين."
+  ]
+}

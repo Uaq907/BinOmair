@@ -10,7 +10,10 @@ const prisma = new PrismaClient();
 
 async function loadPeople(arg?: string): Promise<DbPersonRow[]> {
   if (arg?.endsWith(".json")) {
-    const raw = JSON.parse(readFileSync(arg, "utf8")) as {
+    let text = readFileSync(arg, "utf8");
+    const jsonStart = text.indexOf("{");
+    if (jsonStart > 0) text = text.slice(jsonStart);
+    const raw = JSON.parse(text) as {
       people?: DbPersonRow[];
       persons?: DbPersonRow[];
     };

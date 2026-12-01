@@ -21,6 +21,8 @@
     "tree:sync:dry": "tsx scripts/sync-reference-tree.ts --dry-run",
     "tree:compare-prod": "tsx scripts/compare-seed-production.ts",
     "tree:compare-order": "tsx scripts/compare-sibling-order.ts",
+    "tree:audit-poster": "tsx scripts/audit-poster-vs-database.ts",
+    "tree:add-missing-poster": "tsx scripts/add-missing-poster-persons.ts",
     "visual:compare": "tsx scripts/visual-compare.ts",
     "db:setup": "prisma db push && npm run db:seed",
     "db:studio": "prisma studio"
