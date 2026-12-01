@@ -1,6 +1,6 @@
 export default function GoldRibbons() {
   return (
-  <div className="pointer-events-none absolute inset-x-0 top-0 z-[1] h-10 overflow-hidden opacity-90" aria-hidden>
+  <div className="pointer-events-none absolute inset-x-0 top-0 z-[1] hidden h-10 overflow-hidden opacity-90 sm:block" aria-hidden>
       <svg className="h-full w-full" viewBox="0 0 1200 40" preserveAspectRatio="none">
         <defs>
           <linearGradient id="ribbon-gold-top" x1="0" x2="0" y1="0" y2="1">

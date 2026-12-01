@@ -25,6 +25,7 @@ import {
   polarToScreen,
   type TreeLayoutStyle,
 } from "@/lib/tree-layout-styles";
+import type { LayoutBounds } from "@/lib/layout-bounds";
 import { nodeWidth as layoutNodeWidth } from "@/lib/tree-node-size";
 
 export type FamilyTreeHandle = {
@@ -67,6 +68,7 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
   const zoomLayerRef = useRef<d3.Selection<SVGGElement, unknown, null, undefined> | null>(null);
   const zoomBehaviorRef = useRef<d3.ZoomBehavior<SVGSVGElement, unknown> | null>(null);
   const layoutRadiusRef = useRef(400);
+  const layoutBoundsRef = useRef<LayoutBounds | null>(null);
   const [size, setSize] = useState({ w: 1200, h: 800 });
 
   const filteredRoot = useMemo(() => filterTreeBySearch(root, searchQuery), [root, searchQuery]);
@@ -95,16 +97,20 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
     const zoom = zoomBehaviorRef.current;
     const g = zoomLayerRef.current;
     if (!svg || !zoom || !g) return;
-    let bounds = (g.node() as SVGGElement).getBBox();
-    if (bounds.width < 8 || bounds.height < 8) {
-      const r = layoutRadiusRef.current + 120;
-      bounds = { x: -r, y: -r, width: r * 2, height: r * 2 } as DOMRect;
-    }
     const isNarrow = size.w < 768;
-    const fitPadding = isNarrow ? 0.97 : 0.88;
+    const fitPadding = isNarrow ? 0.94 : 0.86;
+    const box = layoutBoundsRef.current;
+    const bounds =
+      box ??
+      ({
+        x: -layoutRadiusRef.current,
+        y: -layoutRadiusRef.current,
+        width: layoutRadiusRef.current * 2,
+        height: layoutRadiusRef.current * 2,
+      } as LayoutBounds);
     const scale = Math.min(
       fitPadding / Math.max(bounds.width / size.w, bounds.height / size.h),
-      isNarrow ? 2.8 : 4,
+      isNarrow ? 2.6 : 3.8,
     );
     const midX = bounds.x + bounds.width / 2;
     const midY = bounds.y + bounds.height / 2;
@@ -141,8 +147,14 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
     const levelGap = Math.round(
       Math.max(105, Math.min(175, 95 + depthMax * 4 + siblingMax * 1.5)) * density,
     );
-    const { mode, rootNode, extent } = computeLayout(layoutStyle, displayRoot, levelGap, depthMax);
+    const { mode, rootNode, extent, bounds: layoutBounds } = computeLayout(
+      layoutStyle,
+      displayRoot,
+      levelGap,
+      depthMax,
+    );
     layoutRadiusRef.current = extent;
+    layoutBoundsRef.current = layoutBounds;
     const useClassicLinks = layoutStyle === "classic";
     const useRadial = mode === "radial";
 
@@ -431,6 +443,12 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
       window.clearTimeout(t2);
     };
   }, [draw, fitView]);
+
+  useEffect(() => {
+    const onResize = () => window.requestAnimationFrame(() => fitView());
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, [fitView]);
 
   if (!displayRoot) {
     return (

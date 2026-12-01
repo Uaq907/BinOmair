@@ -2,7 +2,7 @@ import * as d3 from "d3";
 import type * as d3h from "d3";
 import type { D3TreeNode } from "@/lib/tree";
 import { branchForFirstName, type BranchKey } from "@/lib/branch-colors";
-import { nodeWidth, tierForDepth } from "@/lib/tree-node-size";
+import { nodeHeight, nodeWidth, tierForDepth } from "@/lib/tree-node-size";
 
 export type CartesianPoint = { x: number; y: number };
 
@@ -34,19 +34,26 @@ function shiftSubtree(root: D3TreeNode, dx: number, dy: number, pos: Map<string,
   }
 }
 
-function subtreeBBox(node: D3TreeNode, pos: Map<string, CartesianPoint>, pad = 52) {
+function subtreeBBox(node: D3TreeNode, pos: Map<string, CartesianPoint>, pad = 20) {
   let minX = Infinity;
   let minY = Infinity;
   let maxX = -Infinity;
   let maxY = -Infinity;
-  for (const id of collectIds(node)) {
-    const p = pos.get(id);
-    if (!p) continue;
-    minX = Math.min(minX, p.x);
-    minY = Math.min(minY, p.y);
-    maxX = Math.max(maxX, p.x);
-    maxY = Math.max(maxY, p.y);
-  }
+  const walk = (n: D3TreeNode, depth: number) => {
+    const p = pos.get(n.id);
+    if (p) {
+      const tier = tierOf(n, depth);
+      const isMain = depth === 1;
+      const w = nodeWidth(n.name, false, tier);
+      const h = nodeHeight(false, isMain, n.data.isDeceased);
+      minX = Math.min(minX, p.x - w / 2);
+      maxX = Math.max(maxX, p.x + w / 2);
+      minY = Math.min(minY, p.y - h / 2);
+      maxY = Math.max(maxY, p.y + h / 2);
+    }
+    for (const c of n.children ?? []) walk(c, depth + 1);
+  };
+  walk(node, 1);
   if (!Number.isFinite(minX)) return null;
   return { minX: minX - pad, minY: minY - pad, maxX: maxX + pad, maxY: maxY + pad };
 }
@@ -61,14 +68,14 @@ function layoutBranchTree(
   const hierarchy = d3.hierarchy(branchRoot, (d) => d.children);
   const tree = d3
     .tree<D3TreeNode>()
-    .nodeSize([24, levelGap])
+    .nodeSize([28, levelGap])
     .separation((a, b) => {
       const ta = tierOf(a.data, a.depth);
       const tb = tierOf(b.data, b.depth);
       const wa = nodeWidth(a.data.name, false, ta);
       const wb = nodeWidth(b.data.name, false, tb);
-      const unit = 16;
-      return (wa + wb) / 2 / unit + 0.55;
+      const unit = 14;
+      return (wa + wb) / 2 / unit + 0.72;
     });
 
   tree(hierarchy);
@@ -103,7 +110,7 @@ export function layoutOrnateCartesian(
   out.set(treeRoot.id, { x: 0, y: 0 });
 
   const mains = treeRoot.children ?? [];
-  const stem = levelGap * 1.05;
+  const stem = levelGap * 1.18;
   const branchOrder: Exclude<BranchKey, "center">[] = ["mohammed", "ali", "khalifa"];
   const branchMains: { node: D3TreeNode; branch: Exclude<BranchKey, "center"> }[] = [];
   for (let i = 0; i < mains.length; i++) {
@@ -120,10 +127,10 @@ export function layoutOrnateCartesian(
   }
 
   if (branchMains.length > 1) {
-    for (let pass = 0; pass < 6; pass++) {
+    for (let pass = 0; pass < 8; pass++) {
       const boxes = branchMains.map((b) => ({
         ...b,
-        box: subtreeBBox(b.node, out, 56),
+        box: subtreeBBox(b.node, out, 28),
       }));
       for (let i = 0; i < boxes.length; i++) {
         for (let j = i + 1; j < boxes.length; j++) {
@@ -133,9 +140,16 @@ export function layoutOrnateCartesian(
           const ox = Math.min(a.box.maxX, b.box.maxX) - Math.max(a.box.minX, b.box.minX);
           const oy = Math.min(a.box.maxY, b.box.maxY) - Math.max(a.box.minY, b.box.minY);
           if (ox <= 0 || oy <= 0) continue;
-          const push = ox / 2 + 12;
-          shiftSubtree(a.node, a.branch === "ali" ? -push : a.branch === "khalifa" ? push : 0, a.branch === "mohammed" ? -push : 0, out);
-          shiftSubtree(b.node, b.branch === "ali" ? -push : b.branch === "khalifa" ? push : 0, b.branch === "mohammed" ? -push : 0, out);
+          const push = Math.max(ox, oy) / 2 + 18 + pass * 4;
+          const shiftA = (branch: Exclude<BranchKey, "center">) => {
+            if (branch === "ali") return { sx: -push, sy: 0 };
+            if (branch === "khalifa") return { sx: push, sy: 0 };
+            return { sx: 0, sy: -push };
+          };
+          const sa = shiftA(a.branch);
+          const sb = shiftA(b.branch);
+          shiftSubtree(a.node, sa.sx, sa.sy, out);
+          shiftSubtree(b.node, sb.sx, sb.sy, out);
         }
       }
     }

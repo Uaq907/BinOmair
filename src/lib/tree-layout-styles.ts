@@ -11,6 +11,11 @@ import {
   layoutOrnateThreeBranches,
   ornateLayoutMaxRadius,
 } from "@/lib/ornate-tree-layout";
+import {
+  boundsFromCartesian,
+  boundsFromPolar,
+  type LayoutBounds,
+} from "@/lib/layout-bounds";
 
 export const TREE_LAYOUT_OPTIONS = [
   {
@@ -80,6 +85,7 @@ export function computeLayout(
   hierarchy: d3.HierarchyNode<D3TreeNode>;
   rootNode: d3.HierarchyPointNode<D3TreeNode>;
   extent: number;
+  bounds: LayoutBounds;
 } {
   const hierarchy = d3.hierarchy(displayRoot, (d) => d.children);
 
@@ -90,6 +96,7 @@ export function computeLayout(
       hierarchy,
       rootNode,
       extent: ornateLayoutMaxRadius(depthMax, levelGap),
+      bounds: boundsFromPolar(rootNode),
     };
   }
 
@@ -104,5 +111,6 @@ export function computeLayout(
     hierarchy,
     rootNode,
     extent: layoutExtent(positions),
+    bounds: boundsFromCartesian(displayRoot, positions),
   };
 }

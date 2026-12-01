@@ -1,6 +1,6 @@
 export default function HeritageBackdrop() {
   return (
-    <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
+    <div className="pointer-events-none absolute inset-0 overflow-hidden opacity-[0.55] max-md:opacity-35" aria-hidden>
       <svg className="absolute inset-x-0 bottom-0 h-[42%] min-h-[140px] w-full" viewBox="0 0 1440 380" preserveAspectRatio="xMidYMax slice">
         <defs>
           <linearGradient id="dune-sky" x1="0" y1="0" x2="0" y2="1">
