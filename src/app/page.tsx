@@ -37,6 +37,7 @@ export default async function HomePage() {
       siteTitle={siteTitle}
       canEdit={!!session}
       showAdminLink={!!session}
+      showSidePanels={!!session}
     />
   );
 }

@@ -25,6 +25,8 @@ type Props = {
   embedded?: boolean;
   /** إظهار رابط لوحة التحكم بدل تسجيل الدخول */
   showAdminLink?: boolean;
+  /** لوحات إحصائيات / فروع / دليل الرموز (للمستخدم المسجّل فقط) */
+  showSidePanels?: boolean;
 };
 
 export default function TreePageClient({
@@ -34,6 +36,7 @@ export default function TreePageClient({
   canEdit,
   embedded = false,
   showAdminLink = false,
+  showSidePanels = false,
 }: Props) {
   const [search, setSearch] = useState("");
   const [showPhotos, setShowPhotos] = useState(showMalePhotosDefault);
@@ -173,7 +176,9 @@ export default function TreePageClient({
         <ParchmentBackground />
         <GoldRibbons />
         <HeritageBackdrop />
-        <TreeSidePanels stats={stats} onBranchClick={applyBranchView} activeBranch={branchView} />
+        {showSidePanels && (
+          <TreeSidePanels stats={stats} onBranchClick={applyBranchView} activeBranch={branchView} />
+        )}
         <FamilyTree
           ref={treeRef}
           root={viewRoot}

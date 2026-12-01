@@ -43,6 +43,7 @@ export default async function AdminTreePage() {
       canEdit
       embedded
       showAdminLink
+      showSidePanels
     />
   );
 }
