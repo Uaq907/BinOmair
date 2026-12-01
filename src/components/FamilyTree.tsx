@@ -13,7 +13,12 @@ import * as d3 from "d3";
 import type { D3TreeNode, TreePerson } from "@/lib/tree";
 import { filterTreeBySearch } from "@/lib/tree";
 import { BRANCH_STYLES, type BranchKey } from "@/lib/branch-colors";
-import { applyCollapsed, computeBranchMap, maxDepth } from "@/lib/tree-ui";
+import {
+  applyCollapsed,
+  computeBranchMap,
+  maxDepth,
+  maxSiblingCount,
+} from "@/lib/tree-ui";
 
 export type FamilyTreeHandle = {
   zoomIn: () => void;
@@ -32,7 +37,6 @@ type Props = {
   onToggleCollapse: (id: string) => void;
 };
 
-const LEVEL_GAP = 118;
 const FONT = '"Noto Sans Arabic", Tahoma, Arial, sans-serif';
 
 const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
@@ -123,23 +127,28 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
 
     const width = size.w;
     const height = size.h;
+    const siblingMax = maxSiblingCount(displayRoot);
+    const levelGap = Math.max(108, Math.min(210, 92 + siblingMax * 5));
+    const isCompact = width < 640;
     const depthMax = maxDepth(displayRoot);
-    const radius = Math.max(depthMax * LEVEL_GAP + 60, Math.min(width, height) / 2 - 40);
+    const radius = Math.max(depthMax * levelGap + 80, Math.min(width, height) / 2 - 24);
 
     const hierarchy = d3.hierarchy(displayRoot, (d) => d.children);
     const tree = d3
       .tree<D3TreeNode>()
       .size([2 * Math.PI, radius])
       .separation((a, b) => {
-        const same = a.parent === b.parent ? 1.15 : 1.55;
-        return (same / Math.max(a.depth, 1)) * 1.35;
+        const sibs = a.parent?.children?.length ?? 1;
+        const sameParent = a.parent === b.parent;
+        const spread = sameParent ? 1.2 + sibs * 0.14 : 2.1;
+        return (spread / Math.max(a.depth, 1)) * (isCompact ? 1.65 : 1.45);
       });
 
     tree(hierarchy);
     const rootNode = hierarchy as d3.HierarchyPointNode<D3TreeNode>;
 
     rootNode.each((d) => {
-      d.y = d.depth * LEVEL_GAP;
+      d.y = d.depth * levelGap;
     });
 
     const g = svg
@@ -169,7 +178,14 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
 
     const zoom = d3
       .zoom<SVGSVGElement, unknown>()
-      .scaleExtent([0.15, 5])
+      .scaleExtent([0.12, 6])
+      .filter((event) => {
+        if (event.type === "wheel") return true;
+        if (event.type === "dblclick") return false;
+        const t = event.target as Element | null;
+        if (t?.closest?.("[data-collapse-btn]")) return false;
+        return true;
+      })
       .on("zoom", (event) => {
         g.attr("transform", `translate(${width / 2},${height / 2}) ${event.transform}`);
       });
@@ -228,8 +244,10 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
         filteredRoot && findNode(filteredRoot, d.data.id)?.children?.length,
       );
 
-      const rx = isRoot ? 92 : d.data.data.gender === "FEMALE" ? 56 : 62;
-      const ry = isRoot ? 34 : 24;
+      const scale = isCompact ? 0.88 : 1;
+      const rx = (isRoot ? 92 : d.data.data.gender === "FEMALE" ? 56 : 62) * scale;
+      const ry = (isRoot ? 34 : 24) * scale;
+      const fontRoot = (isRoot ? 18 : 14) * (isCompact ? 0.92 : 1);
 
       gNode
         .append("ellipse")
@@ -262,7 +280,7 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
         .attr("x", d.x < Math.PI === !d.children ? 10 : -10)
         .attr("text-anchor", d.x < Math.PI === !d.children ? "start" : "end")
         .attr("transform", d.x >= Math.PI ? `rotate(180)` : null)
-        .attr("font-size", isRoot ? 18 : 14)
+        .attr("font-size", fontRoot)
         .attr("font-weight", isRoot ? 700 : 600)
         .attr("font-family", FONT)
         .attr("fill", d.data.data.isDeceased ? "#4b5563" : styles.text)
@@ -277,6 +295,7 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
         const bx = (d.x < Math.PI === !d.children ? -rx - 14 : rx + 6);
         const btn = gNode
           .append("g")
+          .attr("data-collapse-btn", "true")
           .attr("transform", `translate(${bx},0)`)
           .style("cursor", "pointer")
           .on("click", (event) => {

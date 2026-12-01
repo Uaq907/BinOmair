@@ -1,12 +1,13 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import * as htmlToImage from "html-to-image";
 import { jsPDF } from "jspdf";
 import FamilyTree, { type FamilyTreeHandle } from "@/components/FamilyTree";
 import PersonModal, { type PersonDetailView } from "@/components/PersonModal";
 import type { D3TreeNode } from "@/lib/tree";
 import { BRANCH_STYLES } from "@/lib/branch-colors";
+import { collapseOtherMainBranches, sliceForExport } from "@/lib/tree-ui";
 
 type Props = {
   treeRoot: D3TreeNode;
@@ -26,8 +27,26 @@ export default function TreePageClient({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [person, setPerson] = useState<PersonDetailView | null>(null);
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
+  const [branchView, setBranchView] = useState<"all" | "محمد" | "علي" | "خليفة">("all");
+  const [exportScope, setExportScope] = useState<"all" | "محمد" | "علي" | "خليفة">("all");
   const viewportRef = useRef<HTMLDivElement>(null);
   const treeRef = useRef<FamilyTreeHandle>(null);
+
+  const viewRoot = useMemo(() => {
+    if (branchView === "all") return treeRoot;
+    return sliceForExport(treeRoot, branchView);
+  }, [branchView, treeRoot]);
+
+  const mergedCollapsed = useMemo(() => {
+    const b = collapseOtherMainBranches(treeRoot, branchView);
+    return new Set([...collapsed, ...b]);
+  }, [branchView, collapsed, treeRoot]);
+
+  const applyBranchView = (name: "all" | "محمد" | "علي" | "خليفة") => {
+    setBranchView(name);
+    setExportScope(name);
+    window.setTimeout(() => treeRef.current?.fitView(), 200);
+  };
 
   const loadPerson = useCallback(async (id: string) => {
     setSelectedId(id);
@@ -60,8 +79,13 @@ export default function TreePageClient({
   const download = async (format: "png" | "jpeg" | "pdf") => {
     const el = viewportRef.current;
     if (!el) return;
+    const prevView = branchView;
+    if (exportScope !== branchView) {
+      setBranchView(exportScope);
+      await new Promise((r) => setTimeout(r, 550));
+    }
     treeRef.current?.fitView();
-    await new Promise((r) => setTimeout(r, 500));
+    await new Promise((r) => setTimeout(r, 650));
 
     const dataUrl = await htmlToImage.toPng(el, {
       cacheBust: true,
@@ -81,12 +105,16 @@ export default function TreePageClient({
         format: [img.width, img.height],
       });
       pdf.addImage(dataUrl, "PNG", 0, 0, img.width, img.height);
-      pdf.save("binomair-tree.pdf");
+      const suffix = exportScope === "all" ? "full" : exportScope;
+      pdf.save(`binomair-tree-${suffix}.pdf`);
+      if (exportScope !== prevView) setBranchView(prevView);
       return;
     }
 
     const blob = await (await fetch(dataUrl)).blob();
-    triggerDownload(blob, `binomair-tree.${format === "jpeg" ? "jpg" : "png"}`);
+    const suffix = exportScope === "all" ? "full" : exportScope;
+    triggerDownload(blob, `binomair-tree-${suffix}.${format === "jpeg" ? "jpg" : "png"}`);
+    if (exportScope !== prevView) setBranchView(prevView);
   };
 
   return (
@@ -137,18 +165,31 @@ export default function TreePageClient({
               </span>
             ))}
           <span className="text-white/70">† متوفى</span>
+          <span className="hidden sm:inline text-white/50">|</span>
+          {(["all", "محمد", "علي", "خليفة"] as const).map((b) => (
+            <button
+              key={b}
+              type="button"
+              onClick={() => applyBranchView(b)}
+              className={`rounded-full px-2 py-0.5 transition ${
+                branchView === b ? "bg-amber-500/90 text-white" : "bg-white/10 hover:bg-white/20"
+              }`}
+            >
+              {b === "all" ? "كل الشجرة" : `فرع ${b}`}
+            </button>
+          ))}
         </div>
       </header>
 
       <div className="relative min-h-0 flex-1" ref={viewportRef}>
         <FamilyTree
           ref={treeRef}
-          root={treeRoot}
+          root={viewRoot}
           showMalePhotos={showPhotos}
           onSelect={loadPerson}
           highlightId={selectedId}
           searchQuery={search}
-          collapsed={collapsed}
+          collapsed={mergedCollapsed}
           onToggleCollapse={toggleCollapse}
         />
 
@@ -159,7 +200,20 @@ export default function TreePageClient({
             <TreeBtn label="ملاءمة" onClick={() => treeRef.current?.fitView()} />
             <TreeBtn label="ملء الشاشة" onClick={toggleFullscreen} />
           </div>
-          <div className="pointer-events-auto flex flex-wrap gap-1 rounded-xl border border-[#d4c4a8] bg-white/95 p-1.5 shadow-lg backdrop-blur">
+          <div className="pointer-events-auto flex flex-wrap items-center gap-1 rounded-xl border border-[#d4c4a8] bg-white/95 p-1.5 shadow-lg backdrop-blur">
+            <select
+              value={exportScope}
+              onChange={(e) =>
+                setExportScope(e.target.value as "all" | "محمد" | "علي" | "خليفة")
+              }
+              className="max-w-[120px] rounded-lg border border-[#d4c4a8] bg-white px-2 py-1.5 text-xs"
+              aria-label="نطاق التحميل"
+            >
+              <option value="all">تحميل: الكل</option>
+              <option value="محمد">تحميل: محمد</option>
+              <option value="علي">تحميل: علي</option>
+              <option value="خليفة">تحميل: خليفة</option>
+            </select>
             <TreeBtn label="PNG" onClick={() => download("png")} />
             <TreeBtn label="PDF" onClick={() => download("pdf")} />
             <TreeBtn label="واتساب" onClick={shareWhatsApp} accent />

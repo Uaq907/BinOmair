@@ -43,3 +43,39 @@ export function maxDepth(node: D3TreeNode, depth = 0): number {
   if (!kids.length) return depth;
   return Math.max(...kids.map((c) => maxDepth(c, depth + 1)));
 }
+
+export function maxSiblingCount(node: D3TreeNode): number {
+  let max = 0;
+  const walk = (n: D3TreeNode) => {
+    const nKids = n.children?.length ?? 0;
+    if (nKids > max) max = nKids;
+    n.children?.forEach(walk);
+  };
+  walk(node);
+  return max;
+}
+
+/** إظهار فرع رئيسي واحد فقط (محمد / علي / خليفة) أو الكل */
+export function collapseOtherMainBranches(
+  root: D3TreeNode,
+  branchFirstName: string | "all",
+): Set<string> {
+  if (branchFirstName === "all") return new Set();
+  const hidden = new Set<string>();
+  for (const child of root.children ?? []) {
+    if (child.data.firstName !== branchFirstName) {
+      hidden.add(child.id);
+    }
+  }
+  return hidden;
+}
+
+export function sliceForExport(
+  root: D3TreeNode,
+  scope: "all" | "محمد" | "علي" | "خليفة",
+): D3TreeNode {
+  if (scope === "all" || !root.children?.length) return root;
+  const branch = root.children.find((c) => c.data.firstName === scope);
+  if (!branch) return root;
+  return { ...root, children: [branch] };
+}
