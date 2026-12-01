@@ -20,55 +20,6 @@ function siblingGap(count: number, axis: "h" | "v") {
   return base + Math.min(36, (count - 3) * 3.5);
 }
 
-function tierStepMul(layerCount: number) {
-  if (layerCount <= 4) return TIER_STEP;
-  return TIER_STEP + Math.min(0.42, (layerCount - 4) * 0.035);
-}
-
-function parentMap(root: D3TreeNode): Map<string, string> {
-  const map = new Map<string, string>();
-  const walk = (n: D3TreeNode, parentId: string | null) => {
-    if (parentId) map.set(n.id, parentId);
-    for (const c of n.children ?? []) walk(c, n.id);
-  };
-  walk(root, null);
-  return map;
-}
-
-function nodesAtDepth(root: D3TreeNode, depth: number): D3TreeNode[] {
-  const out: D3TreeNode[] = [];
-  const walk = (n: D3TreeNode, d: number) => {
-    if (d === depth) {
-      out.push(n);
-      return;
-    }
-    for (const c of n.children ?? []) walk(c, d + 1);
-  };
-  walk(root, 0);
-  return out;
-}
-
-function maxDepthUnder(root: D3TreeNode): number {
-  let max = 0;
-  const walk = (n: D3TreeNode, d: number) => {
-    max = Math.max(max, d);
-    for (const c of n.children ?? []) walk(c, d + 1);
-  };
-  walk(root, 0);
-  return max;
-}
-
-function groupByParent(nodes: D3TreeNode[], parents: Map<string, string>, fallback: string) {
-  const groups = new Map<string, D3TreeNode[]>();
-  for (const n of nodes) {
-    const pid = parents.get(n.id) ?? fallback;
-    const list = groups.get(pid) ?? [];
-    list.push(n);
-    groups.set(pid, list);
-  }
-  return groups;
-}
-
 function placeRowCentered(
   nodes: D3TreeNode[],
   depthInBranch: number,
@@ -186,26 +137,21 @@ function layoutUpwardBranch(
   ctx: LayoutMeasureContext | undefined,
   out: Map<string, CartesianPoint>,
 ) {
-  const parents = parentMap(branchRoot);
-  const maxD = maxDepthUnder(branchRoot);
   out.set(branchRoot.id, { ...anchor });
 
-  for (let d = 1; d <= maxD; d++) {
-    const layer = nodesAtDepth(branchRoot, d);
-    if (!layer.length) continue;
-    const gap = siblingGap(layer.length, "h");
-    const step = tierStepMul(layer.length);
-    const y = anchor.y - d * levelGap * step;
-    const groups = groupByParent(layer, parents, branchRoot.id);
-    const sorted = [...groups.entries()].sort(
-      (a, b) => (out.get(a[0])?.x ?? anchor.x) - (out.get(b[0])?.x ?? anchor.x),
-    );
-    for (const [pid, children] of sorted) {
-      const cx = out.get(pid)?.x ?? anchor.x;
-      placeRowCentered(children, d, cx, y, gap, ctx, out);
-    }
-    packHorizontalLayer(layer, d, y, gap, ctx, out);
-  }
+  const placeChildrenOf = (parent: D3TreeNode, depthInBranch: number) => {
+    const children = parent.children ?? [];
+    if (!children.length) return;
+    const parentPos = out.get(parent.id) ?? anchor;
+    const gap = siblingGap(children.length, "h");
+    const y = parentPos.y - levelGap * TIER_STEP;
+    const cx = parentPos.x;
+    placeRowCentered(children, depthInBranch + 1, cx, y, gap, ctx, out);
+    packHorizontalLayer(children, depthInBranch + 1, y, gap, ctx, out);
+    for (const c of children) placeChildrenOf(c, depthInBranch + 1);
+  };
+
+  placeChildrenOf(branchRoot, 0);
 }
 
 function layoutSidewaysBranch(

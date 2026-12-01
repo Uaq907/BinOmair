@@ -218,7 +218,7 @@ export default function TreePageClient({
           onToggleCollapse={toggleCollapse}
           layoutStyle={layoutStyle}
           fitViewportInset={
-            showSidePanels ? { horizontal: isMobile ? 20 : 172, vertical: 68 } : undefined
+            showSidePanels ? { horizontal: isMobile ? 20 : 200, vertical: 72 } : undefined
           }
         />
         <button
