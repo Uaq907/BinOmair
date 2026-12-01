@@ -96,10 +96,12 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
       if (!box) return;
       const { x, y, k } = computeFitTransform(box, size, size.w / 2, size.h / 2);
       const transform = d3.zoomIdentity.translate(x, y).scale(k);
+      const markReady = () => containerRef.current?.setAttribute("data-tree-ready", "true");
       if (immediate) {
         d3.select(svg).call(zoom.transform, transform);
+        markReady();
       } else {
-        d3.select(svg).transition().duration(400).call(zoom.transform, transform);
+        d3.select(svg).transition().duration(400).call(zoom.transform, transform).on("end", markReady);
       }
     },
     [size],
@@ -148,6 +150,7 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
 
   const draw = useCallback(() => {
     if (!svgRef.current || !displayRoot) return;
+    containerRef.current?.removeAttribute("data-tree-ready");
     const svg = d3.select(svgRef.current);
     svg.selectAll("*").remove();
 
@@ -544,7 +547,11 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
   }
 
   return (
-    <div ref={containerRef} className="tree-canvas relative h-full w-full overflow-hidden bg-transparent">
+    <div
+      ref={containerRef}
+      className="tree-canvas relative h-full w-full overflow-hidden bg-transparent"
+      data-tree-canvas
+    >
       <svg ref={svgRef} className="h-full w-full" aria-label="شجرة العائلة" />
     </div>
   );

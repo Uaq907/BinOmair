@@ -29,7 +29,7 @@ type Props = {
   embedded?: boolean;
   /** إظهار رابط لوحة التحكم بدل تسجيل الدخول */
   showAdminLink?: boolean;
-  /** لوحات إحصائيات / فروع / دليل الرموز (للمستخدم المسجّل فقط) */
+  /** لوحات إحصائيات / فروع / دليل الرموز (افتراضي: ظاهرة للجميع) */
   showSidePanels?: boolean;
   treeLayoutStyle?: string | null;
 };
@@ -41,7 +41,7 @@ export default function TreePageClient({
   canEdit,
   embedded = false,
   showAdminLink = false,
-  showSidePanels = false,
+  showSidePanels = true,
   treeLayoutStyle,
 }: Props) {
   const layoutStyle: TreeLayoutStyle = parseTreeLayoutStyle(treeLayoutStyle);
@@ -66,8 +66,9 @@ export default function TreePageClient({
     collapseBootstrapped.current = true;
     const h = window.innerHeight;
     const w = window.innerWidth;
-    const chrome = isMobile ? 108 : 96;
-    const vp = { w, h: Math.max(320, h - chrome) };
+    const chrome = isMobile ? 108 : 112;
+    const panelInset = w >= 768 ? 150 : 0;
+    const vp = { w: Math.max(400, w - panelInset * 2), h: Math.max(320, h - chrome) };
     setCollapsed(resolveInitialCollapsed(treeRoot, vp, canEdit));
   }, [treeRoot, canEdit, isMobile]);
 
@@ -199,7 +200,7 @@ export default function TreePageClient({
       />
       <TreeToolbar treeRef={treeRef} onFullscreen={toggleFullscreen} />
 
-      <div className="relative min-h-0 flex-1" ref={viewportRef}>
+      <div className="relative min-h-0 flex-1" ref={viewportRef} data-testid="tree-viewport">
         <ParchmentBackground />
         <GoldRibbons />
         <HeritageBackdrop />
