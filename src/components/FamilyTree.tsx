@@ -16,8 +16,6 @@ import {
   BRANCH_PLAQUE,
   BRANCH_STYLES,
   THEME,
-  nodePillBg,
-  nodePillBgPoster,
   nodePillTextPoster,
   type BranchKey,
 } from "@/lib/branch-colors";
@@ -427,30 +425,32 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
           .attr("opacity", 0.7);
       }
 
-      const fo = gNode
-        .append("foreignObject")
-        .attr("x", -nw / 2)
-        .attr("y", isRoot ? -nh / 2 + 2 : -nh / 2)
-        .attr("width", nw)
-        .attr("height", nh)
-        .style("overflow", "visible")
-        .style("cursor", "pointer")
-        .on("click", (event) => {
-          event.stopPropagation();
-          onSelect(d.data.id);
-        });
-
       const borderW = highlightId === d.data.id ? 2.6 : isMainTier ? 2.4 : 2;
-      const border = deceased
-        ? `${borderW}px dashed #6b7280`
-        : `${borderW}px solid ${isRoot ? THEME.gold : styles.stroke}`;
-      const bgGrad = deceased
-        ? "linear-gradient(180deg,#f0eeea 0%,#e4e0da 100%)"
-        : isMainTier && branch !== "center" && posterStyle
-          ? BRANCH_PLAQUE[branch].bg
-          : posterStyle
-            ? nodePillBgPoster(branch)
-            : nodePillBg(branch);
+      const strokeColor =
+        highlightId === d.data.id
+          ? THEME.gold
+          : deceased
+            ? "#6b7280"
+            : isMainTier && posterStyle && branch !== "center"
+              ? BRANCH_PLAQUE[branch].border
+              : isRoot
+                ? THEME.gold
+                : styles.stroke;
+      const pillFill = deceased
+        ? "#e4e0da"
+        : posterStyle && isMainTier && branch !== "center"
+          ? branch === "mohammed"
+            ? "#e8c25a"
+            : branch === "ali"
+              ? "#3d9970"
+              : "#b87a52"
+          : posterStyle && branch !== "center"
+            ? branch === "mohammed"
+              ? "#e8c96a"
+              : branch === "ali"
+                ? "#5cb88a"
+                : "#c9956a"
+            : BRANCH_STYLES[branch].fill;
       const color = isRoot
         ? "#f5e6b8"
         : posterStyle
@@ -459,7 +459,7 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
             ? "#4b5563"
             : styles.text;
       const fs = isRoot
-        ? 25
+        ? 22
         : isMainTier
           ? 28
           : isCompact
@@ -469,56 +469,71 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
                 ? 23
                 : 21
               : 20;
-      const nameShadow =
-        posterStyle && !deceased && !isMainTier && branch !== "center"
-          ? "0 1px 2px rgba(0,0,0,0.4)"
-          : "none";
 
-      fo.append("xhtml:div")
-        .style("width", "100%")
-        .style("height", "100%")
-        .style("display", "flex")
-        .style("flex-direction", "column")
-        .style("align-items", "center")
-        .style("justify-content", "center")
-        .style("font-family", FONT)
-        .style("box-sizing", "border-box")
-        .style("border-radius", "9999px")
-        .style(
-          "border",
-          isRoot
-            ? "none"
-            : isMainTier && posterStyle && branch !== "center"
-              ? `2.5px solid ${BRANCH_PLAQUE[branch].border}`
-              : border,
-        )
-        .style("background", isRoot ? "transparent" : bgGrad)
-        .style(
-          "box-shadow",
-          isRoot
-            ? "none"
-            : isMainTier
-              ? `inset 0 2px 0 rgba(255,255,255,0.95), inset 0 -3px 5px rgba(0,0,0,0.07), 0 4px 14px rgba(20,36,61,0.18), 0 0 0 2px ${styles.stroke}40`
-              : `inset 0 2px 0 rgba(255,255,255,0.92), inset 0 -2px 4px rgba(0,0,0,0.06), 0 3px 12px rgba(20,36,61,0.16), 0 0 0 1px ${styles.stroke}22`,
-        )
-        .style("filter", isRoot ? "none" : "url(#node-emboss)")
-        .style("padding", isRoot ? "0 12px" : isMainTier ? "6px 18px" : "5px 16px")
-        .style("text-align", "center")
-        .style("line-height", "1.25")
-        .style("user-select", "none")
-        .html(
-          isRoot
-            ? `
-          <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:2px;">
-            <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden><path fill="#d4af37" d="M12 2c0 5-3 7.5-7 8.5 2.5 1.5 4.5 3.5 5.5 6.5 1.5-3 4-5 9-6.5-3.5-1-5-3.5-7.5-8.5z"/><rect x="11" y="16" width="2" height="6" fill="#d4af37"/></svg>
-            <div style="font-size:${fs}px;font-weight:700;color:${color};text-align:center;line-height:1.25;">${escapeHtml(name)}</div>
-            <div style="font-size:11px;color:#d4af37;opacity:0.85;letter-spacing:2px;">◆ ─── ◆</div>
-          </div>`
-            : `
-          <div style="font-size:${fs}px;font-weight:${isMainTier ? 800 : 700};color:${color};text-shadow:${nameShadow};white-space:nowrap;line-height:1.3;">${escapeHtml(name)}</div>
-          ${deceased ? `<div style="font-size:11px;color:#6b7280;margin-top:2px;">رحمه الله</div>` : ""}
-        `,
-        );
+      const hit = gNode
+        .append("g")
+        .attr("data-node-hit", "true")
+        .style("cursor", "pointer")
+        .on("click", (event) => {
+          event.stopPropagation();
+          onSelect(d.data.id);
+        });
+
+      if (!isRoot) {
+        hit
+          .append("rect")
+          .attr("x", -nw / 2)
+          .attr("y", -nh / 2)
+          .attr("width", nw)
+          .attr("height", nh)
+          .attr("rx", nh / 2)
+          .attr("fill", pillFill)
+          .attr("stroke", strokeColor)
+          .attr("stroke-width", borderW)
+          .attr("stroke-dasharray", deceased ? "5 3" : null)
+          .attr("filter", "url(#node-shadow)");
+      }
+
+      const labelY = isRoot ? 28 : deceased ? -6 : 0;
+      const label = hit
+        .append("text")
+        .attr("text-anchor", "middle")
+        .attr("dominant-baseline", "central")
+        .attr("y", labelY)
+        .attr("font-family", FONT)
+        .attr("font-size", fs)
+        .attr("font-weight", isRoot || isMainTier ? 700 : 600)
+        .attr("fill", color)
+        .attr("direction", "rtl")
+        .attr("pointer-events", "none")
+        .text(name);
+
+      if (deceased && !isRoot) {
+        hit
+          .append("text")
+          .attr("text-anchor", "middle")
+          .attr("dominant-baseline", "central")
+          .attr("y", 14)
+          .attr("font-family", FONT)
+          .attr("font-size", 11)
+          .attr("fill", "#6b7280")
+          .attr("pointer-events", "none")
+          .text("رحمه الله");
+      }
+
+      if (isRoot) {
+        hit
+          .append("text")
+          .attr("text-anchor", "middle")
+          .attr("y", 52)
+          .attr("font-family", FONT)
+          .attr("font-size", 10)
+          .attr("fill", THEME.gold)
+          .attr("opacity", 0.85)
+          .attr("pointer-events", "none")
+          .text("◆ ─── ◆");
+        label.attr("y", 18);
+      }
 
       if (canCollapse) {
         const bx = nw / 2 - 2;
@@ -626,8 +641,4 @@ function findNode(root: D3TreeNode, id: string): D3TreeNode | null {
     if (f) return f;
   }
   return null;
-}
-
-function escapeHtml(s: string) {
-  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
