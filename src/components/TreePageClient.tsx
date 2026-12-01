@@ -16,7 +16,6 @@ import { THEME } from "@/lib/branch-colors";
 import { parseTreeLayoutStyle, type TreeLayoutStyle } from "@/lib/tree-layout-styles";
 import type { D3TreeNode } from "@/lib/tree";
 import { collapseOtherMainBranches, sliceForExport } from "@/lib/tree-ui";
-import { resolveInitialCollapsed } from "@/lib/tree-auto-view";
 import { computeTreeStats } from "@/lib/tree-stats";
 import { useIsMobile } from "@/hooks/use-is-mobile";
 
@@ -51,26 +50,16 @@ export default function TreePageClient({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [person, setPerson] = useState<PersonDetailView | null>(null);
   const [personLoading, setPersonLoading] = useState(false);
-  const [collapsed, setCollapsed] = useState<Set<string>>(() =>
-    resolveInitialCollapsed(treeRoot, { w: 1200, h: 680 }, canEdit),
-  );
+  const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
   const [branchView, setBranchView] = useState<"all" | "محمد" | "علي" | "خليفة">("all");
   const [exportScope, setExportScope] = useState<"all" | "محمد" | "علي" | "خليفة">("all");
   const viewportRef = useRef<HTMLDivElement>(null);
   const treeRef = useRef<FamilyTreeHandle>(null);
   const isMobile = useIsMobile();
-  const collapseBootstrapped = useRef(false);
-
   useEffect(() => {
-    if (collapseBootstrapped.current) return;
-    collapseBootstrapped.current = true;
-    const h = window.innerHeight;
-    const w = window.innerWidth;
-    const chrome = isMobile ? 108 : 112;
-    const panelInset = showSidePanels && w >= 768 ? 150 : 0;
-    const vp = { w: Math.max(400, w - panelInset * 2), h: Math.max(320, h - chrome) };
-    setCollapsed(resolveInitialCollapsed(treeRoot, vp, canEdit));
-  }, [treeRoot, canEdit, isMobile, showSidePanels]);
+    const t = window.setTimeout(() => treeRef.current?.fitView(), 250);
+    return () => window.clearTimeout(t);
+  }, [treeRoot, branchView, showSidePanels]);
 
   const stats = useMemo(() => computeTreeStats(treeRoot), [treeRoot]);
 

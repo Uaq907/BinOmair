@@ -561,6 +561,8 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
           .append("text")
           .attr("text-anchor", "middle")
           .attr("dy", "0.35em")
+          .attr("class", "tree-node-label")
+          .style("font-family", TREE_LABEL_FONT_FAMILY)
           .attr("font-size", isCompact ? 16 : 14)
           .attr("font-weight", 700)
           .attr("fill", styles.stroke)
