@@ -26,13 +26,10 @@ export function spreadFactorsForViewport(
   const padY = 0.09;
   const targetW = viewport.w * (1 - padX * 2);
   const targetH = viewport.h * (1 - padY * 2);
-  const side = Math.min(1.72, Math.max(1, targetW / Math.max(full.width, 360)));
-  const up = Math.min(1.68, Math.max(1, targetH / Math.max(full.height, 300)));
+  const side = Math.min(1.55, Math.max(0.84, targetW / Math.max(full.width, 360)));
+  const up = Math.min(1.5, Math.max(0.84, targetH / Math.max(full.height, 300)));
 
-  return {
-    side: Math.max(1.05, side),
-    up: Math.max(1.05, up),
-  };
+  return { side, up };
 }
 
 /** يُطبَّق فقط على العُمق ≥ 2 حتى تبقى محمد/علي/خليفة قريبة من المركز */

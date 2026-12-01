@@ -6,7 +6,7 @@ import { measureLayoutNode, type LayoutMeasureContext } from "@/lib/layout-node-
 export const ROOT_HUB_RADIUS = 142;
 
 /** المسافة بين حافة المركز وحافة كبسولة رأس الفرع (بكسل تخطيط) */
-export const MAIN_BRANCH_EDGE_GAP = 26;
+export const MAIN_BRANCH_EDGE_GAP = 20;
 
 export function mainBranchStemLength(
   main: D3TreeNode,

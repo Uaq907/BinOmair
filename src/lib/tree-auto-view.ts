@@ -40,22 +40,21 @@ export function computeFitTransform(
   const kMax = viewport.w < 768 ? 3.2 : 4.5;
 
   if (fullCanvas) {
-    const minX = bounds.x;
-    const maxX = bounds.x + bounds.width;
-    const minY = bounds.y;
-    const maxY = bounds.y + bounds.height;
-    const spanX = Math.max(Math.abs(minX), Math.abs(maxX), 160);
-    const spanY = Math.max(Math.abs(minY), Math.abs(maxY), 160);
-    const kFit = Math.min((viewport.w * pad) / (2 * spanX), (viewport.h * pad) / (2 * spanY));
-    const kAbsMin = 0.06;
+    const kFit = Math.min(
+      (viewport.w * pad) / Math.max(bounds.width, 1),
+      (viewport.h * pad) / Math.max(bounds.height, 1),
+    );
+    const kReadable = viewport.w < 640 ? 0.34 : viewport.w < 1024 ? 0.38 : 0.42;
     const k =
-      kFit < 0.42
-        ? Math.min(Math.max(kFit, kAbsMin), kMax)
-        : Math.min(Math.max(kFit, kAbsMin), viewport.w < 768 ? 1.0 : 1.04, kMax);
+      kFit >= kReadable
+        ? Math.min(kFit, kMax)
+        : Math.min(Math.max(kFit, kReadable), kMax);
+    const midX = bounds.x + bounds.width / 2;
+    const midY = bounds.y + bounds.height / 2;
     return {
       k,
-      x: offsetX,
-      y: offsetY,
+      x: offsetX - midX * k,
+      y: offsetY - midY * k,
     };
   }
 
