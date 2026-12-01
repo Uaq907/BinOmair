@@ -150,6 +150,7 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
 
   const draw = useCallback(() => {
     if (!svgRef.current || !displayRoot) return;
+    if (size.w < 64 || size.h < 64) return;
     containerRef.current?.removeAttribute("data-tree-ready");
     const svg = d3.select(svgRef.current);
     svg.selectAll("*").remove();

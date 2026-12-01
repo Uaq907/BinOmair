@@ -68,7 +68,9 @@ export function computeFitTransform(
 ): { x: number; y: number; k: number } {
   const pad = fitPaddingFor(viewport);
   const fitRatio = Math.max(bounds.width / viewport.w, bounds.height / viewport.h, 0.001);
-  const k = Math.min(pad / fitRatio, viewport.w < 768 ? 3.2 : 4.5);
+  const kFit = pad / fitRatio;
+  const kMin = viewport.w < 768 ? 0.3 : 0.38;
+  const k = Math.min(Math.max(kFit, kMin), viewport.w < 768 ? 3.2 : 4.5);
   const midX = bounds.x + bounds.width / 2;
   const midY = bounds.y + bounds.height / 2;
   return {
@@ -89,25 +91,25 @@ export function constrainPanTransform(
   const maxX = bounds.x + bounds.width;
   const minY = bounds.y;
   const maxY = bounds.y + bounds.height;
-  const edgePad = Math.min(48, 12 + 28 / k);
+  const m = 20;
 
   let { x, y } = transform;
 
-  const minTx = viewport.w - (maxX + edgePad) * k;
-  const maxTx = -(minX - edgePad) * k;
-  const minTy = viewport.h - (maxY + edgePad) * k;
-  const maxTy = -(minY - edgePad) * k;
+  const txMin = m - k * minX;
+  const txMax = viewport.w - m - k * maxX;
+  const tyMin = m - k * minY;
+  const tyMax = viewport.h - m - k * maxY;
 
-  if (minTx > maxTx) {
+  if (txMin > txMax) {
     x = viewport.w / 2 - ((minX + maxX) / 2) * k;
   } else {
-    x = Math.max(minTx, Math.min(maxTx, x));
+    x = Math.max(txMin, Math.min(txMax, x));
   }
 
-  if (minTy > maxTy) {
+  if (tyMin > tyMax) {
     y = viewport.h / 2 - ((minY + maxY) / 2) * k;
   } else {
-    y = Math.max(minTy, Math.min(maxTy, y));
+    y = Math.max(tyMin, Math.min(tyMax, y));
   }
 
   return { x, y, k };

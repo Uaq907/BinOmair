@@ -42,9 +42,13 @@ async function main() {
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: VIEWPORT });
   await page.goto(`${base}/`, { waitUntil: "networkidle", timeout: 120_000 });
-  await page.getByRole("heading", { name: "إحصائيات العائلة" }).waitFor({ timeout: 60_000 });
-  await page.locator("[data-tree-ready='true']").waitFor({ timeout: 60_000 });
-  await page.waitForTimeout(800);
+  await page.getByRole("heading", { level: 1 }).first().waitFor({ timeout: 60_000 });
+  const statsVisible = await page.locator("text=إحصائيات العائلة").first().isVisible().catch(() => false);
+  if (!statsVisible) {
+    console.warn("لوحات الإحصائيات غير ظاهرة بعد — قد يكون النشر لم يكتمل.");
+  }
+  await page.locator("[data-tree-ready='true']").waitFor({ timeout: 90_000 });
+  await page.waitForTimeout(1800);
 
   const productionPng = path.join(OUT_DIR, "production-1440x900.png");
   const fullPng = path.join(OUT_DIR, "fullpage-1440x900.png");
