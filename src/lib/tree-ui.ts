@@ -21,7 +21,7 @@ export function computeBranchMap(
   const map = new Map<string, BranchKey>();
   map.set(root.id, "center");
 
-  const walk = (node: D3TreeNode, branch: BranchKey) => {
+  const walk = (node: D3TreeNode, branch: BranchKey, parent?: D3TreeNode) => {
     const key = node.data.isTreeRoot ? "center" : branch;
     map.set(node.id, key);
     for (const child of node.children ?? []) {
@@ -29,8 +29,14 @@ export function computeBranchMap(
       if (node.data.isTreeRoot) {
         const b = branchForFirstName(child.data.firstName);
         if (b) childBranch = b;
+      } else if (
+        node.data.firstName === "محمد" &&
+        parent?.data.isTreeRoot
+      ) {
+        if (child.data.firstName === "علي") childBranch = "ali";
+        else if (child.data.firstName === "خليفة") childBranch = "khalifa";
       }
-      walk(child, childBranch);
+      walk(child, childBranch, node);
     }
   };
 
@@ -62,10 +68,20 @@ export function collapseOtherMainBranches(
 ): Set<string> {
   if (branchFirstName === "all") return new Set();
   const hidden = new Set<string>();
-  for (const child of root.children ?? []) {
-    if (child.data.firstName !== branchFirstName) {
-      hidden.add(child.id);
+  const rootMohammed = root.children?.find((c) => c.data.firstName === "محمد");
+  if (rootMohammed?.children?.length) {
+    for (const c of rootMohammed.children) {
+      if (c.data.firstName !== branchFirstName) hidden.add(c.id);
     }
+    if (branchFirstName !== "محمد") {
+      for (const c of root.children ?? []) {
+        if (c.id !== rootMohammed.id) hidden.add(c.id);
+      }
+    }
+    return hidden;
+  }
+  for (const child of root.children ?? []) {
+    if (child.data.firstName !== branchFirstName) hidden.add(child.id);
   }
   return hidden;
 }
@@ -93,6 +109,15 @@ export function sliceForExport(
   scope: "all" | "محمد" | "علي" | "خليفة",
 ): D3TreeNode {
   if (scope === "all" || !root.children?.length) return root;
+  const rootMohammed = root.children.find((c) => c.data.firstName === "محمد");
+  if (rootMohammed?.children?.length && scope !== "محمد") {
+    const sub = rootMohammed.children.find((c) => c.data.firstName === scope);
+    if (!sub) return root;
+    return {
+      ...root,
+      children: [{ ...rootMohammed, children: [sub] }],
+    };
+  }
   const branch = root.children.find((c) => c.data.firstName === scope);
   if (!branch) return root;
   return { ...root, children: [branch] };

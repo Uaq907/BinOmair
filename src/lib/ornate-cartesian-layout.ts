@@ -75,18 +75,45 @@ export function layoutOrnateCartesian(
   const mains = treeRoot.children ?? [];
   const branchOrder: Exclude<BranchKey, "center">[] = ["mohammed", "ali", "khalifa"];
   const branchMains: { node: D3TreeNode; branch: Exclude<BranchKey, "center"> }[] = [];
-  for (let i = 0; i < mains.length; i++) {
-    const main = mains[i];
-    const guessed = branchForFirstName(main.data.firstName);
-    const branch: Exclude<BranchKey, "center"> =
-      guessed === "mohammed" || guessed === "ali" || guessed === "khalifa"
-        ? guessed
-        : branchOrder[Math.min(i, branchOrder.length - 1)];
-    const axis = BRANCH_AXIS[branch];
-    const stem = mainBranchStemLength(main, branch, ctx);
-    const anchor = { x: axis.dx * stem, y: axis.dy * stem };
-    branchMains.push({ node: main, branch });
-    layoutBranchPosterTiers(main, branch, anchor, levelGap, out, ctx);
+
+  const rootMohammed =
+    mains.length === 1 && mains[0].data.firstName === "محمد" ? mains[0] : null;
+
+  if (rootMohammed) {
+    const stemMo = mainBranchStemLength(rootMohammed, "mohammed", ctx);
+    const moAnchor = { x: 0, y: -stemMo };
+    out.set(rootMohammed.id, { ...moAnchor });
+    branchMains.push({ node: rootMohammed, branch: "mohammed" });
+
+    const pick = (name: string) => rootMohammed.children?.find((c) => c.data.firstName === name);
+    const ali = pick("علي");
+    const khalifa = pick("خليفة");
+    if (ali) {
+      const stemAli = mainBranchStemLength(ali, "ali", ctx);
+      const aliAnchor = { x: moAnchor.x - stemAli, y: moAnchor.y };
+      branchMains.push({ node: ali, branch: "ali" });
+      layoutBranchPosterTiers(ali, "ali", aliAnchor, levelGap, out, ctx);
+    }
+    if (khalifa) {
+      const stemKh = mainBranchStemLength(khalifa, "khalifa", ctx);
+      const khAnchor = { x: moAnchor.x + stemKh, y: moAnchor.y };
+      branchMains.push({ node: khalifa, branch: "khalifa" });
+      layoutBranchPosterTiers(khalifa, "khalifa", khAnchor, levelGap, out, ctx);
+    }
+  } else {
+    for (let i = 0; i < mains.length; i++) {
+      const main = mains[i];
+      const guessed = branchForFirstName(main.data.firstName);
+      const branch: Exclude<BranchKey, "center"> =
+        guessed === "mohammed" || guessed === "ali" || guessed === "khalifa"
+          ? guessed
+          : branchOrder[Math.min(i, branchOrder.length - 1)];
+      const axis = BRANCH_AXIS[branch];
+      const stem = mainBranchStemLength(main, branch, ctx);
+      const anchor = { x: axis.dx * stem, y: axis.dy * stem };
+      branchMains.push({ node: main, branch });
+      layoutBranchPosterTiers(main, branch, anchor, levelGap, out, ctx);
+    }
   }
 
   if (branchMap) {
