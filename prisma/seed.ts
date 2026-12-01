@@ -24,6 +24,14 @@ async function insertTree(node: SeedNode, fatherId: string | null) {
 }
 
 async function main() {
+  if (process.env.SEED_FULL_WIPE !== "1") {
+    console.error(
+      "⚠️ prisma/seed.ts يحذف كل الأشخاص. للإنتاج استخدم: npx tsx scripts/sync-reference-tree.ts",
+    );
+    console.error("للتطوير المحلي فقط: SEED_FULL_WIPE=1 npm run db:seed");
+    process.exit(1);
+  }
+
   const preserveUsers = process.env.SEED_PRESERVE_USERS === "1";
 
   await prisma.auditLog.deleteMany();

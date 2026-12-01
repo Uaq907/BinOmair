@@ -48,20 +48,22 @@ export function buildForest(people: TreePerson[]): TreeNode[] {
     return i === -1 ? 99 : i;
   };
 
-  const sortChildren = (node: TreeNode, isRoot = false) => {
+  const sortChildren = (node: TreeNode) => {
+    const useMainOrder =
+      node.id === rootPerson.id || node.firstName === "محمد";
     node.children.sort((a, b) => {
-      if (isRoot) {
+      if (useMainOrder) {
         const da = mainBranchRank(a.firstName);
         const db = mainBranchRank(b.firstName);
         if (da !== db) return da - db;
       }
       return a.firstName.localeCompare(b.firstName, "ar");
     });
-    node.children.forEach((c) => sortChildren(c, false));
+    node.children.forEach((c) => sortChildren(c));
   };
 
   const rootNode = byId.get(rootPerson.id)!;
-  sortChildren(rootNode, true);
+  sortChildren(rootNode);
   return [rootNode];
 }
 

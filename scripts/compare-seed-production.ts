@@ -1,29 +1,17 @@
 /**
- * مقارنة مسارات الشجرة في seed-data مع بيانات الإنتاج (ملف JSON أو API).
- * الاستخدام:
- *   npx tsx scripts/compare-seed-production.ts
- *   npx tsx scripts/compare-seed-production.ts --url https://binomair-production.up.railway.app/api/tree
+ * مقارنة مسارات المرجع مع شجرة الإنتاج (شخصاً بشخص عبر المسار الكامل).
  */
 import { readFileSync } from "node:fs";
-import { familySeedTree, type SeedNode } from "../prisma/seed-data";
-
-function walkSeed(node: SeedNode, path: string[] = [], out: string[] = []): string[] {
-  const p = [...path, node.firstName];
-  out.push(p.join(" > "));
-  for (const c of node.children ?? []) walkSeed(c, p, out);
-  return out;
-}
+import { listReferencePersons } from "./lib/reference-paths";
 
 type ApiNode = {
-  firstName?: string;
   name?: string;
-  data?: { firstName?: string };
   children?: ApiNode[];
 };
 
 function walkApi(node: ApiNode, path: string[] = [], out: string[] = []): string[] {
-  const name = node.firstName ?? node.data?.firstName ?? node.name ?? "?";
-  const p = [...path, name];
+  const label = node.name ?? "?";
+  const p = [...path, label];
   out.push(p.join(" > "));
   for (const c of node.children ?? []) walkApi(c, p, out);
   return out;
@@ -42,7 +30,7 @@ async function loadApi(urlOrFile: string): Promise<ApiNode> {
 
 async function main() {
   const arg = process.argv[2] ?? "https://binomair-production.up.railway.app/api/tree";
-  const seedPaths = walkSeed(familySeedTree);
+  const seedPaths = listReferencePersons().map((r) => r.pathKey);
   const apiRoot = await loadApi(arg);
   const apiPaths = walkApi(apiRoot);
 
@@ -52,20 +40,16 @@ async function main() {
   const missingFromApi = [...seedSet].filter((p) => !apiSet.has(p));
   const extraInApi = [...apiSet].filter((p) => !seedSet.has(p));
 
-  console.log("عدد العقد في seed:", seedPaths.length);
-  console.log("عدد العقد في API:", apiPaths.length);
-  console.log("غير موجودة في الإنتاج:", missingFromApi.length);
-  console.log("زائدة في الإنتاج:", extraInApi.length);
+  const report = {
+    referenceCount: seedPaths.length,
+    apiPathCount: apiPaths.length,
+    missingFromProduction: missingFromApi.length,
+    extraInProduction: extraInApi.length,
+    missingPaths: missingFromApi,
+    extraPaths: extraInApi,
+  };
 
-  if (missingFromApi.length) {
-    console.log("\n--- أول 30 مفقودة في الإنتاج ---");
-    missingFromApi.slice(0, 30).forEach((p) => console.log(p));
-  }
-  if (extraInApi.length) {
-    console.log("\n--- أول 30 زائدة في الإنتاج ---");
-    extraInApi.slice(0, 30).forEach((p) => console.log(p));
-  }
-
+  console.log(JSON.stringify(report, null, 2));
   process.exit(missingFromApi.length || extraInApi.length ? 1 : 0);
 }
 

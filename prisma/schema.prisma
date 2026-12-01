@@ -78,6 +78,7 @@ model Person {
   marriagesAsWife    Marriage[] @relation("Wife")
   user               User?
 
+  /// ليس فريداً على الاسم وحده — يميّز الإخوة تحت نفس الأبوين (الهوية: id + fatherId).
   @@unique([firstName, fatherId, motherId])
   @@index([firstName])
   @@index([fatherId])
