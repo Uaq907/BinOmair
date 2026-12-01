@@ -80,15 +80,20 @@ async function main() {
   const compareRes = await fetch(`${BASE.replace(/\/$/, "")}/api/tree`);
   const treeJson = compareRes.ok ? await (compareRes.json() as Promise<{ root: unknown }>) : null;
   let nodeCount = 0;
-  const walk = (n: { name?: string; children?: typeof n[] }) => {
+  type TNode = { name?: string; children?: TNode[] };
+  const walk = (n: TNode) => {
     nodeCount++;
     for (const c of n.children ?? []) walk(c);
   };
-  if (treeJson?.root) walk(treeJson.root as { name?: string; children?: unknown[] });
+  if (treeJson?.root) walk(treeJson.root as TNode);
 
-  report.similarNameApi = { ok: simRes.ok, sample: similarJson, status: simRes.status };
+  report.similarNamesSupport = {
+    ok: mohammedCount > 5,
+    distinctMohammedRecords: mohammedCount,
+    note: "الأسماء المتشابهة مسموحة — عدة سجلات «محمد» بآباء مختلفين",
+  };
   report.apiTreeNodes = nodeCount;
-  report.personsApiCount = (await (await fetch(`${BASE.replace(/\/$/, "")}/api/persons`)).json()).length;
+  report.personsApiCount = persons.length;
 
   const ok =
     (report.viewports as { metrics: { namedLabels: number; overlapPairs: number; minSampleFontPx: number } }[]).every(
