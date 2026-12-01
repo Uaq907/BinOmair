@@ -15,7 +15,8 @@ import TreeToolbar from "@/components/TreeToolbar";
 import { THEME } from "@/lib/branch-colors";
 import { parseTreeLayoutStyle, type TreeLayoutStyle } from "@/lib/tree-layout-styles";
 import type { D3TreeNode } from "@/lib/tree";
-import { buildDefaultCollapsedSet, collapseOtherMainBranches, sliceForExport } from "@/lib/tree-ui";
+import { collapseOtherMainBranches, sliceForExport } from "@/lib/tree-ui";
+import { resolveInitialCollapsed } from "@/lib/tree-auto-view";
 import { computeTreeStats } from "@/lib/tree-stats";
 import { useIsMobile } from "@/hooks/use-is-mobile";
 
@@ -51,21 +52,24 @@ export default function TreePageClient({
   const [person, setPerson] = useState<PersonDetailView | null>(null);
   const [personLoading, setPersonLoading] = useState(false);
   const [collapsed, setCollapsed] = useState<Set<string>>(() =>
-    buildDefaultCollapsedSet(treeRoot, canEdit ? 3 : 2),
+    resolveInitialCollapsed(treeRoot, { w: 1200, h: 680 }, canEdit),
   );
   const [branchView, setBranchView] = useState<"all" | "محمد" | "علي" | "خليفة">("all");
   const [exportScope, setExportScope] = useState<"all" | "محمد" | "علي" | "خليفة">("all");
   const viewportRef = useRef<HTMLDivElement>(null);
   const treeRef = useRef<FamilyTreeHandle>(null);
   const isMobile = useIsMobile();
-  const mobileTreeInit = useRef(false);
+  const collapseBootstrapped = useRef(false);
 
   useEffect(() => {
-    if (!isMobile || mobileTreeInit.current) return;
-    mobileTreeInit.current = true;
-    setCollapsed(buildDefaultCollapsedSet(treeRoot, 2));
-    window.setTimeout(() => treeRef.current?.fitView(), 400);
-  }, [isMobile, treeRoot]);
+    if (collapseBootstrapped.current) return;
+    collapseBootstrapped.current = true;
+    const h = window.innerHeight;
+    const w = window.innerWidth;
+    const chrome = isMobile ? 108 : 96;
+    const vp = { w, h: Math.max(320, h - chrome) };
+    setCollapsed(resolveInitialCollapsed(treeRoot, vp, canEdit));
+  }, [treeRoot, canEdit, isMobile]);
 
   const stats = useMemo(() => computeTreeStats(treeRoot), [treeRoot]);
 
@@ -223,8 +227,7 @@ export default function TreePageClient({
       </div>
 
       <p className="shrink-0 bg-[#f4efe6] px-2 py-1.5 text-center text-[10px] leading-snug text-[#6b5c4a] md:text-xs">
-        <span className="md:hidden">ملاءمة ← تكبير/تصغير ← + لفتح الفروع</span>
-        <span className="hidden md:inline">اضغط على الاسم للتفاصيل — زر + / − لفتح الفروع — اسحب للتنقل</span>
+        اضغط على الاسم للتفاصيل — زر + / − لفتح الفروع — اسحب للتنقل أو قرّب بإصبعين
       </p>
 
       <PersonModal

@@ -75,7 +75,7 @@ function layoutBranchTree(
       const wa = nodeWidth(a.data.name, false, ta);
       const wb = nodeWidth(b.data.name, false, tb);
       const unit = 18;
-      return (wa + wb) / 2 / unit + 0.78;
+      return (wa + wb) / 2 / unit + 0.85;
     });
 
   tree(hierarchy);
@@ -127,10 +127,10 @@ export function layoutOrnateCartesian(
   }
 
   if (branchMains.length > 1) {
-    for (let pass = 0; pass < 8; pass++) {
+    for (let pass = 0; pass < 14; pass++) {
       const boxes = branchMains.map((b) => ({
         ...b,
-        box: subtreeBBox(b.node, out, 28),
+        box: subtreeBBox(b.node, out, 36),
       }));
       for (let i = 0; i < boxes.length; i++) {
         for (let j = i + 1; j < boxes.length; j++) {
@@ -140,7 +140,7 @@ export function layoutOrnateCartesian(
           const ox = Math.min(a.box.maxX, b.box.maxX) - Math.max(a.box.minX, b.box.minX);
           const oy = Math.min(a.box.maxY, b.box.maxY) - Math.max(a.box.minY, b.box.minY);
           if (ox <= 0 || oy <= 0) continue;
-          const push = Math.max(ox, oy) / 2 + 18 + pass * 4;
+          const push = Math.max(ox, oy) / 2 + 22 + pass * 3;
           const shiftA = (branch: Exclude<BranchKey, "center">) => {
             if (branch === "ali") return { sx: -push, sy: 0 };
             if (branch === "khalifa") return { sx: push, sy: 0 };

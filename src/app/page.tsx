@@ -38,7 +38,7 @@ export default async function HomePage() {
       canEdit={!!session}
       showAdminLink={!!session}
       showSidePanels={!!session}
-      treeLayoutStyle={settings?.treeLayoutStyle}
+      treeLayoutStyle={settings?.treeLayoutStyle ?? "cartesian"}
     />
   );
 }

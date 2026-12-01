@@ -26,6 +26,7 @@ import {
   type TreeLayoutStyle,
 } from "@/lib/tree-layout-styles";
 import type { LayoutBounds } from "@/lib/layout-bounds";
+import { computeFitTransform, dynamicLevelGapMultiplier } from "@/lib/tree-auto-view";
 import { nodeHeight as layoutNodeHeight, nodeWidth as layoutNodeWidth } from "@/lib/tree-node-size";
 
 export type FamilyTreeHandle = {
@@ -69,7 +70,26 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
   const zoomBehaviorRef = useRef<d3.ZoomBehavior<SVGSVGElement, unknown> | null>(null);
   const layoutRadiusRef = useRef(400);
   const layoutBoundsRef = useRef<LayoutBounds | null>(null);
+  const userAdjustedZoomRef = useRef(false);
   const [size, setSize] = useState({ w: 1200, h: 800 });
+
+  const applyTransform = useCallback(
+    (immediate: boolean) => {
+      const svg = svgRef.current;
+      const zoom = zoomBehaviorRef.current;
+      if (!svg || !zoom) return;
+      const box = layoutBoundsRef.current;
+      if (!box) return;
+      const { x, y, k } = computeFitTransform(box, size, size.w / 2, size.h / 2);
+      const transform = d3.zoomIdentity.translate(x, y).scale(k);
+      if (immediate) {
+        d3.select(svg).call(zoom.transform, transform);
+      } else {
+        d3.select(svg).transition().duration(400).call(zoom.transform, transform);
+      }
+    },
+    [size],
+  );
 
   const filteredRoot = useMemo(() => filterTreeBySearch(root, searchQuery), [root, searchQuery]);
   const displayRoot = useMemo(() => {
@@ -93,31 +113,8 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
   }, []);
 
   const fitView = useCallback(() => {
-    const svg = svgRef.current;
-    const zoom = zoomBehaviorRef.current;
-    const g = zoomLayerRef.current;
-    if (!svg || !zoom || !g) return;
-    const isNarrow = size.w < 768;
-    const fitPadding = isNarrow ? 0.9 : 0.82;
-    const box = layoutBoundsRef.current;
-    const bounds =
-      box ??
-      ({
-        x: -layoutRadiusRef.current,
-        y: -layoutRadiusRef.current,
-        width: layoutRadiusRef.current * 2,
-        height: layoutRadiusRef.current * 2,
-      } as LayoutBounds);
-    const fitRatio = Math.max(bounds.width / size.w, bounds.height / size.h);
-    let scale = fitPadding / fitRatio;
-    const minReadable = isNarrow ? 0.45 : 0.58;
-    scale = Math.max(scale, minReadable);
-    scale = Math.min(scale, isNarrow ? 3 : 4.2);
-    const midX = bounds.x + bounds.width / 2;
-    const midY = bounds.y + bounds.height / 2;
-    const transform = d3.zoomIdentity.translate(-midX * scale, -midY * scale).scale(scale);
-    d3.select(svg).transition().duration(450).call(zoom.transform, transform);
-  }, [size.h, size.w]);
+    applyTransform(false);
+  }, [applyTransform]);
 
   const zoomBy = useCallback((factor: number) => {
     const svg = svgRef.current;
@@ -144,10 +141,14 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
     const isCompact = width < 768;
     const isPhone = width < 640;
     const depthMax = maxDepth(displayRoot);
-    const density = isPhone ? 0.78 : isCompact ? 0.88 : 1;
-    const posterBoost = layoutStyle === "cartesian" && !isPhone ? 1.14 : 1;
+    const density = isPhone ? 0.82 : isCompact ? 0.9 : 1;
+    const posterBoost = layoutStyle === "cartesian" && !isPhone ? 1.08 : 1;
+    const gapMul = dynamicLevelGapMultiplier(siblingMax, depthMax, size);
     const levelGap = Math.round(
-      Math.max(118, Math.min(198, 108 + depthMax * 4.5 + siblingMax * 1.6)) * density * posterBoost,
+      Math.max(112, Math.min(192, 105 + depthMax * 4.2 + siblingMax * 1.5)) *
+        density *
+        posterBoost *
+        gapMul,
     );
     const { mode, rootNode, extent, bounds: layoutBounds } = computeLayout(
       layoutStyle,
@@ -207,6 +208,7 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
         return true;
       })
       .on("zoom", (event) => {
+        if (event.sourceEvent) userAdjustedZoomRef.current = true;
         g.attr("transform", `translate(${width / 2},${height / 2}) ${event.transform}`);
       });
 
@@ -452,6 +454,10 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
           .attr("clip-path", "circle(13px at 13px 13px)");
       }
     });
+
+    requestAnimationFrame(() => {
+      applyTransform(!userAdjustedZoomRef.current);
+    });
   }, [
     branchMap,
     collapsed,
@@ -463,23 +469,25 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
     showMalePhotos,
     size,
     layoutStyle,
+    applyTransform,
   ]);
 
   useEffect(() => {
-    draw();
-    const t1 = window.setTimeout(() => fitView(), 200);
-    const t2 = window.setTimeout(() => fitView(), 750);
-    return () => {
-      window.clearTimeout(t1);
-      window.clearTimeout(t2);
-    };
-  }, [draw, fitView]);
+    userAdjustedZoomRef.current = false;
+  }, [collapsed]);
 
   useEffect(() => {
-    const onResize = () => window.requestAnimationFrame(() => fitView());
+    draw();
+  }, [draw]);
+
+  useEffect(() => {
+    const onResize = () => {
+      userAdjustedZoomRef.current = false;
+      window.requestAnimationFrame(() => applyTransform(true));
+    };
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
-  }, [fitView]);
+  }, [applyTransform]);
 
   if (!displayRoot) {
     return (
