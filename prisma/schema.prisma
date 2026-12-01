@@ -1,0 +1,128 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Gender {
+  MALE
+  FEMALE
+}
+
+enum UserRole {
+  FAMILY_MEMBER
+  MODERATOR
+  SUPER_ADMIN
+}
+
+enum RequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum RequestType {
+  CREATE
+  UPDATE
+  DELETE
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  role         UserRole @default(FAMILY_MEMBER)
+  personId     String?  @unique
+  person       Person?  @relation(fields: [personId], references: [id], onDelete: SetNull)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  reviewedRequests ChangeRequest[]
+  auditLogs          AuditLog[]
+}
+
+model Person {
+  id              String    @id @default(cuid())
+  firstName       String
+  gender          Gender
+  fatherId        String?
+  motherId        String?
+  father          Person?   @relation("FatherChildren", fields: [fatherId], references: [id], onDelete: SetNull)
+  mother          Person?   @relation("MotherChildren", fields: [motherId], references: [id], onDelete: SetNull)
+  childrenAsFather Person[] @relation("FatherChildren")
+  childrenAsMother Person[] @relation("MotherChildren")
+
+  isTreeRoot      Boolean   @default(false)
+  treeDisplayName String?
+
+  phone           String?
+  photoUrl        String?
+  isDeceased      Boolean   @default(false)
+  deathDate       DateTime?
+  graveNumber     String?
+
+  showPhonePublic Boolean   @default(false)
+  showPhotoPublic Boolean   @default(true)
+
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  marriagesAsHusband Marriage[] @relation("Husband")
+  marriagesAsWife    Marriage[] @relation("Wife")
+  user               User?
+
+  @@unique([firstName, fatherId, motherId])
+  @@index([firstName])
+  @@index([fatherId])
+  @@index([motherId])
+}
+
+model Marriage {
+  id        String   @id @default(cuid())
+  husbandId String
+  wifeId    String
+  husband   Person   @relation("Husband", fields: [husbandId], references: [id], onDelete: Cascade)
+  wife      Person   @relation("Wife", fields: [wifeId], references: [id], onDelete: Cascade)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@unique([husbandId, wifeId])
+}
+
+model ChangeRequest {
+  id          String        @id @default(cuid())
+  type        RequestType
+  status      RequestStatus @default(PENDING)
+  payload     Json
+  submittedBy String?
+  reviewedBy  String?
+  reviewer    User?         @relation(fields: [reviewedBy], references: [id], onDelete: SetNull)
+  note        String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action    String
+  entity    String
+  entityId  String?
+  details   Json?
+  createdAt DateTime @default(now())
+}
+
+model SystemSettings {
+  id                    String  @id @default("default")
+  showMalePhotosPublic  Boolean @default(true)
+  showPhonesPublic      Boolean @default(false)
+  siteTitle             String  @default("شجرة عائلة بن عمير آل علي")
+  whatsappShareTemplate String  @default("شجرة عائلة بن عمير آل علي")
+  lastBackupAt          DateTime?
+  updatedAt             DateTime @updatedAt
+}

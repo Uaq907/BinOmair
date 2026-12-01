@@ -1,0 +1,8 @@
+[build]
+builder = "NIXPACKS"
+
+[deploy]
+startCommand = "npx prisma db push && npm run start"
+# On Railway: mount a volume at /data and set UPLOAD_DIR=/data/uploads
+healthcheckPath = "/"
+restartPolicyType = "ON_FAILURE"

@@ -1,0 +1,89 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { createPerson, type PersonInput } from "@/lib/person-service";
+import { getSession, canEditFamily, canModerate } from "@/lib/auth";
+import { canCreateUnderParent } from "@/lib/permissions";
+import { prisma } from "@/lib/prisma";
+
+const createSchema = z.object({
+  firstName: z.string().min(1),
+  gender: z.enum(["MALE", "FEMALE"]),
+  fatherId: z.string().nullable().optional(),
+  motherId: z.string().nullable().optional(),
+  phone: z.string().nullable().optional(),
+  photoUrl: z.string().nullable().optional(),
+  isDeceased: z.boolean().optional(),
+  deathDate: z.string().nullable().optional(),
+  graveNumber: z.string().nullable().optional(),
+  showPhonePublic: z.boolean().optional(),
+  showPhotoPublic: z.boolean().optional(),
+  wifeIds: z.array(z.string()).optional(),
+  submitForReview: z.boolean().optional(),
+});
+
+export async function GET() {
+  const list = await prisma.person.findMany({
+    orderBy: { firstName: "asc" },
+    select: {
+      id: true,
+      firstName: true,
+      gender: true,
+      isDeceased: true,
+      fatherId: true,
+      motherId: true,
+    },
+  });
+  return NextResponse.json(list);
+}
+
+export async function POST(req: Request) {
+  const session = await getSession();
+  if (!session || !canEditFamily(session.role)) {
+    return NextResponse.json({ error: "غير مصرح" }, { status: 401 });
+  }
+
+  const body = createSchema.parse(await req.json());
+
+  const allowed = await canCreateUnderParent(
+    session,
+    body.fatherId,
+    body.motherId,
+  );
+  if (!allowed && canModerate(session.role) === false) {
+    if (!body.submitForReview) {
+      return NextResponse.json(
+        { error: "غير مسموح إضافة هذا الفرد خارج نطاق أسرتك" },
+        { status: 403 },
+      );
+    }
+  }
+
+  if (body.submitForReview && !canModerate(session.role)) {
+    await prisma.changeRequest.create({
+      data: {
+        type: "CREATE",
+        status: "PENDING",
+        payload: body,
+        submittedBy: session.email,
+      },
+    });
+    return NextResponse.json({ pending: true });
+  }
+
+  try {
+    const person = await createPerson(body as PersonInput);
+    await prisma.auditLog.create({
+      data: {
+        userId: session.id,
+        action: "CREATE",
+        entity: "Person",
+        entityId: person.id,
+        details: body,
+      },
+    });
+    return NextResponse.json(person, { status: 201 });
+  } catch (e) {
+    const message = e instanceof Error ? e.message : "فشل الإنشاء";
+    return NextResponse.json({ error: message }, { status: 400 });
+  }
+}
