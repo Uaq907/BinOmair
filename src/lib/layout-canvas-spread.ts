@@ -26,13 +26,12 @@ export function spreadFactorsForViewport(
   const padY = 0.09;
   const targetW = viewport.w * (1 - padX * 2);
   const targetH = viewport.h * (1 - padY * 2);
-  const side = Math.min(2.35, Math.max(1, targetW / Math.max(full.width, 360)));
-  const up = Math.min(2.25, Math.max(1, targetH / Math.max(full.height, 300)));
+  const side = Math.min(1.72, Math.max(1, targetW / Math.max(full.width, 360)));
+  const up = Math.min(1.68, Math.max(1, targetH / Math.max(full.height, 300)));
 
-  // لا نُصغّر الإحداثيات أبداً — التوسيع فقط
   return {
-    side: Math.max(1.08, side),
-    up: Math.max(1.08, up),
+    side: Math.max(1.05, side),
+    up: Math.max(1.05, up),
   };
 }
 

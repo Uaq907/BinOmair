@@ -78,8 +78,9 @@ export function computeFitTransform(
   const kMax = viewport.w < 768 ? 3.2 : 4.5;
   let k: number;
   if (fullCanvas) {
-    // ضبط خفيف للإطار فقط — لا تصغير مبالغ لملء الشاشة
-    k = Math.min(Math.max(kFit, 0.88), 1.04, kMax);
+    // توسيط مع تصغير هندسي طفيف عند الحاجة لمنع القص (لا أقل من 0.82 على سطح المكتب)
+    const kFloor = viewport.w < 768 ? 0.78 : 0.82;
+    k = Math.min(Math.max(kFit, kFloor), 1.04, kMax);
   } else {
     k = Math.min(Math.max(kFit, kMin), kMax);
   }
