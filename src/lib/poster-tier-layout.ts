@@ -1,10 +1,9 @@
 import type { D3TreeNode } from "@/lib/tree";
 import type { BranchKey } from "@/lib/branch-colors";
-import { nodeHeight, nodeWidth } from "@/lib/tree-node-size";
 import type { CartesianPoint } from "@/lib/ornate-cartesian-layout";
+import { measureLayoutNode, type LayoutMeasureContext } from "@/lib/layout-node-metrics";
 
-const SIBLING_GAP = 26;
-const TIER_STEP = 1.06;
+const TIER_STEP = 1.1;
 
 type Direction = "up" | "left" | "right";
 
@@ -14,13 +13,15 @@ function branchDirection(branch: Exclude<BranchKey, "center">): Direction {
   return "right";
 }
 
-function measureNode(node: D3TreeNode, depthInBranch: number) {
-  const isMain = depthInBranch === 0;
-  const tier = isMain ? "main" : "normal";
-  return {
-    w: nodeWidth(node.name, false, tier),
-    h: nodeHeight(false, isMain, node.data.isDeceased),
-  };
+function siblingGap(count: number, axis: "h" | "v") {
+  const base = axis === "h" ? 36 : 38;
+  if (count <= 3) return base;
+  return base + Math.min(28, (count - 3) * 3);
+}
+
+function tierStepMul(layerCount: number) {
+  if (layerCount <= 4) return TIER_STEP;
+  return TIER_STEP + Math.min(0.42, (layerCount - 4) * 0.035);
 }
 
 function parentMap(root: D3TreeNode): Map<string, string> {
@@ -72,15 +73,17 @@ function placeRowCentered(
   depthInBranch: number,
   cx: number,
   y: number,
+  gap: number,
+  ctx: LayoutMeasureContext | undefined,
   out: Map<string, CartesianPoint>,
 ) {
-  const sizes = nodes.map((n) => measureNode(n, depthInBranch));
-  const totalW = sizes.reduce((sum, s, i) => sum + s.w + (i > 0 ? SIBLING_GAP : 0), 0);
+  const sizes = nodes.map((n) => measureLayoutNode(n, depthInBranch, ctx));
+  const totalW = sizes.reduce((sum, s, i) => sum + s.w + (i > 0 ? gap : 0), 0);
   let x = cx - totalW / 2;
   for (let i = 0; i < nodes.length; i++) {
     x += sizes[i].w / 2;
     out.set(nodes[i].id, { x, y });
-    x += sizes[i].w / 2 + SIBLING_GAP;
+    x += sizes[i].w / 2 + gap;
   }
 }
 
@@ -89,73 +92,89 @@ function placeColumnCentered(
   depthInBranch: number,
   x: number,
   cy: number,
+  gap: number,
+  ctx: LayoutMeasureContext | undefined,
   out: Map<string, CartesianPoint>,
 ) {
-  const sizes = nodes.map((n) => measureNode(n, depthInBranch));
-  const totalH = sizes.reduce((sum, s, i) => sum + s.h + (i > 0 ? SIBLING_GAP : 0), 0);
+  const sizes = nodes.map((n) => measureLayoutNode(n, depthInBranch, ctx));
+  const totalH = sizes.reduce((sum, s, i) => sum + s.h + (i > 0 ? gap : 0), 0);
   let y = cy - totalH / 2;
   for (let i = 0; i < nodes.length; i++) {
     y += sizes[i].h / 2;
     out.set(nodes[i].id, { x, y });
-    y += sizes[i].h / 2 + SIBLING_GAP;
+    y += sizes[i].h / 2 + gap;
   }
 }
 
-/** فصل العقد المتداخلة أفقياً على نفس الصف */
-function separateHorizontalRow(nodes: D3TreeNode[], depthInBranch: number, out: Map<string, CartesianPoint>) {
-  if (nodes.length < 2) return;
-  const ordered = [...nodes].sort((a, b) => (out.get(a.id)?.x ?? 0) - (out.get(b.id)?.x ?? 0));
-  for (let pass = 0; pass < 12; pass++) {
-    let moved = false;
-    for (let i = 1; i < ordered.length; i++) {
-      const a = ordered[i - 1];
-      const b = ordered[i];
-      const pa = out.get(a.id);
-      const pb = out.get(b.id);
-      if (!pa || !pb) continue;
-      const wa = measureNode(a, depthInBranch).w;
-      const wb = measureNode(b, depthInBranch).w;
-      const need = (wa + wb) / 2 + SIBLING_GAP;
-      const have = pb.x - pa.x;
-      if (have < need) {
-        const push = (need - have) / 2 + 0.5;
-        pa.x -= push;
-        pb.x += push;
-        out.set(a.id, pa);
-        out.set(b.id, pb);
-        moved = true;
-      }
-    }
-    if (!moved) break;
+/** تعبئة صف كامل بحيث لا يتداخل أي عقدان (حسب العرض الفعلي) */
+function packHorizontalLayer(
+  nodes: D3TreeNode[],
+  depthInBranch: number,
+  fixedY: number,
+  gap: number,
+  ctx: LayoutMeasureContext | undefined,
+  out: Map<string, CartesianPoint>,
+) {
+  if (!nodes.length) return;
+  type Item = { node: D3TreeNode; w: number; x: number };
+  const items: Item[] = nodes
+    .map((node) => {
+      const { w } = measureLayoutNode(node, depthInBranch, ctx);
+      return { node, w, x: out.get(node.id)?.x ?? 0 };
+    })
+    .sort((a, b) => a.x - b.x);
+
+  for (let i = 1; i < items.length; i++) {
+    const prev = items[i - 1];
+    const cur = items[i];
+    const minX = prev.x + (prev.w + cur.w) / 2 + gap;
+    if (cur.x < minX) cur.x = minX;
+  }
+  for (let i = items.length - 2; i >= 0; i--) {
+    const next = items[i + 1];
+    const cur = items[i];
+    const maxX = next.x - (next.w + cur.w) / 2 - gap;
+    if (cur.x > maxX) cur.x = maxX;
+  }
+
+  for (const it of items) {
+    out.set(it.node.id, { x: it.x, y: fixedY });
   }
 }
 
-/** فصل العقد المتداخلة عمودياً على نفس العمود */
-function separateVerticalColumn(nodes: D3TreeNode[], depthInBranch: number, out: Map<string, CartesianPoint>) {
-  if (nodes.length < 2) return;
-  const ordered = [...nodes].sort((a, b) => (out.get(a.id)?.y ?? 0) - (out.get(b.id)?.y ?? 0));
-  for (let pass = 0; pass < 12; pass++) {
-    let moved = false;
-    for (let i = 1; i < ordered.length; i++) {
-      const a = ordered[i - 1];
-      const b = ordered[i];
-      const pa = out.get(a.id);
-      const pb = out.get(b.id);
-      if (!pa || !pb) continue;
-      const ha = measureNode(a, depthInBranch).h;
-      const hb = measureNode(b, depthInBranch).h;
-      const need = (ha + hb) / 2 + SIBLING_GAP;
-      const have = pb.y - pa.y;
-      if (have < need) {
-        const push = (need - have) / 2 + 0.5;
-        pa.y -= push;
-        pb.y += push;
-        out.set(a.id, pa);
-        out.set(b.id, pb);
-        moved = true;
-      }
-    }
-    if (!moved) break;
+/** تعبئة عمود كامل دون تداخل عمودي */
+function packVerticalLayer(
+  nodes: D3TreeNode[],
+  depthInBranch: number,
+  fixedX: number,
+  gap: number,
+  ctx: LayoutMeasureContext | undefined,
+  out: Map<string, CartesianPoint>,
+) {
+  if (!nodes.length) return;
+  type Item = { node: D3TreeNode; h: number; y: number };
+  const items: Item[] = nodes
+    .map((node) => {
+      const { h } = measureLayoutNode(node, depthInBranch, ctx);
+      return { node, h, y: out.get(node.id)?.y ?? 0 };
+    })
+    .sort((a, b) => a.y - b.y);
+
+  for (let i = 1; i < items.length; i++) {
+    const prev = items[i - 1];
+    const cur = items[i];
+    const minY = prev.y + (prev.h + cur.h) / 2 + gap;
+    if (cur.y < minY) cur.y = minY;
+  }
+  for (let i = items.length - 2; i >= 0; i--) {
+    const next = items[i + 1];
+    const cur = items[i];
+    const maxY = next.y - (next.h + cur.h) / 2 - gap;
+    if (cur.y > maxY) cur.y = maxY;
+  }
+
+  for (const it of items) {
+    out.set(it.node.id, { x: fixedX, y: it.y });
   }
 }
 
@@ -163,6 +182,7 @@ function layoutUpwardBranch(
   branchRoot: D3TreeNode,
   anchor: CartesianPoint,
   levelGap: number,
+  ctx: LayoutMeasureContext | undefined,
   out: Map<string, CartesianPoint>,
 ) {
   const parents = parentMap(branchRoot);
@@ -172,16 +192,18 @@ function layoutUpwardBranch(
   for (let d = 1; d <= maxD; d++) {
     const layer = nodesAtDepth(branchRoot, d);
     if (!layer.length) continue;
-    const y = anchor.y - d * levelGap * TIER_STEP;
+    const gap = siblingGap(layer.length, "h");
+    const step = tierStepMul(layer.length);
+    const y = anchor.y - d * levelGap * step;
     const groups = groupByParent(layer, parents, branchRoot.id);
     const sorted = [...groups.entries()].sort(
       (a, b) => (out.get(a[0])?.x ?? anchor.x) - (out.get(b[0])?.x ?? anchor.x),
     );
     for (const [pid, children] of sorted) {
       const cx = out.get(pid)?.x ?? anchor.x;
-      placeRowCentered(children, d, cx, y, out);
+      placeRowCentered(children, d, cx, y, gap, ctx, out);
     }
-    separateHorizontalRow(layer, d, out);
+    packHorizontalLayer(layer, d, y, gap, ctx, out);
   }
 }
 
@@ -190,6 +212,7 @@ function layoutSidewaysBranch(
   direction: "left" | "right",
   anchor: CartesianPoint,
   levelGap: number,
+  ctx: LayoutMeasureContext | undefined,
   out: Map<string, CartesianPoint>,
 ) {
   const parents = parentMap(branchRoot);
@@ -200,28 +223,30 @@ function layoutSidewaysBranch(
   for (let d = 1; d <= maxD; d++) {
     const layer = nodesAtDepth(branchRoot, d);
     if (!layer.length) continue;
-    const x = anchor.x + sign * d * levelGap * TIER_STEP;
+    const gap = siblingGap(layer.length, "v");
+    const step = tierStepMul(layer.length);
+    const x = anchor.x + sign * d * levelGap * step;
     const groups = groupByParent(layer, parents, branchRoot.id);
     const sorted = [...groups.entries()].sort(
       (a, b) => (out.get(a[0])?.y ?? anchor.y) - (out.get(b[0])?.y ?? anchor.y),
     );
     for (const [pid, children] of sorted) {
       const cy = out.get(pid)?.y ?? anchor.y;
-      placeColumnCentered(children, d, x, cy, out);
+      placeColumnCentered(children, d, x, cy, gap, ctx, out);
     }
-    separateVerticalColumn(layer, d, out);
+    packVerticalLayer(layer, d, x, gap, ctx, out);
   }
 }
 
-/** تخطيط فرع واحد كالملصق: محمد طبقات أفقية حول الأب، علي/خليفة أعمدة عمودية */
 export function layoutBranchPosterTiers(
   branchRoot: D3TreeNode,
   branch: Exclude<BranchKey, "center">,
   anchor: CartesianPoint,
   levelGap: number,
   out: Map<string, CartesianPoint>,
+  ctx?: LayoutMeasureContext,
 ) {
   const direction = branchDirection(branch);
-  if (direction === "up") layoutUpwardBranch(branchRoot, anchor, levelGap, out);
-  else layoutSidewaysBranch(branchRoot, direction, anchor, levelGap, out);
+  if (direction === "up") layoutUpwardBranch(branchRoot, anchor, levelGap, ctx, out);
+  else layoutSidewaysBranch(branchRoot, direction, anchor, levelGap, ctx, out);
 }

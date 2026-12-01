@@ -175,26 +175,29 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
     const depthMax = maxDepth(displayRoot);
     const density = isPhone ? 0.82 : isCompact ? 0.9 : 1;
     const posterBoost = layoutStyle === "cartesian" && !isPhone ? 1.12 : 1;
-    const gapMul = dynamicLevelGapMultiplier(siblingMax, depthMax, size);
+    const gapMul = dynamicLevelGapMultiplier(siblingMax, depthMax, size, layoutStyle === "cartesian");
     const levelCap =
-      layoutStyle === "cartesian" ? (depthMax <= 4 ? 128 : depthMax <= 6 ? 142 : 158) : depthMax <= 3 ? 148 : depthMax <= 5 ? 168 : 192;
+      layoutStyle === "cartesian" ? (depthMax <= 4 ? 148 : depthMax <= 6 ? 168 : 186) : depthMax <= 3 ? 148 : depthMax <= 5 ? 168 : 192;
     const levelBase =
       layoutStyle === "cartesian"
-        ? 92 + depthMax * 2.4 + siblingMax * 0.85
+        ? 98 + depthMax * 2.8 + siblingMax * 1.15
         : 88 + depthMax * 3.6 + siblingMax * 1.25;
     const levelGap = Math.round(
-      Math.max(layoutStyle === "cartesian" ? 86 : 98, Math.min(levelCap, levelBase)) *
+      Math.max(layoutStyle === "cartesian" ? 92 : 98, Math.min(levelCap, levelBase)) *
         density *
         posterBoost *
         gapMul,
     );
+    const layoutCtx = filteredRoot
+      ? { filteredRoot, collapsed }
+      : undefined;
     const {
       mode,
       rootNode,
       extent,
       bounds: fitBounds,
       layoutBounds,
-    } = computeLayout(layoutStyle, displayRoot, levelGap, depthMax);
+    } = computeLayout(layoutStyle, displayRoot, levelGap, depthMax, layoutCtx, branchMap);
     layoutRadiusRef.current = extent;
     fitBoundsRef.current = fitBounds;
     layoutBoundsRef.current = layoutBounds;
@@ -533,6 +536,7 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
     collapsed,
     displayRoot,
     filteredRoot,
+    fitViewportInset,
     highlightId,
     onSelect,
     onToggleCollapse,

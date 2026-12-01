@@ -31,8 +31,8 @@ export function projectedLabelPx(bounds: LayoutBounds, viewport: ViewportSize, b
 
 function fitPaddingFor(viewport: ViewportSize): number {
   if (viewport.w < 640) return 0.9;
-  if (viewport.w < 1024) return 0.84;
-  return 0.8;
+  if (viewport.w < 1024) return 0.82;
+  return 0.76;
 }
 
 const MIN_SCREEN_FONT = 12;
@@ -116,11 +116,17 @@ export function constrainPanTransform(
 }
 
 /** ضغط المسافات العمودية عند كثرة الإخوة — دون تصغير الخط */
-export function dynamicLevelGapMultiplier(siblingMax: number, depthMax: number, viewport: ViewportSize): number {
+export function dynamicLevelGapMultiplier(
+  siblingMax: number,
+  depthMax: number,
+  viewport: ViewportSize,
+  cartesian = false,
+): number {
   let m = 1;
-  if (siblingMax > 10) m *= 0.94;
-  if (siblingMax > 16) m *= 0.92;
-  if (depthMax > 6) m *= 0.96;
-  if (viewport.w < 768) m *= 0.92;
+  if (siblingMax > 10) m *= cartesian ? 0.99 : 0.94;
+  if (siblingMax > 16) m *= cartesian ? 0.98 : 0.92;
+  if (depthMax > 6) m *= cartesian ? 0.99 : 0.96;
+  if (viewport.w < 768) m *= 0.94;
+  if (cartesian && viewport.w >= 768) m *= 1.06;
   return m;
 }
