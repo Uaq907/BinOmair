@@ -1,6 +1,6 @@
 /**
- * هيكل أولي مستخرج من الشجرة المرفقة — يحتاج مراجعة يدوية قبل الاعتماد النهائي.
- * الأسماء الظاهرة في الشجرة: الاسم الأول فقط.
+ * شجرة بن عمير آل علي — مستخرجة من الصورة المرجعية.
+ * العرض: الاسم الأول فقط. التفرعات حسب خط الأب.
  */
 export type SeedNode = {
   firstName: string;
@@ -10,106 +10,107 @@ export type SeedNode = {
   children?: SeedNode[];
 };
 
+const m = (firstName: string, children?: SeedNode[]): SeedNode => ({
+  firstName,
+  gender: "MALE",
+  children,
+});
+
+const f = (firstName: string, children?: SeedNode[]): SeedNode => ({
+  firstName,
+  gender: "FEMALE",
+  children,
+});
+
 export const familySeedTree: SeedNode = {
   firstName: "بن عمير",
   treeDisplayName: "بن عمير آل علي",
   gender: "MALE",
   isTreeRoot: true,
   children: [
-    {
-      firstName: "محمد",
-      gender: "MALE",
-      children: [
-        {
-          firstName: "علي",
-          gender: "MALE",
-          children: [
-            { firstName: "راشد", gender: "MALE" },
-            { firstName: "سعيد", gender: "MALE" },
-            { firstName: "فاطمة", gender: "FEMALE" },
-          ],
-        },
-        {
-          firstName: "أحمد",
-          gender: "MALE",
-          children: [
-            { firstName: "خليفة", gender: "MALE" },
-            { firstName: "مريم", gender: "FEMALE" },
-          ],
-        },
-      ],
-    },
-    {
-      firstName: "سلطان",
-      gender: "MALE",
-      children: [
-        {
-          firstName: "زايد",
-          gender: "MALE",
-          children: [
-            { firstName: "حمدان", gender: "MALE" },
-            { firstName: "شيخة", gender: "FEMALE" },
-            { firstName: "عائشة", gender: "FEMALE" },
-          ],
-        },
-        {
-          firstName: "آمنة",
-          gender: "FEMALE",
-          children: [
-            { firstName: "عمر", gender: "MALE" },
-            { firstName: "ليلى", gender: "FEMALE" },
-          ],
-        },
-        {
-          firstName: "راشد",
-          gender: "MALE",
-          children: [
-            { firstName: "سعود", gender: "MALE" },
-            { firstName: "نورة", gender: "FEMALE" },
-            { firstName: "سلطان", gender: "MALE" },
-          ],
-        },
-      ],
-    },
-    {
-      firstName: "خليفة",
-      gender: "MALE",
-      children: [
-        {
-          firstName: "عادل",
-          gender: "MALE",
-          children: [{ firstName: "ماجد", gender: "MALE" }],
-        },
-        { firstName: "سيف", gender: "MALE" },
-        {
-          firstName: "عبدالله",
-          gender: "MALE",
-          children: [
-            { firstName: "فيصل", gender: "MALE" },
-            { firstName: "شما", gender: "FEMALE" },
-          ],
-        },
-      ],
-    },
-    {
-      firstName: "يوسف",
-      gender: "MALE",
-      children: [
-        {
-          firstName: "خالد",
-          gender: "MALE",
-          children: [{ firstName: "عمار", gender: "MALE", children: [{ firstName: "حسن", gender: "MALE" }] }],
-        },
-        { firstName: "عمير", gender: "MALE" },
-        {
-          firstName: "إبراهيم",
-          gender: "MALE",
-          children: [
-            { firstName: "محمد", gender: "MALE" },
-            { firstName: "فاطمة", gender: "FEMALE" },
-          ],
-        },
-      ],
-    },
+    m("محمد", [
+      m("عادل", [f("فاطمة"), f("مها"), m("حميد"), m("محمد")]),
+      m("خليفة", [
+        m("محمد", [m("سيف"), f("غاية"), f("فاطمة"), f("روضة")]),
+        f("منى"),
+        f("شيخة"),
+        m("عارف"),
+      ]),
+      m("عبدالعزيز", [
+        m("عبدالله", [
+          f("آمنة"),
+          m("مصعب", [m("سلطان"), m("عمر"), m("محمد"), f("حصة")]),
+        ]),
+        f("موزة"),
+        f("شيخة"),
+        m("سلطان", [
+          m("عيسى", [f("ريم"), m("محمد"), m("سلطان"), f("عائشة")]),
+          f("مريم"),
+          f("خولة"),
+          f("عهود"),
+          f("أسماء"),
+          f("رقية"),
+          f("موزة", [f("مريم"), f("غاية")]),
+          f("غاية"),
+          f("آمنة"),
+          m("مايد"),
+          m("سيف", [m("خلفان"), f("شيخة"), m("سلطان"), f("شماء"), f("سلامة")]),
+        ]),
+      ]),
+      m("يوسف", [
+        f("غاية"),
+        m("راشد", [
+          f("فاطمة"),
+          m("محمد"),
+          f("غاية"),
+          m("سلطان"),
+          f("ميرة"),
+          f("شماء"),
+        ]),
+        m("خليفة"),
+        m("حمدان", [f("مهره"), f("شيخة"), m("سلطان")]),
+      ]),
+    ]),
+    m("علي", [
+      m("محمد", [f("موزة"), f("شيخة"), m("يوسف")]),
+      m("خليفة", [f("فاطمة"), f("آمنة"), m("محمد"), m("يوسف")]),
+      m("يوسف", [
+        f("هناء"),
+        f("ابتسام"),
+        f("عليا"),
+        m("عبدالله", [
+          f("عائشة"),
+          f("أماني"),
+          m("سيف"),
+          m("عبدالله"),
+          f("شيخة"),
+        ]),
+        m("عمير", [f("مريم"), f("ميثاء"), m("عبدالله")]),
+        m("يوسف", [m("حميد"), m("خالد", [f("نوف"), f("جواهر")])]),
+      ]),
+      m("معاذ"),
+      m("مايد"),
+      m("منصور", [f("مها"), f("ميرة"), f("غاية")]),
+      m("جاسم", [f("شيخة"), f("سلامة"), m("منصور"), m("عبدالله")]),
+    ]),
+    m("خليفة", [
+      m("عبدالله", [
+        f("سلمى"),
+        f("مريم"),
+        f("عزة"),
+        f("موضى"),
+        f("شيماء"),
+        f("شيخة"),
+        f("خولى"),
+        f("فاطمة"),
+      ]),
+      m("خميس", [
+        f("مريم"),
+        m("خليفة", [m("عمير"), m("يوسف"), m("أحمد")]),
+        m("يوسف", [f("عائشة"), f("فاطمة"), f("سارة"), f("عليا")]),
+      ]),
+      m("عبدالرحمن", [f("فاطمة"), m("محمد"), f("مهره"), f("نورة")]),
+      m("شعيب", [f("ميرة"), m("عبدالله"), f("شيخة"), m("عمير")]),
+    ]),
   ],
 };

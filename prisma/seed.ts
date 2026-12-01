@@ -24,10 +24,16 @@ async function insertTree(node: SeedNode, fatherId: string | null) {
 }
 
 async function main() {
+  const preserveUsers = process.env.SEED_PRESERVE_USERS === "1";
+
   await prisma.auditLog.deleteMany();
   await prisma.changeRequest.deleteMany();
   await prisma.marriage.deleteMany();
-  await prisma.user.deleteMany();
+  if (preserveUsers) {
+    await prisma.user.updateMany({ data: { personId: null } });
+  } else {
+    await prisma.user.deleteMany();
+  }
   await prisma.person.deleteMany();
 
   await prisma.systemSettings.upsert({
@@ -40,9 +46,19 @@ async function main() {
 
   const email = process.env.INITIAL_SUPER_ADMIN_EMAIL ?? "uaq907@gmail.com";
   const password = process.env.INITIAL_SUPER_ADMIN_PASSWORD;
+
+  const existingAdmin = await prisma.user.findFirst({
+    where: { role: "SUPER_ADMIN" },
+  });
+
+  if (existingAdmin) {
+    console.log("تم تحديث الشجرة — حسابات المستخدمين محفوظة.");
+    return;
+  }
+
   if (!password) {
     throw new Error(
-      "حدّد INITIAL_SUPER_ADMIN_PASSWORD في ملف .env قبل تشغيل db:seed",
+      "حدّد INITIAL_SUPER_ADMIN_PASSWORD في .env لأول تهيئة، أو استخدم SEED_PRESERVE_USERS=1 مع حساب موجود.",
     );
   }
 
