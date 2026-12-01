@@ -26,7 +26,7 @@ import {
   type TreeLayoutStyle,
 } from "@/lib/tree-layout-styles";
 import type { LayoutBounds } from "@/lib/layout-bounds";
-import { nodeWidth as layoutNodeWidth } from "@/lib/tree-node-size";
+import { nodeHeight as layoutNodeHeight, nodeWidth as layoutNodeWidth } from "@/lib/tree-node-size";
 
 export type FamilyTreeHandle = {
   zoomIn: () => void;
@@ -98,7 +98,7 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
     const g = zoomLayerRef.current;
     if (!svg || !zoom || !g) return;
     const isNarrow = size.w < 768;
-    const fitPadding = isNarrow ? 0.94 : 0.86;
+    const fitPadding = isNarrow ? 0.9 : 0.82;
     const box = layoutBoundsRef.current;
     const bounds =
       box ??
@@ -108,10 +108,11 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
         width: layoutRadiusRef.current * 2,
         height: layoutRadiusRef.current * 2,
       } as LayoutBounds);
-    const scale = Math.min(
-      fitPadding / Math.max(bounds.width / size.w, bounds.height / size.h),
-      isNarrow ? 2.6 : 3.8,
-    );
+    const fitRatio = Math.max(bounds.width / size.w, bounds.height / size.h);
+    let scale = fitPadding / fitRatio;
+    const minReadable = isNarrow ? 0.42 : 0.52;
+    scale = Math.max(scale, minReadable);
+    scale = Math.min(scale, isNarrow ? 3 : 4.2);
     const midX = bounds.x + bounds.width / 2;
     const midY = bounds.y + bounds.height / 2;
     const transform = d3.zoomIdentity.translate(-midX * scale, -midY * scale).scale(scale);
@@ -279,7 +280,7 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
       const folded = canCollapse && collapsed.has(d.data.id);
       const name = folded ? `${d.data.name} …` : d.data.name;
       const nw = nodeWidth(name, isRoot, isMainTier ? "main" : "normal");
-      const nh = isRoot ? 98 : deceased ? 44 : isMainTier ? 38 : 34;
+      const nh = layoutNodeHeight(isRoot, isMainTier, deceased);
 
       if (isRoot) {
         const halo = gNode.append("g").attr("aria-hidden", "true");
@@ -287,17 +288,17 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
           const a = (i / 12) * Math.PI * 2;
           halo
             .append("line")
-            .attr("x1", Math.sin(a) * 102)
-            .attr("y1", -Math.cos(a) * 102)
-            .attr("x2", Math.sin(a) * 112)
-            .attr("y2", -Math.cos(a) * 112)
+            .attr("x1", Math.sin(a) * 116)
+            .attr("y1", -Math.cos(a) * 116)
+            .attr("x2", Math.sin(a) * 126)
+            .attr("y2", -Math.cos(a) * 126)
             .attr("stroke", THEME.gold)
             .attr("stroke-width", i % 3 === 0 ? 2 : 1)
             .attr("opacity", 0.55);
         }
         gNode
           .append("circle")
-          .attr("r", 100)
+          .attr("r", 114)
           .attr("fill", "none")
           .attr("stroke", THEME.gold)
           .attr("stroke-width", 1.5)
@@ -305,14 +306,14 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
           .attr("opacity", 0.35);
         gNode
           .append("circle")
-          .attr("r", 94)
+          .attr("r", 108)
           .attr("fill", "url(#center-grad)")
           .attr("stroke", THEME.gold)
           .attr("stroke-width", 4.5)
           .attr("filter", "url(#node-shadow)");
         gNode
           .append("circle")
-          .attr("r", 88)
+          .attr("r", 100)
           .attr("fill", "none")
           .attr("stroke", "#fff")
           .attr("stroke-width", 0.6)
@@ -322,9 +323,9 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
       const fo = gNode
         .append("foreignObject")
         .attr("x", -nw / 2)
-        .attr("y", isRoot ? -50 : -nh / 2)
+        .attr("y", isRoot ? -nh / 2 + 2 : -nh / 2)
         .attr("width", nw)
-        .attr("height", isRoot ? 98 : nh)
+        .attr("height", nh)
         .style("overflow", "visible")
         .style("cursor", "pointer")
         .on("click", (event) => {
@@ -340,7 +341,7 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
         ? "linear-gradient(180deg,#f0eeea 0%,#e4e0da 100%)"
         : nodePillBg(branch);
       const color = isRoot ? "#f5e6b8" : deceased ? "#4b5563" : styles.text;
-      const fs = isRoot ? 13.5 : isMainTier ? 14 : isCompact ? 12 : 13;
+      const fs = isRoot ? 18 : isMainTier ? 19 : isCompact ? 16 : 17;
 
       fo.append("xhtml:div")
         .style("width", "100%")
@@ -361,7 +362,7 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
             : `inset 0 2px 0 rgba(255,255,255,0.92), inset 0 -2px 4px rgba(0,0,0,0.06), 0 3px 12px rgba(20,36,61,0.16), 0 0 0 1px ${styles.stroke}22`,
         )
         .style("filter", isRoot ? "none" : "url(#node-emboss)")
-        .style("padding", isRoot ? "0 10px" : isMainTier ? "5px 16px" : "4px 14px")
+        .style("padding", isRoot ? "0 12px" : isMainTier ? "6px 18px" : "5px 16px")
         .style("text-align", "center")
         .style("line-height", "1.25")
         .style("user-select", "none")
@@ -369,13 +370,13 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
           isRoot
             ? `
           <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:2px;">
-            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden><path fill="#d4af37" d="M12 2c0 5-3 7.5-7 8.5 2.5 1.5 4.5 3.5 5.5 6.5 1.5-3 4-5 9-6.5-3.5-1-5-3.5-7.5-8.5z"/><rect x="11" y="16" width="2" height="6" fill="#d4af37"/></svg>
+            <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden><path fill="#d4af37" d="M12 2c0 5-3 7.5-7 8.5 2.5 1.5 4.5 3.5 5.5 6.5 1.5-3 4-5 9-6.5-3.5-1-5-3.5-7.5-8.5z"/><rect x="11" y="16" width="2" height="6" fill="#d4af37"/></svg>
             <div style="font-size:${fs}px;font-weight:700;color:${color};text-align:center;line-height:1.25;">${escapeHtml(name)}</div>
-            <div style="font-size:10px;color:#d4af37;opacity:0.85;letter-spacing:2px;">◆ ─── ◆</div>
+            <div style="font-size:11px;color:#d4af37;opacity:0.85;letter-spacing:2px;">◆ ─── ◆</div>
           </div>`
             : `
           <div style="font-size:${fs}px;font-weight:${isMainTier ? 800 : 700};color:${color};white-space:nowrap;line-height:1.3;">${escapeHtml(name)}</div>
-          ${deceased ? `<div style="font-size:8.5px;color:#6b7280;margin-top:1px;">رحمه الله</div>` : ""}
+          ${deceased ? `<div style="font-size:11px;color:#6b7280;margin-top:2px;">رحمه الله</div>` : ""}
         `,
         );
 

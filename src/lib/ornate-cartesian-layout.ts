@@ -68,14 +68,14 @@ function layoutBranchTree(
   const hierarchy = d3.hierarchy(branchRoot, (d) => d.children);
   const tree = d3
     .tree<D3TreeNode>()
-    .nodeSize([28, levelGap])
+    .nodeSize([38, levelGap])
     .separation((a, b) => {
       const ta = tierOf(a.data, a.depth);
       const tb = tierOf(b.data, b.depth);
       const wa = nodeWidth(a.data.name, false, ta);
       const wb = nodeWidth(b.data.name, false, tb);
-      const unit = 14;
-      return (wa + wb) / 2 / unit + 0.72;
+      const unit = 18;
+      return (wa + wb) / 2 / unit + 0.78;
     });
 
   tree(hierarchy);

@@ -51,7 +51,7 @@ export function layoutClassicVertical(
   const hierarchy = d3.hierarchy(treeRoot, (d) => d.children);
   const tree = d3
     .tree<D3TreeNode>()
-    .nodeSize([22, levelGap])
+    .nodeSize([38, levelGap])
     .separation((a, b) => {
       const ta = tierForDepth(a.depth, Boolean(a.data.data.isTreeRoot));
       const tb = tierForDepth(b.depth, Boolean(b.data.data.isTreeRoot));
