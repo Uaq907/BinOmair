@@ -18,6 +18,8 @@ const updateSchema = z.object({
   showPhonePublic: z.boolean().optional(),
   showPhotoPublic: z.boolean().optional(),
   wifeIds: z.array(z.string()).optional(),
+  fatherNameText: z.string().nullable().optional(),
+  notes: z.string().nullable().optional(),
 });
 
 export async function GET(

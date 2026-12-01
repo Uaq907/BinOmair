@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import PersonTreeEditor from "@/components/PersonTreeEditor";
 
 export type PersonDetailView = {
   id: string;
@@ -12,6 +13,8 @@ export type PersonDetailView = {
   graveNumber: string | null;
   phone: string | null;
   photoUrl: string | null;
+  fatherNameText?: string | null;
+  notes?: string | null;
   father: { id: string; firstName: string } | null;
   mother: { id: string; firstName: string } | null;
   children: { id: string; firstName: string; gender: string; isDeceased: boolean }[];
@@ -25,9 +28,33 @@ type Props = {
   onClose: () => void;
   onNavigate: (id: string) => void;
   canEdit?: boolean;
+  onRefresh?: () => void;
 };
 
-export default function PersonModal({ person, open, loading, onClose, onNavigate, canEdit }: Props) {
+export default function PersonModal({
+  person,
+  open,
+  loading,
+  onClose,
+  onNavigate,
+  canEdit,
+  onRefresh,
+}: Props) {
+  const personId = person?.id ?? null;
+
+  if (canEdit && onRefresh) {
+    return (
+      <PersonTreeEditor
+        person={person}
+        personId={personId}
+        loading={loading}
+        open={open}
+        onClose={onClose}
+        onNavigate={onNavigate}
+        onRefresh={onRefresh}
+      />
+    );
+  }
   return (
     <>
       {/* تظليل خفيف على الشجرة فقط — بدون حجب كامل */}

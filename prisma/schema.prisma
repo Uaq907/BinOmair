@@ -58,6 +58,9 @@ model Person {
 
   isTreeRoot      Boolean   @default(false)
   treeDisplayName String?
+  /// اسم الأب كنص عند عدم وجوده في الشجرة (أزواج/أقارب من خارج العائلة)
+  fatherNameText  String?
+  notes           String?
 
   phone           String?
   photoUrl        String?

@@ -59,9 +59,13 @@ export async function getPersonDetail(id: string, opts?: { publicOnly?: boolean 
         : person.photoUrl,
     father: person.father,
     mother: person.mother,
+    fatherNameText: person.fatherNameText,
+    notes: person.notes,
     children,
     spouses,
     isTreeRoot: person.isTreeRoot,
+    showPhonePublic: person.showPhonePublic,
+    showPhotoPublic: person.showPhotoPublic,
   };
 }
 
@@ -70,6 +74,8 @@ export type PersonInput = {
   gender: Gender;
   fatherId?: string | null;
   motherId?: string | null;
+  fatherNameText?: string | null;
+  notes?: string | null;
   phone?: string | null;
   photoUrl?: string | null;
   isDeceased?: boolean;
@@ -107,6 +113,8 @@ export async function createPerson(data: PersonInput) {
       gender: data.gender,
       fatherId: data.fatherId || null,
       motherId: data.motherId || null,
+      fatherNameText: data.fatherNameText?.trim() || null,
+      notes: data.notes?.trim() || null,
       phone: data.phone || null,
       photoUrl: data.photoUrl || null,
       isDeceased: data.isDeceased ?? false,
@@ -160,6 +168,8 @@ export async function updatePerson(id: string, data: Partial<PersonInput>) {
     updateData.showPhonePublic = data.showPhonePublic;
   if (data.showPhotoPublic !== undefined)
     updateData.showPhotoPublic = data.showPhotoPublic;
+  if (data.fatherNameText !== undefined) updateData.fatherNameText = data.fatherNameText;
+  if (data.notes !== undefined) updateData.notes = data.notes;
 
   const person = await prisma.person.update({ where: { id }, data: updateData });
 

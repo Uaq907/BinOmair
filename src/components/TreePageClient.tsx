@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import * as htmlToImage from "html-to-image";
 import { jsPDF } from "jspdf";
 import FamilyTree, { type FamilyTreeHandle } from "@/components/FamilyTree";
@@ -43,6 +44,7 @@ export default function TreePageClient({
   treeLayoutStyle,
 }: Props) {
   const layoutStyle: TreeLayoutStyle = parseTreeLayoutStyle(treeLayoutStyle);
+  const router = useRouter();
   const [search, setSearch] = useState("");
   const [showPhotos, setShowPhotos] = useState(showMalePhotosDefault);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -102,6 +104,11 @@ export default function TreePageClient({
     setSelectedId(null);
     setPersonLoading(false);
   }, []);
+
+  const refreshTree = useCallback(async () => {
+    router.refresh();
+    if (selectedId) await loadPerson(selectedId);
+  }, [router, selectedId, loadPerson]);
 
   const toggleCollapse = useCallback((id: string) => {
     setCollapsed((prev) => {
@@ -224,6 +231,7 @@ export default function TreePageClient({
         onClose={closePerson}
         onNavigate={loadPerson}
         canEdit={canEdit}
+        onRefresh={canEdit ? refreshTree : undefined}
       />
     </div>
   );
