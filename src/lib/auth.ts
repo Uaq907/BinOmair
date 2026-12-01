@@ -3,7 +3,11 @@ import { cookies } from "next/headers";
 import bcrypt from "bcryptjs";
 import type { UserRole } from "@prisma/client";
 
-const COOKIE_NAME = "binomair_session";
+import { SESSION_COOKIE_NAME, sessionCookieOptions } from "@/lib/session-cookie";
+
+const COOKIE_NAME = SESSION_COOKIE_NAME;
+
+export { SESSION_COOKIE_NAME, sessionCookieOptions };
 
 export type SessionUser = {
   id: string;
@@ -58,13 +62,7 @@ export async function getSession(): Promise<SessionUser | null> {
 
 export async function setSessionCookie(token: string) {
   const cookieStore = await cookies();
-  cookieStore.set(COOKIE_NAME, token, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    path: "/",
-    maxAge: 60 * 60 * 24 * 7,
-  });
+  cookieStore.set(COOKIE_NAME, token, sessionCookieOptions());
 }
 
 export async function clearSessionCookie() {

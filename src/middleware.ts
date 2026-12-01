@@ -2,7 +2,9 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { jwtVerify } from "jose";
 
-const COOKIE_NAME = "binomair_session";
+import { SESSION_COOKIE_NAME } from "@/lib/session-cookie";
+
+const COOKIE_NAME = SESSION_COOKIE_NAME;
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;

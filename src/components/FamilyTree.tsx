@@ -25,6 +25,7 @@ import {
   layoutOrnateCartesian,
 } from "@/lib/ornate-cartesian-layout";
 import { ornateBranchLink } from "@/lib/ornate-links";
+import { nodeWidth as layoutNodeWidth } from "@/lib/tree-node-size";
 
 export type FamilyTreeHandle = {
   zoomIn: () => void;
@@ -45,12 +46,7 @@ type Props = {
 
 const FONT = '"Noto Sans Arabic", Tahoma, Arial, sans-serif';
 
-function nodeWidth(name: string, isRoot: boolean, tier: "main" | "normal" = "normal") {
-  if (isRoot) return Math.min(180, Math.max(148, name.length * 9 + 40));
-  const pad = tier === "main" ? 36 : 28;
-  const base = Math.max(52, name.length * 10 + pad);
-  return Math.min(base, tier === "main" ? 120 : 196);
-}
+const nodeWidth = layoutNodeWidth;
 
 const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
   {
@@ -136,9 +132,8 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
     const siblingMax = maxSiblingCount(displayRoot);
     const isCompact = width < 768;
     const depthMax = maxDepth(displayRoot);
-    const levelGap = Math.max(92, Math.min(150, 80 + depthMax * 3));
-    const siblingGap = Math.max(18, Math.min(48, 10 + siblingMax * 2));
-    const positions = layoutOrnateCartesian(displayRoot, levelGap, siblingGap);
+    const levelGap = Math.max(105, Math.min(175, 95 + depthMax * 4 + siblingMax * 1.5));
+    const positions = layoutOrnateCartesian(displayRoot, levelGap, 0);
     layoutRadiusRef.current = layoutExtent(positions);
 
     const hierarchy = d3.hierarchy(displayRoot, (d) => d.children);

@@ -4,7 +4,8 @@ import { prisma } from "@/lib/prisma";
 import {
   verifyPassword,
   createSessionToken,
-  setSessionCookie,
+  SESSION_COOKIE_NAME,
+  sessionCookieOptions,
 } from "@/lib/auth";
 
 const schema = z.object({
@@ -30,11 +31,11 @@ export async function POST(req: Request) {
     role: user.role,
     personId: user.personId,
   });
-  await setSessionCookie(token);
-
-  return NextResponse.json({
+  const res = NextResponse.json({
     id: user.id,
     email: user.email,
     role: user.role,
   });
+  res.cookies.set(SESSION_COOKIE_NAME, token, sessionCookieOptions());
+  return res;
 }
