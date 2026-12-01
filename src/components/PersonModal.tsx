@@ -42,10 +42,10 @@ export default function PersonModal({ person, onClose, onNavigate, canEdit }: Pr
             <h2 className="text-xl font-bold text-gray-900">{displayName}</h2>
             <span
               className={`mt-1 inline-block rounded-full px-2 py-0.5 text-xs ${
-                person.isDeceased ? "bg-gray-200 text-gray-700" : "bg-green-100 text-green-800"
+                person.isDeceased ? "border border-dashed border-gray-400 bg-gray-100 text-gray-700" : "bg-green-100 text-green-800"
               }`}
             >
-              {person.isDeceased ? "متوفى" : "حي"}
+              {person.isDeceased ? "متوفى — رحمه الله" : "حي"}
             </span>
           </div>
           <button type="button" onClick={onClose} className="text-2xl leading-none text-gray-400 hover:text-gray-700">
@@ -148,5 +148,3 @@ export default function PersonModal({ person, onClose, onNavigate, canEdit }: Pr
     </div>
   );
 }
-
-// typo fix - I used motionless wrongly in PersonModal - need to fix to fragment

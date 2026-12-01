@@ -1,7 +1,7 @@
 "use client";
 
 import type { TreeStats } from "@/lib/tree-stats";
-import { BRANCH_STYLES } from "@/lib/branch-colors";
+import { BRANCH_STYLES, THEME } from "@/lib/branch-colors";
 
 type Props = {
   stats: TreeStats;
@@ -12,74 +12,90 @@ type Props = {
 export default function TreeSidePanels({ stats, onBranchClick, activeBranch }: Props) {
   return (
     <>
-      <aside className="pointer-events-none absolute left-3 top-3 z-10 hidden w-52 flex-col gap-3 lg:flex">
-        <Panel title="إحصائيات العائلة">
-          <StatRow label="إجمالي الأفراد" value={stats.total} highlight />
+      <aside className="pointer-events-none absolute left-2 top-2 z-10 flex w-[min(13rem,28vw)] flex-col gap-2 md:left-4 md:top-4 md:w-52 md:gap-3">
+        <OrnatePanel title="إحصائيات العائلة">
+          <StatRow label="إجمالي الأفراد" value={stats.total} gold />
           <StatRow label="الأحياء" value={stats.living} />
           <StatRow label="المتوفون" value={stats.deceased} />
-        </Panel>
-        <Panel title="دليل الرموز">
+        </OrnatePanel>
+        <OrnatePanel title="دليل الرموز" className="hidden sm:block">
           <LegendRow
             swatch={
-              <span className="inline-block h-5 w-10 rounded-md border-2 border-dashed border-gray-500 bg-gray-100" />
+              <span className="inline-block h-5 w-11 rounded-lg border-2 border-dashed border-gray-500 bg-gray-50" />
             }
-            text="حد متقطع — متوفى †"
+            text="إطار متقطع — متوفى (رحمه الله)"
           />
-          <LegendRow swatch={<span className="flex h-5 w-5 items-center justify-center rounded-full border border-amber-700 bg-white text-xs font-bold text-amber-800">+</span>} text="لديه أبناء (طي/فتح)" />
-          {( ["mohammed", "ali", "khalifa"] as const).map((k) => (
+          <LegendRow
+            swatch={
+              <span className="flex h-5 w-5 items-center justify-center rounded-full border-2 border-[#c9a227] bg-white text-[10px] font-bold text-[#8b6914]">
+                +
+              </span>
+            }
+            text="رمز الطي والفتح"
+          />
+          {(["mohammed", "ali", "khalifa"] as const).map((k) => (
             <LegendRow
               key={k}
               swatch={
                 <span
-                  className="inline-block h-3 w-8 rounded-full"
+                  className="inline-block h-2.5 w-9 rounded-full shadow-sm"
                   style={{ background: BRANCH_STYLES[k].stroke }}
                 />
               }
               text={`فرع ${BRANCH_STYLES[k].label}`}
             />
           ))}
-        </Panel>
+        </OrnatePanel>
       </aside>
 
-      <aside className="pointer-events-none absolute right-3 top-3 z-10 hidden w-48 lg:block">
-        <Panel title="الفروع الرئيسية">
-          <button
-            type="button"
+      <aside className="pointer-events-none absolute right-2 top-2 z-10 w-[min(12rem,26vw)] md:right-4 md:top-4 md:w-48">
+        <OrnatePanel title="الفروع الرئيسية">
+          <BranchBtn
+            label={`كل الشجرة — ${stats.total}`}
+            active={activeBranch === "all"}
             onClick={() => onBranchClick("all")}
-            className={`pointer-events-auto mb-2 w-full rounded-lg px-2 py-1.5 text-right text-sm transition ${
-              activeBranch === "all" ? "bg-[#1a365d] text-white" : "hover:bg-[#f8f4ec]"
-            }`}
-          >
-            كل الشجرة — {stats.total}
-          </button>
+          />
           {stats.branches.map((b) => (
-            <button
+            <BranchBtn
               key={b.firstName}
-              type="button"
+              label={b.label}
+              count={b.count}
+              color={b.color}
+              active={activeBranch === b.firstName}
               onClick={() => onBranchClick(b.firstName as "محمد" | "علي" | "خليفة")}
-              className={`pointer-events-auto mb-1.5 flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-sm transition ${
-                activeBranch === b.firstName ? "bg-[#1a365d] text-white" : "hover:bg-[#f8f4ec]"
-              }`}
-            >
-              <span style={{ color: activeBranch === b.firstName ? "#fff" : b.color }}>
-                ● {b.label}
-              </span>
-              <span className="font-semibold">{b.count}</span>
-            </button>
+            />
           ))}
-        </Panel>
+        </OrnatePanel>
       </aside>
     </>
   );
 }
 
-function Panel({ title, children }: { title: string; children: React.ReactNode }) {
+function OrnatePanel({
+  title,
+  children,
+  className = "",
+}: {
+  title: string;
+  children: React.ReactNode;
+  className?: string;
+}) {
   return (
-    <div className="pointer-events-auto rounded-xl border border-[#d4c4a8]/80 bg-white/92 p-3 shadow-lg backdrop-blur-sm">
-      <h2 className="mb-2 border-b border-[#e8dcc8] pb-1.5 text-sm font-bold text-[#1a365d]">
+    <div
+      className={`pointer-events-auto overflow-hidden rounded-lg border-2 shadow-lg ${className}`}
+      style={{
+        borderColor: THEME.gold,
+        background: "linear-gradient(180deg, #fffdf8 0%, #f8f2e8 100%)",
+        boxShadow: "0 4px 20px rgba(20,36,61,0.12)",
+      }}
+    >
+      <h2
+        className="px-3 py-2 text-center text-xs font-bold text-white md:text-sm"
+        style={{ background: `linear-gradient(90deg, ${THEME.navy} 0%, ${THEME.navyLight} 100%)` }}
+      >
         {title}
       </h2>
-      <div className="space-y-1.5 text-xs text-[#3d3428]">{children}</div>
+      <div className="space-y-1.5 px-3 py-2.5 text-[11px] text-[#2c2418] md:text-xs">{children}</div>
     </div>
   );
 }
@@ -87,25 +103,60 @@ function Panel({ title, children }: { title: string; children: React.ReactNode }
 function StatRow({
   label,
   value,
-  highlight,
+  gold,
 }: {
   label: string;
   value: number;
-  highlight?: boolean;
+  gold?: boolean;
 }) {
   return (
-    <div className="flex justify-between gap-2">
+    <div className="flex items-center justify-between gap-2 border-b border-[#e8dcc8]/80 pb-1 last:border-0 last:pb-0">
       <span>{label}</span>
-      <span className={`font-bold ${highlight ? "text-[#b8860b]" : ""}`}>{value}</span>
+      <span className={`text-sm font-bold ${gold ? "text-[#b8860b]" : "text-[#14243d]"}`}>{value}</span>
     </div>
   );
 }
 
 function LegendRow({ swatch, text }: { swatch: React.ReactNode; text: string }) {
   return (
-    <div className="flex items-center gap-2">
-      {swatch}
+    <div className="flex items-center gap-2 leading-snug">
+      <span className="shrink-0">{swatch}</span>
       <span>{text}</span>
     </div>
+  );
+}
+
+function BranchBtn({
+  label,
+  count,
+  color,
+  active,
+  onClick,
+}: {
+  label: string;
+  count?: number;
+  color?: string;
+  active: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`mb-1 flex w-full items-center justify-between rounded-md px-2 py-1.5 text-right transition ${
+        active ? "text-white shadow-md" : "hover:bg-white/80"
+      }`}
+      style={
+        active
+          ? { background: THEME.navy }
+          : { background: "rgba(255,255,255,0.5)" }
+      }
+    >
+      <span className="flex items-center gap-1.5" style={{ color: active ? "#fff" : color ?? THEME.navy }}>
+        {color && <span className="text-lg leading-none">●</span>}
+        <span className="font-semibold">{label}</span>
+      </span>
+      {count !== undefined && <span className="font-bold tabular-nums">{count}</span>}
+    </button>
   );
 }

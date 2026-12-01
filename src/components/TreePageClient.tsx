@@ -7,6 +7,9 @@ import FamilyTree, { type FamilyTreeHandle } from "@/components/FamilyTree";
 import PersonModal, { type PersonDetailView } from "@/components/PersonModal";
 import TreeSidePanels from "@/components/TreeSidePanels";
 import DesertBackdrop from "@/components/DesertBackdrop";
+import ParchmentBackground from "@/components/ParchmentBackground";
+import TreeLogo from "@/components/TreeLogo";
+import { BRANCH_STYLES, THEME } from "@/lib/branch-colors";
 import type { D3TreeNode } from "@/lib/tree";
 import { collapseOtherMainBranches, sliceForExport } from "@/lib/tree-ui";
 import { computeTreeStats } from "@/lib/tree-stats";
@@ -124,21 +127,31 @@ export default function TreePageClient({
   };
 
   return (
-    <div className="flex h-[100dvh] flex-col overflow-hidden bg-[#f4efe6]" dir="rtl">
-      <header className="z-30 shrink-0 bg-[#152a47] text-white shadow-lg">
-        <div className="flex flex-wrap items-center gap-2 border-b border-white/10 px-3 py-2.5 md:px-5">
-          <form className="flex min-w-0 flex-1 basis-full items-center gap-2 sm:basis-auto" onSubmit={(e) => e.preventDefault()}>
-            <span className="shrink-0 text-lg md:text-xl" aria-hidden>
-              🌳
-            </span>
-            <h1 className="shrink-0 text-sm font-bold md:text-lg">{siteTitle}</h1>
-            <input
-              type="search"
-              placeholder="ابحث عن اسم..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="mx-auto w-full max-w-md flex-1 rounded-full border-0 bg-white/12 px-4 py-2 text-sm text-white placeholder:text-white/60 focus:bg-white/20 focus:outline-none focus:ring-2 focus:ring-amber-500/50"
-            />
+    <div className="flex h-[100dvh] flex-col overflow-hidden" style={{ background: THEME.parchment }} dir="rtl">
+      <header className="z-30 shrink-0 text-white shadow-lg" style={{ background: THEME.navy }}>
+        <div className="flex flex-wrap items-center gap-2 border-b border-[#d4af37]/25 px-3 py-2.5 md:px-5">
+          <div className="flex shrink-0 items-center gap-2 md:gap-3">
+            <TreeLogo className="h-9 w-9 md:h-10 md:w-10" />
+            <h1 className="max-w-[10rem] text-sm font-bold leading-tight text-[#f5e9c8] md:max-w-none md:text-lg">
+              {siteTitle}
+            </h1>
+          </div>
+          <form
+            className="flex min-w-0 flex-1 basis-full items-center justify-center sm:basis-auto"
+            onSubmit={(e) => e.preventDefault()}
+          >
+            <div className="relative w-full max-w-md">
+              <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-white/50" aria-hidden>
+                🔍
+              </span>
+              <input
+                type="search"
+                placeholder="ابحث عن اسم..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="w-full rounded-full border border-white/15 bg-[#0f1f35] py-2 pl-4 pr-9 text-sm text-white placeholder:text-white/55 focus:border-[#d4af37]/50 focus:outline-none focus:ring-2 focus:ring-[#d4af37]/35"
+              />
+            </div>
           </form>
           <div className="mr-auto flex flex-wrap items-center gap-2">
             <div className="relative">
@@ -178,8 +191,13 @@ export default function TreePageClient({
                 </div>
               )}
             </div>
-            <label className="hidden items-center gap-1 text-xs sm:flex">
-              <input type="checkbox" className="accent-amber-400" checked={showPhotos} onChange={(e) => setShowPhotos(e.target.checked)} />
+            <label className="hidden items-center gap-1.5 rounded-full border border-white/20 bg-white/5 px-2 py-1 text-xs sm:flex">
+              <input
+                type="checkbox"
+                className="accent-[#d4af37]"
+                checked={showPhotos}
+                onChange={(e) => setShowPhotos(e.target.checked)}
+              />
               صور الذكور
             </label>
             <a href="/admin/login" className="rounded-lg border border-white/25 px-3 py-1.5 text-sm hover:bg-white/10">
@@ -187,31 +205,41 @@ export default function TreePageClient({
             </a>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-1.5 px-3 py-1.5 md:px-5">
+        <div className="flex flex-wrap items-center gap-1.5 bg-[#0f1f35]/55 px-3 py-1.5 md:px-5">
           <TreeBtn label="ملء الشاشة" onClick={toggleFullscreen} small />
           <TreeBtn label="تكبير" onClick={() => treeRef.current?.zoomIn()} small />
           <TreeBtn label="تصغير" onClick={() => treeRef.current?.zoomOut()} small />
           <TreeBtn label="ملاءمة الشاشة" onClick={() => treeRef.current?.fitView()} small />
-          <span className="mr-auto hidden text-xs text-white/50 md:inline">|</span>
-          {(["all", "محمد", "علي", "خليفة"] as const).map((b) => (
-            <button
-              key={b}
-              type="button"
-              onClick={() => applyBranchView(b)}
-              className={`rounded-full px-2 py-0.5 text-xs transition ${
-                branchView === b ? "bg-amber-500 text-white" : "text-white/80 hover:bg-white/10"
-              }`}
-            >
-              {b === "all" ? "كل الشجرة" : `فرع ${b}`}
-            </button>
-          ))}
+          <span className="mr-auto hidden text-xs text-[#d4af37]/40 md:inline">◆</span>
+          <BranchChip
+            label="كل الشجرة"
+            active={branchView === "all"}
+            color="#e8952e"
+            onClick={() => applyBranchView("all")}
+          />
+          <BranchChip
+            label="فرع محمد"
+            active={branchView === "محمد"}
+            color={BRANCH_STYLES.mohammed.stroke}
+            onClick={() => applyBranchView("محمد")}
+          />
+          <BranchChip
+            label="فرع علي"
+            active={branchView === "علي"}
+            color={BRANCH_STYLES.ali.stroke}
+            onClick={() => applyBranchView("علي")}
+          />
+          <BranchChip
+            label="فرع خليفة"
+            active={branchView === "خليفة"}
+            color={BRANCH_STYLES.khalifa.stroke}
+            onClick={() => applyBranchView("خليفة")}
+          />
         </div>
       </header>
 
-      <div
-        className="relative min-h-0 flex-1 bg-gradient-to-b from-[#f7f2ea] to-[#ebe4d8]"
-        ref={viewportRef}
-      >
+      <div className="relative min-h-0 flex-1" ref={viewportRef}>
+        <ParchmentBackground />
         <DesertBackdrop />
         <TreeSidePanels stats={stats} onBranchClick={applyBranchView} activeBranch={branchView} />
         <FamilyTree
@@ -263,9 +291,36 @@ function TreeBtn({
     <button
       type="button"
       onClick={onClick}
-      className={`rounded-md bg-white/10 font-medium text-white transition hover:bg-white/20 ${
+      className={`rounded-md border border-white/10 bg-white/10 font-medium text-white transition hover:bg-white/20 ${
         small ? "px-2 py-0.5 text-xs" : "px-2.5 py-1.5 text-sm"
       }`}
+    >
+      {label}
+    </button>
+  );
+}
+
+function BranchChip({
+  label,
+  color,
+  active,
+  onClick,
+}: {
+  label: string;
+  color: string;
+  active: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold shadow-sm transition md:text-xs"
+      style={
+        active
+          ? { background: color, color: "#fff", boxShadow: `0 0 0 2px ${color}55` }
+          : { background: "rgba(255,255,255,0.08)", color: "rgba(255,255,255,0.9)", border: `1px solid ${color}66` }
+      }
     >
       {label}
     </button>
