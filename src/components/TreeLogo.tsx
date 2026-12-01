@@ -1,17 +1,21 @@
-export default function TreeLogo({ className = "h-8 w-8" }: { className?: string }) {
+export default function TreeLogo({ className = "h-11 w-11" }: { className?: string }) {
   return (
-    <svg className={className} viewBox="0 0 40 40" aria-hidden>
-      <circle cx="20" cy="20" r="19" fill="#d4af37" fillOpacity="0.18" stroke="#d4af37" strokeWidth="1.2" />
+    <svg className={className} viewBox="0 0 48 48" aria-hidden>
+      <defs>
+        <linearGradient id="logo-gold" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor="#f0d878" />
+          <stop offset="50%" stopColor="#d4af37" />
+          <stop offset="100%" stopColor="#a67c15" />
+        </linearGradient>
+      </defs>
+      <circle cx="24" cy="24" r="22" fill="#0f1f35" stroke="url(#logo-gold)" strokeWidth="2.2" />
+      <circle cx="24" cy="24" r="19" fill="url(#logo-gold)" fillOpacity="0.12" />
       <path
-        fill="#2e7d5a"
-        d="M20 32c-4 0-7-2-8-5h16c-1 3-4 5-8 5z"
-        opacity="0.9"
+        fill="url(#logo-gold)"
+        d="M24 10c-2 8-8 12-14 14 5 2 8 5 9 9 2-5 6-8 11-10-4-2-7-5-6-13z"
       />
-      <path
-        fill="#c9a227"
-        d="M20 8c-1.2 7.5-5 11.5-11 13 4.5 2 7 5 8.5 8.5 2-4 5.5-6.5 10.5-8.5-6-1.5-9.5-5.5-8-13z"
-      />
-      <circle cx="20" cy="18" r="2.2" fill="#152a47" opacity="0.35" />
+      <path fill="#2e7d5a" d="M18 22h12M20 26h8" strokeWidth="0" opacity="0.85" />
+      <ellipse cx="24" cy="34" rx="9" ry="3" fill="url(#logo-gold)" opacity="0.35" />
     </svg>
   );
 }

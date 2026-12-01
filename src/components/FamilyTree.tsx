@@ -232,7 +232,7 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
       const deceased = d.data.data.isDeceased;
       const name = d.data.name;
       const nw = nodeWidth(name, isRoot);
-      const nh = isRoot ? 84 : deceased ? 48 : 36;
+      const nh = isRoot ? 84 : deceased ? 46 : 34;
       const canCollapse = Boolean(filteredRoot && findNode(filteredRoot, d.data.id)?.children?.length);
 
       if (isRoot) {
@@ -288,11 +288,11 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
 
       const border = deceased
         ? `2px dashed #6b7280`
-        : `${highlightId === d.data.id ? 2.5 : 1.8}px solid ${isRoot ? THEME.gold : styles.stroke}`;
+        : `${highlightId === d.data.id ? 2.2 : 1.5}px solid ${isRoot ? THEME.gold : styles.stroke}`;
       const bgGrad = deceased
         ? "linear-gradient(180deg,#f0eeea 0%,#e4e0da 100%)"
-        : `linear-gradient(180deg, ${styles.fill} 0%, #ffffff 55%, ${styles.fill} 100%)`;
-      const color = isRoot ? "#f5e6b8" : deceased ? "#4b5563" : styles.text;
+        : "linear-gradient(180deg, #fdf9f2 0%, #faf6ed 48%, #f5efe4 100%)";
+      const color = isRoot ? "#f5e6b8" : deceased ? "#4b5563" : "#2c2418";
       const fs = isRoot ? 14.5 : isCompact ? 12 : 13.5;
 
       fo.append("xhtml:div")
@@ -304,7 +304,7 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
         .style("justify-content", "center")
         .style("font-family", FONT)
         .style("box-sizing", "border-box")
-        .style("border-radius", isRoot ? "9999px" : "8px")
+        .style("border-radius", isRoot ? "9999px" : "9999px")
         .style("border", isRoot ? "none" : border)
         .style("background", isRoot ? "transparent" : bgGrad)
         .style(
@@ -314,7 +314,7 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
             : `inset 0 2px 0 rgba(255,255,255,0.92), inset 0 -2px 4px rgba(0,0,0,0.06), 0 3px 12px rgba(20,36,61,0.16), 0 0 0 1px ${styles.stroke}22`,
         )
         .style("filter", isRoot ? "none" : "url(#node-emboss)")
-        .style("padding", isRoot ? "0 10px" : "3px 10px")
+        .style("padding", isRoot ? "0 10px" : "4px 14px")
         .style("text-align", "center")
         .style("line-height", "1.25")
         .style("user-select", "none")

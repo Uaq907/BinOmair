@@ -17,6 +17,12 @@ export default function ParchmentBackground() {
         </defs>
         <rect width="100%" height="100%" fill="url(#parch-grid)" />
       </svg>
+      <svg className="absolute bottom-32 left-6 h-24 w-24 opacity-[0.07] md:left-10" viewBox="0 0 120 120" aria-hidden>
+        <path
+          fill="#8b7355"
+          d="M60 0 L73.2 46.8 120 46.8 81.6 75.6 95 122 60 93.6 25 122 38.4 75.6 0 46.8 46.8 46.8 Z"
+        />
+      </svg>
       <svg className="absolute left-4 top-3 h-20 w-20 opacity-30 md:left-6 md:top-5" viewBox="0 0 80 80">
         <path fill="none" stroke="#d4af37" strokeWidth="1.8" d="M10 70 L10 18 Q10 12 16 12 L64 12" />
         <circle cx="16" cy="16" r="3" fill="#d4af37" fillOpacity="0.4" />
