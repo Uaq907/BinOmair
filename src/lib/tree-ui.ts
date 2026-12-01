@@ -1,0 +1,45 @@
+import type { D3TreeNode } from "@/lib/tree";
+import { branchForFirstName, type BranchKey } from "@/lib/branch-colors";
+
+export function applyCollapsed(
+  node: D3TreeNode,
+  collapsed: Set<string>,
+): D3TreeNode {
+  if (collapsed.has(node.id)) {
+    return { ...node, children: undefined };
+  }
+  const children = node.children?.map((c) => applyCollapsed(c, collapsed));
+  if (!children?.length) {
+    return { ...node, children: undefined };
+  }
+  return { ...node, children };
+}
+
+export function computeBranchMap(
+  root: D3TreeNode,
+): Map<string, BranchKey> {
+  const map = new Map<string, BranchKey>();
+  map.set(root.id, "center");
+
+  const walk = (node: D3TreeNode, branch: BranchKey) => {
+    const key = node.data.isTreeRoot ? "center" : branch;
+    map.set(node.id, key);
+    for (const child of node.children ?? []) {
+      let childBranch = branch;
+      if (node.data.isTreeRoot) {
+        const b = branchForFirstName(child.data.firstName);
+        if (b) childBranch = b;
+      }
+      walk(child, childBranch);
+    }
+  };
+
+  walk(root, "center");
+  return map;
+}
+
+export function maxDepth(node: D3TreeNode, depth = 0): number {
+  const kids = node.children ?? [];
+  if (!kids.length) return depth;
+  return Math.max(...kids.map((c) => maxDepth(c, depth + 1)));
+}
