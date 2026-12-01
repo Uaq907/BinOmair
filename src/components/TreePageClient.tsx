@@ -5,9 +5,11 @@ import * as htmlToImage from "html-to-image";
 import { jsPDF } from "jspdf";
 import FamilyTree, { type FamilyTreeHandle } from "@/components/FamilyTree";
 import PersonModal, { type PersonDetailView } from "@/components/PersonModal";
+import TreeSidePanels from "@/components/TreeSidePanels";
+import DesertBackdrop from "@/components/DesertBackdrop";
 import type { D3TreeNode } from "@/lib/tree";
-import { BRANCH_STYLES } from "@/lib/branch-colors";
 import { collapseOtherMainBranches, sliceForExport } from "@/lib/tree-ui";
+import { computeTreeStats } from "@/lib/tree-stats";
 
 type Props = {
   treeRoot: D3TreeNode;
@@ -29,8 +31,11 @@ export default function TreePageClient({
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
   const [branchView, setBranchView] = useState<"all" | "محمد" | "علي" | "خليفة">("all");
   const [exportScope, setExportScope] = useState<"all" | "محمد" | "علي" | "خليفة">("all");
+  const [downloadOpen, setDownloadOpen] = useState(false);
   const viewportRef = useRef<HTMLDivElement>(null);
   const treeRef = useRef<FamilyTreeHandle>(null);
+
+  const stats = useMemo(() => computeTreeStats(treeRoot), [treeRoot]);
 
   const viewRoot = useMemo(() => {
     if (branchView === "all") return treeRoot;
@@ -79,6 +84,7 @@ export default function TreePageClient({
   const download = async (format: "png" | "jpeg" | "pdf") => {
     const el = viewportRef.current;
     if (!el) return;
+    setDownloadOpen(false);
     const prevView = branchView;
     if (exportScope !== branchView) {
       setBranchView(exportScope);
@@ -119,60 +125,81 @@ export default function TreePageClient({
 
   return (
     <div className="flex h-[100dvh] flex-col overflow-hidden bg-[#f4efe6]" dir="rtl">
-      <header className="z-20 shrink-0 border-b border-[#d4c4a8]/60 bg-gradient-to-l from-[#1a365d] to-[#234876] px-3 py-2.5 text-white shadow-md md:px-5">
-        <div className="flex flex-wrap items-center gap-2 md:gap-3">
-          <h1 className="text-base font-bold tracking-wide md:text-lg">{siteTitle}</h1>
-          <input
-            type="search"
-            placeholder="بحث عن اسم..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="min-w-[140px] flex-1 rounded-lg border-0 bg-white/15 px-3 py-1.5 text-sm text-white placeholder:text-white/70 backdrop-blur-sm focus:bg-white/25 focus:outline-none md:max-w-xs"
-          />
-          <div className="flex flex-wrap items-center gap-1.5 text-xs md:text-sm">
-            <label className="flex items-center gap-1 rounded-lg bg-white/10 px-2 py-1">
-              <input
-                type="checkbox"
-                className="accent-amber-400"
-                checked={showPhotos}
-                onChange={(e) => setShowPhotos(e.target.checked)}
-              />
+      <header className="z-30 shrink-0 bg-[#152a47] text-white shadow-lg">
+        <div className="flex flex-wrap items-center gap-2 border-b border-white/10 px-3 py-2.5 md:px-5">
+          <form className="flex min-w-0 flex-1 basis-full items-center gap-2 sm:basis-auto" onSubmit={(e) => e.preventDefault()}>
+            <span className="shrink-0 text-lg md:text-xl" aria-hidden>
+              🌳
+            </span>
+            <h1 className="shrink-0 text-sm font-bold md:text-lg">{siteTitle}</h1>
+            <input
+              type="search"
+              placeholder="ابحث عن اسم..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="mx-auto w-full max-w-md flex-1 rounded-full border-0 bg-white/12 px-4 py-2 text-sm text-white placeholder:text-white/60 focus:bg-white/20 focus:outline-none focus:ring-2 focus:ring-amber-500/50"
+            />
+          </form>
+          <div className="mr-auto flex flex-wrap items-center gap-2">
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setDownloadOpen((o) => !o)}
+                className="rounded-lg bg-amber-600 px-3 py-1.5 text-sm font-medium hover:bg-amber-500"
+              >
+                تنزيل الشجرة ▾
+              </button>
+              {downloadOpen && (
+                <div className="absolute left-0 top-full z-40 mt-1 min-w-[200px] rounded-lg border border-[#d4c4a8] bg-white py-1 text-[#1a365d] shadow-xl">
+                  <label className="block border-b px-3 py-2 text-xs text-gray-500">
+                    النطاق
+                    <select
+                      value={exportScope}
+                      onChange={(e) =>
+                        setExportScope(e.target.value as "all" | "محمد" | "علي" | "خليفة")
+                      }
+                      className="mt-1 w-full rounded border px-2 py-1 text-sm"
+                    >
+                      <option value="all">الشجرة كاملة</option>
+                      <option value="محمد">فرع محمد</option>
+                      <option value="علي">فرع علي</option>
+                      <option value="خليفة">فرع خليفة</option>
+                    </select>
+                  </label>
+                  <button type="button" className="block w-full px-3 py-2 text-right text-sm hover:bg-[#f8f4ec]" onClick={() => download("pdf")}>
+                    PDF
+                  </button>
+                  <button type="button" className="block w-full px-3 py-2 text-right text-sm hover:bg-[#f8f4ec]" onClick={() => download("png")}>
+                    PNG
+                  </button>
+                  <button type="button" className="block w-full px-3 py-2 text-right text-sm hover:bg-[#f8f4ec]" onClick={() => download("jpeg")}>
+                    JPG
+                  </button>
+                </div>
+              )}
+            </div>
+            <label className="hidden items-center gap-1 text-xs sm:flex">
+              <input type="checkbox" className="accent-amber-400" checked={showPhotos} onChange={(e) => setShowPhotos(e.target.checked)} />
               صور الذكور
             </label>
-            <a href="/admin/login" className="rounded-lg bg-amber-600/90 px-2.5 py-1 font-medium hover:bg-amber-500">
-              الدخول
+            <a href="/admin/login" className="rounded-lg border border-white/25 px-3 py-1.5 text-sm hover:bg-white/10">
+              تسجيل الدخول
             </a>
           </div>
         </div>
-        <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] md:text-xs">
-          {(Object.keys(BRANCH_STYLES) as Array<keyof typeof BRANCH_STYLES>)
-            .filter((k) => k !== "center")
-            .map((key) => (
-              <span
-                key={key}
-                className="inline-flex items-center gap-1 rounded-full px-2 py-0.5"
-                style={{
-                  background: BRANCH_STYLES[key].fill,
-                  color: BRANCH_STYLES[key].text,
-                  border: `1px solid ${BRANCH_STYLES[key].stroke}`,
-                }}
-              >
-                <span
-                  className="h-2 w-2 rounded-full"
-                  style={{ background: BRANCH_STYLES[key].stroke }}
-                />
-                فرع {BRANCH_STYLES[key].label}
-              </span>
-            ))}
-          <span className="text-white/70">† متوفى</span>
-          <span className="hidden sm:inline text-white/50">|</span>
+        <div className="flex flex-wrap items-center gap-1.5 px-3 py-1.5 md:px-5">
+          <TreeBtn label="ملء الشاشة" onClick={toggleFullscreen} small />
+          <TreeBtn label="تكبير" onClick={() => treeRef.current?.zoomIn()} small />
+          <TreeBtn label="تصغير" onClick={() => treeRef.current?.zoomOut()} small />
+          <TreeBtn label="ملاءمة الشاشة" onClick={() => treeRef.current?.fitView()} small />
+          <span className="mr-auto hidden text-xs text-white/50 md:inline">|</span>
           {(["all", "محمد", "علي", "خليفة"] as const).map((b) => (
             <button
               key={b}
               type="button"
               onClick={() => applyBranchView(b)}
-              className={`rounded-full px-2 py-0.5 transition ${
-                branchView === b ? "bg-amber-500/90 text-white" : "bg-white/10 hover:bg-white/20"
+              className={`rounded-full px-2 py-0.5 text-xs transition ${
+                branchView === b ? "bg-amber-500 text-white" : "text-white/80 hover:bg-white/10"
               }`}
             >
               {b === "all" ? "كل الشجرة" : `فرع ${b}`}
@@ -181,7 +208,12 @@ export default function TreePageClient({
         </div>
       </header>
 
-      <div className="relative min-h-0 flex-1" ref={viewportRef}>
+      <div
+        className="relative min-h-0 flex-1 bg-gradient-to-b from-[#f7f2ea] to-[#ebe4d8]"
+        ref={viewportRef}
+      >
+        <DesertBackdrop />
+        <TreeSidePanels stats={stats} onBranchClick={applyBranchView} activeBranch={branchView} />
         <FamilyTree
           ref={treeRef}
           root={viewRoot}
@@ -192,37 +224,17 @@ export default function TreePageClient({
           collapsed={mergedCollapsed}
           onToggleCollapse={toggleCollapse}
         />
-
-        <div className="pointer-events-none absolute bottom-4 left-4 right-4 flex flex-wrap justify-between gap-2 md:left-auto md:right-4 md:w-auto">
-          <div className="pointer-events-auto flex flex-wrap gap-1 rounded-xl border border-[#d4c4a8] bg-white/95 p-1.5 shadow-lg backdrop-blur">
-            <TreeBtn label="تكبير" onClick={() => treeRef.current?.zoomIn()} />
-            <TreeBtn label="تصغير" onClick={() => treeRef.current?.zoomOut()} />
-            <TreeBtn label="ملاءمة" onClick={() => treeRef.current?.fitView()} />
-            <TreeBtn label="ملء الشاشة" onClick={toggleFullscreen} />
-          </div>
-          <div className="pointer-events-auto flex flex-wrap items-center gap-1 rounded-xl border border-[#d4c4a8] bg-white/95 p-1.5 shadow-lg backdrop-blur">
-            <select
-              value={exportScope}
-              onChange={(e) =>
-                setExportScope(e.target.value as "all" | "محمد" | "علي" | "خليفة")
-              }
-              className="max-w-[120px] rounded-lg border border-[#d4c4a8] bg-white px-2 py-1.5 text-xs"
-              aria-label="نطاق التحميل"
-            >
-              <option value="all">تحميل: الكل</option>
-              <option value="محمد">تحميل: محمد</option>
-              <option value="علي">تحميل: علي</option>
-              <option value="خليفة">تحميل: خليفة</option>
-            </select>
-            <TreeBtn label="PNG" onClick={() => download("png")} />
-            <TreeBtn label="PDF" onClick={() => download("pdf")} />
-            <TreeBtn label="واتساب" onClick={shareWhatsApp} accent />
-          </div>
-        </div>
+        <button
+          type="button"
+          onClick={shareWhatsApp}
+          className="absolute bottom-4 left-4 z-10 rounded-full bg-emerald-600 px-3 py-2 text-xs text-white shadow-lg hover:bg-emerald-500 md:text-sm"
+        >
+          واتساب
+        </button>
       </div>
 
       <p className="shrink-0 bg-[#f4efe6] px-3 py-1 text-center text-[10px] text-[#6b5c4a] md:text-xs">
-        اضغط على الاسم لعرض البيانات — استخدم + / − لفتح وإغلاق الفرع
+        اضغط على الاسم للتفاصيل — زر + / − لفتح وإغلاق الفروع
       </p>
 
       <PersonModal
@@ -241,20 +253,18 @@ export default function TreePageClient({
 function TreeBtn({
   label,
   onClick,
-  accent,
+  small,
 }: {
   label: string;
   onClick: () => void;
-  accent?: boolean;
+  small?: boolean;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold transition md:text-sm ${
-        accent
-          ? "bg-emerald-600 text-white hover:bg-emerald-500"
-          : "bg-[#f8f4ec] text-[#1a365d] hover:bg-[#ebe4d8]"
+      className={`rounded-md bg-white/10 font-medium text-white transition hover:bg-white/20 ${
+        small ? "px-2 py-0.5 text-xs" : "px-2.5 py-1.5 text-sm"
       }`}
     >
       {label}

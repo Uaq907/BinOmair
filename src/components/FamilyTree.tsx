@@ -161,6 +161,9 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
     zoomLayerRef.current = g;
 
     const defs = svg.append("defs");
+    const shadow = defs.append("filter").attr("id", "node-shadow").attr("height", "150%");
+    shadow.append("feDropShadow").attr("dx", 0).attr("dy", 2).attr("stdDeviation", 2).attr("flood-opacity", 0.25);
+
     const grad = defs
       .append("radialGradient")
       .attr("id", "tree-bg-glow")
@@ -249,19 +252,38 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
       const ry = (isRoot ? 34 : 24) * scale;
       const fontRoot = (isRoot ? 18 : 14) * (isCompact ? 0.92 : 1);
 
-      gNode
-        .append("ellipse")
-        .attr("rx", rx)
-        .attr("ry", ry)
-        .attr("fill", d.data.data.isDeceased ? "#e8e6e3" : styles.fill)
-        .attr("stroke", d.data.data.isDeceased ? "#6b7280" : styles.stroke)
-        .attr("stroke-width", d.data.id === highlightId ? 3 : isRoot ? 2.5 : 1.6)
-        .attr("stroke-dasharray", d.data.data.isDeceased ? "4 3" : null)
-        .style("cursor", "pointer")
-        .on("click", (event) => {
-          event.stopPropagation();
-          if (d.data.id !== "__virtual_root__") onSelect(d.data.id);
-        });
+      if (isRoot) {
+        gNode
+          .append("circle")
+          .attr("r", 78)
+          .attr("filter", "url(#node-shadow)")
+          .attr("fill", styles.fill)
+          .attr("stroke", "#c9a227")
+          .attr("stroke-width", 3)
+          .style("cursor", "pointer")
+          .on("click", (event) => {
+            event.stopPropagation();
+            if (d.data.id !== "__virtual_root__") onSelect(d.data.id);
+          });
+      } else {
+        gNode
+          .append("rect")
+          .attr("x", -rx)
+          .attr("y", -ry)
+          .attr("width", rx * 2)
+          .attr("height", ry * 2)
+          .attr("rx", 12)
+          .attr("filter", "url(#node-shadow)")
+          .attr("fill", d.data.data.isDeceased ? "#e8e6e3" : styles.fill)
+          .attr("stroke", d.data.data.isDeceased ? "#6b7280" : styles.stroke)
+          .attr("stroke-width", d.data.id === highlightId ? 3 : 1.6)
+          .attr("stroke-dasharray", d.data.data.isDeceased ? "5 3" : null)
+          .style("cursor", "pointer")
+          .on("click", (event) => {
+            event.stopPropagation();
+            onSelect(d.data.id);
+          });
+      }
 
       if (d.data.data.isDeceased) {
         gNode
