@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import TreeLogo from "@/components/TreeLogo";
 import { THEME } from "@/lib/branch-colors";
 
@@ -33,7 +33,7 @@ export default function TreeTopBar({
 }: Props) {
   return (
     <header
-      className="relative z-30 shrink-0 overflow-hidden border-b-2 text-white shadow-md"
+      className="relative z-30 shrink-0 overflow-visible border-b-2 text-white shadow-md"
       style={{
         borderColor: THEME.gold,
         background: `linear-gradient(180deg, #1a3050 0%, ${THEME.navy} 42%, #0c1828 100%)`,
@@ -123,6 +123,24 @@ export default function TreeTopBar({
   );
 }
 
+function useDismissOnOutside(open: boolean, onClose: () => void, ref: RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    if (!open) return;
+    const onDoc = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) onClose();
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    document.addEventListener("mousedown", onDoc);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDoc);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open, onClose, ref]);
+}
+
 function ExportMenu({
   onExport,
   className = "",
@@ -131,17 +149,24 @@ function ExportMenu({
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  useDismissOnOutside(open, () => setOpen(false), rootRef);
   return (
-    <div className={`relative ${className}`}>
+    <div ref={rootRef} className={`relative ${className}`}>
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        aria-haspopup="menu"
         className="flex items-center gap-1 rounded-md border border-white/55 bg-transparent px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-white/10"
       >
         تنزيل ▾
       </button>
       {open && (
-        <div className="absolute left-0 top-full z-50 mt-1 min-w-[7.5rem] rounded-lg border border-[#d4c4a8] bg-white py-1 text-[#1a365d] shadow-xl">
+        <div
+          role="menu"
+          className="absolute right-0 top-full z-[200] mt-1 min-w-[7.5rem] rounded-lg border border-[#d4c4a8] bg-white py-1 text-[#1a365d] shadow-xl"
+        >
           {(["png", "jpeg", "pdf"] as const).map((f) => (
             <button
               key={f}
@@ -173,6 +198,8 @@ function BranchSwitch({
   onShowPhotos: (v: boolean) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  useDismissOnOutside(open, () => setOpen(false), rootRef);
   const labels: Record<BranchKey, string> = {
     all: "كل الشجرة",
     محمد: "فرع محمد",
@@ -181,10 +208,12 @@ function BranchSwitch({
   };
 
   return (
-    <div className="relative">
+    <div ref={rootRef} className="relative">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        aria-haspopup="menu"
         className="flex items-center gap-1.5 rounded-md border border-white/50 bg-transparent px-2.5 py-1.5 text-xs font-medium text-white hover:bg-white/10 md:text-sm"
       >
         <TreeSwitchIcon />
@@ -192,7 +221,10 @@ function BranchSwitch({
         <span className="text-white/60">▾</span>
       </button>
       {open && (
-        <div className="absolute left-0 top-full z-50 mt-1 min-w-[11rem] rounded-lg border border-[#d4c4a8] bg-white py-1 text-[#1a365d] shadow-xl">
+        <div
+          role="menu"
+          className="absolute right-0 top-full z-[200] mt-1 min-w-[11rem] rounded-lg border border-[#d4c4a8] bg-white py-1 text-[#1a365d] shadow-xl"
+        >
           {(["all", "محمد", "علي", "خليفة"] as const).map((b) => (
             <button
               key={b}
