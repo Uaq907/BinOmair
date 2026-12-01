@@ -82,6 +82,7 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
   const zoomBehaviorRef = useRef<d3.ZoomBehavior<SVGSVGElement, unknown> | null>(null);
   const layoutRadiusRef = useRef(400);
   const layoutBoundsRef = useRef<LayoutBounds | null>(null);
+  const fitBoundsRef = useRef<LayoutBounds | null>(null);
   const userAdjustedZoomRef = useRef(false);
   const sizeRef = useRef({ w: 1200, h: 800 });
   const [size, setSize] = useState({ w: 1200, h: 800 });
@@ -92,7 +93,7 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
       const svg = svgRef.current;
       const zoom = zoomBehaviorRef.current;
       if (!svg || !zoom) return;
-      const box = layoutBoundsRef.current;
+      const box = fitBoundsRef.current ?? layoutBoundsRef.current;
       if (!box) return;
       const { x, y, k } = computeFitTransform(box, size, size.w / 2, size.h / 2);
       const transform = d3.zoomIdentity.translate(x, y).scale(k);
@@ -164,19 +165,22 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
     const density = isPhone ? 0.82 : isCompact ? 0.9 : 1;
     const posterBoost = layoutStyle === "cartesian" && !isPhone ? 1.08 : 1;
     const gapMul = dynamicLevelGapMultiplier(siblingMax, depthMax, size);
+    const levelCap = depthMax <= 3 ? 148 : depthMax <= 5 ? 168 : 192;
     const levelGap = Math.round(
-      Math.max(112, Math.min(192, 105 + depthMax * 4.2 + siblingMax * 1.5)) *
+      Math.max(98, Math.min(levelCap, 88 + depthMax * 3.6 + siblingMax * 1.25)) *
         density *
         posterBoost *
         gapMul,
     );
-    const { mode, rootNode, extent, bounds: layoutBounds } = computeLayout(
-      layoutStyle,
-      displayRoot,
-      levelGap,
-      depthMax,
-    );
+    const {
+      mode,
+      rootNode,
+      extent,
+      bounds: fitBounds,
+      layoutBounds,
+    } = computeLayout(layoutStyle, displayRoot, levelGap, depthMax);
     layoutRadiusRef.current = extent;
+    fitBoundsRef.current = fitBounds;
     layoutBoundsRef.current = layoutBounds;
     const useClassicLinks = layoutStyle === "classic";
     const useRadial = mode === "radial";

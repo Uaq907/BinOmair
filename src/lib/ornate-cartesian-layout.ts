@@ -110,7 +110,7 @@ export function layoutOrnateCartesian(
   out.set(treeRoot.id, { x: 0, y: 0 });
 
   const mains = treeRoot.children ?? [];
-  const stem = levelGap * 1.38;
+  const stem = levelGap * 1.22;
   const branchOrder: Exclude<BranchKey, "center">[] = ["mohammed", "ali", "khalifa"];
   const branchMains: { node: D3TreeNode; branch: Exclude<BranchKey, "center"> }[] = [];
   for (let i = 0; i < mains.length; i++) {
@@ -127,7 +127,7 @@ export function layoutOrnateCartesian(
   }
 
   if (branchMains.length > 1) {
-    for (let pass = 0; pass < 14; pass++) {
+    for (let pass = 0; pass < 10; pass++) {
       const boxes = branchMains.map((b) => ({
         ...b,
         box: subtreeBBox(b.node, out, 36),

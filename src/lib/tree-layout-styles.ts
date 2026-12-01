@@ -86,6 +86,7 @@ export function computeLayout(
   rootNode: d3.HierarchyPointNode<D3TreeNode>;
   extent: number;
   bounds: LayoutBounds;
+  layoutBounds: LayoutBounds;
 } {
   const hierarchy = d3.hierarchy(displayRoot, (d) => d.children);
 
@@ -97,6 +98,7 @@ export function computeLayout(
       rootNode,
       extent: ornateLayoutMaxRadius(depthMax, levelGap),
       bounds: boundsFromPolar(rootNode),
+      layoutBounds: boundsFromPolar(rootNode),
     };
   }
 
@@ -106,11 +108,21 @@ export function computeLayout(
       : layoutOrnateCartesian(displayRoot, levelGap, 0);
 
   const rootNode = applyCartesianToHierarchy(hierarchy, positions);
+  const stem = levelGap * 1.22;
+  const hubR = stem + 260;
+  const hubPad = 48;
+  const hubBounds: LayoutBounds = {
+    x: -hubR - hubPad,
+    y: -hubR - hubPad,
+    width: (hubR + hubPad) * 2,
+    height: (hubR + hubPad) * 2,
+  };
   return {
     mode: "cartesian",
     hierarchy,
     rootNode,
     extent: layoutExtent(positions),
-    bounds: boundsFromCartesian(displayRoot, positions),
+    bounds: hubBounds,
+    layoutBounds: boundsFromCartesian(displayRoot, positions),
   };
 }

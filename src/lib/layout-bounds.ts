@@ -28,6 +28,7 @@ export function boundsFromCartesian(
   root: D3TreeNode,
   positions: Map<string, CartesianPoint>,
   pad = 48,
+  maxDepth?: number,
 ): LayoutBounds {
   const depths = depthMap(root);
   let minX = Infinity;
@@ -39,6 +40,7 @@ export function boundsFromCartesian(
     const node = findNode(root, id);
     if (!node) continue;
     const depth = depths.get(id) ?? 0;
+    if (maxDepth !== undefined && depth > maxDepth) continue;
     const tier = tierForDepth(depth, Boolean(node.data.isTreeRoot));
     const isRoot = node.data.isTreeRoot;
     const isMain = depth === 1 && !isRoot;
