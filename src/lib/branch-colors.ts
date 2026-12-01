@@ -75,5 +75,5 @@ export const BRANCH_PLAQUE: Record<Exclude<BranchKey, "center">, { bg: string; t
 export function nodePillBg(branch: BranchKey): string {
   if (branch === "center") return "transparent";
   const f = BRANCH_STYLES[branch].fill;
-  return `linear-gradient(180deg, #ffffff 0%, ${f} 55%, ${f} 100%)`;
+  return `linear-gradient(180deg, #fffef9 0%, #faf6ed 38%, ${f} 100%)`;
 }

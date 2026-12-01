@@ -12,13 +12,7 @@ import {
 import * as d3 from "d3";
 import type { D3TreeNode, TreePerson } from "@/lib/tree";
 import { filterTreeBySearch } from "@/lib/tree";
-import {
-  BRANCH_PLAQUE,
-  BRANCH_STYLES,
-  THEME,
-  nodePillBg,
-  type BranchKey,
-} from "@/lib/branch-colors";
+import { BRANCH_STYLES, THEME, nodePillBg, type BranchKey } from "@/lib/branch-colors";
 import {
   applyCollapsed,
   computeBranchMap,
@@ -47,9 +41,11 @@ type Props = {
 
 const FONT = '"Noto Sans Arabic", Tahoma, Arial, sans-serif';
 
-function nodeWidth(name: string, isRoot: boolean) {
-  const base = isRoot ? 168 : Math.max(56, name.length * 10 + 28);
-  return Math.min(base, 200);
+function nodeWidth(name: string, isRoot: boolean, tier: "main" | "normal" = "normal") {
+  if (isRoot) return Math.min(180, Math.max(148, name.length * 9 + 40));
+  const pad = tier === "main" ? 36 : 28;
+  const base = Math.max(52, name.length * 10 + pad);
+  return Math.min(base, tier === "main" ? 120 : 196);
 }
 
 const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
@@ -223,8 +219,8 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
       .data(rootNode.links())
       .join("path")
       .attr("stroke", (d) => linkColor(d))
-      .attr("stroke-width", (d) => (d.target.depth <= 1 ? 2.4 : 1.25))
-      .attr("stroke-opacity", (d) => (d.target.depth <= 1 ? 0.88 : 0.72))
+      .attr("stroke-width", (d) => (d.source.depth === 0 ? 2.2 : 1.35))
+      .attr("stroke-opacity", (d) => (d.source.depth === 0 ? 0.9 : 0.78))
       .attr("stroke-linecap", "round")
       .attr("stroke-linejoin", "round")
       .attr("d", (d) => ornateCurvedLink(d as d3.HierarchyPointLink<D3TreeNode>));
@@ -247,12 +243,13 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
       const branch = styleFor(d.data.id, d.data.data);
       const styles = BRANCH_STYLES[branch];
       const isRoot = d.data.data.isTreeRoot;
-      const isPlaque = d.depth === 1 && !isRoot;
+      const isMainTier = d.depth === 1 && !isRoot;
       const deceased = d.data.data.isDeceased;
-      const name = d.data.name;
-      const nw = isPlaque ? Math.max(78, nodeWidth(name, false) + 12) : nodeWidth(name, isRoot);
-      const nh = isRoot ? 98 : isPlaque ? 40 : deceased ? 46 : 34;
       const canCollapse = Boolean(filteredRoot && findNode(filteredRoot, d.data.id)?.children?.length);
+      const folded = canCollapse && collapsed.has(d.data.id);
+      const name = folded ? `${d.data.name} …` : d.data.name;
+      const nw = nodeWidth(name, isRoot, isMainTier ? "main" : "normal");
+      const nh = isRoot ? 98 : deceased ? 44 : isMainTier ? 38 : 34;
 
       if (isRoot) {
         const halo = gNode.append("g").attr("aria-hidden", "true");
@@ -305,21 +302,15 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
           onSelect(d.data.id);
         });
 
-      const plaque =
-        isPlaque && branch !== "center" ? BRANCH_PLAQUE[branch] : null;
+      const borderW = highlightId === d.data.id ? 2.2 : isMainTier ? 2 : 1.6;
       const border = deceased
-        ? `2px dashed #6b7280`
-        : isPlaque && plaque
-          ? `2px solid ${plaque.border}`
-          : `${highlightId === d.data.id ? 2.2 : 1.5}px solid ${isRoot ? THEME.gold : styles.stroke}`;
+        ? `${borderW}px dashed #6b7280`
+        : `${borderW}px solid ${isRoot ? THEME.gold : styles.stroke}`;
       const bgGrad = deceased
         ? "linear-gradient(180deg,#f0eeea 0%,#e4e0da 100%)"
-        : plaque
-          ? plaque.bg
-          : nodePillBg(branch);
-      const color = isRoot ? "#f5e6b8" : plaque ? plaque.text : deceased ? "#4b5563" : styles.text;
-      const fs = isRoot ? 13.5 : isPlaque ? 14.5 : isCompact ? 12 : 13.5;
-      const radius = isPlaque ? "10px" : "9999px";
+        : nodePillBg(branch);
+      const color = isRoot ? "#f5e6b8" : deceased ? "#4b5563" : styles.text;
+      const fs = isRoot ? 13.5 : isMainTier ? 14 : isCompact ? 12 : 13;
 
       fo.append("xhtml:div")
         .style("width", "100%")
@@ -330,7 +321,7 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
         .style("justify-content", "center")
         .style("font-family", FONT)
         .style("box-sizing", "border-box")
-        .style("border-radius", isRoot ? "9999px" : radius)
+        .style("border-radius", "9999px")
         .style("border", isRoot ? "none" : border)
         .style("background", isRoot ? "transparent" : bgGrad)
         .style(
@@ -340,7 +331,7 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
             : `inset 0 2px 0 rgba(255,255,255,0.92), inset 0 -2px 4px rgba(0,0,0,0.06), 0 3px 12px rgba(20,36,61,0.16), 0 0 0 1px ${styles.stroke}22`,
         )
         .style("filter", isRoot ? "none" : "url(#node-emboss)")
-        .style("padding", isRoot ? "0 10px" : "4px 14px")
+        .style("padding", isRoot ? "0 10px" : isMainTier ? "5px 16px" : "4px 14px")
         .style("text-align", "center")
         .style("line-height", "1.25")
         .style("user-select", "none")
@@ -353,9 +344,8 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
             <div style="font-size:10px;color:#d4af37;opacity:0.85;letter-spacing:2px;">◆ ─── ◆</div>
           </div>`
             : `
-          <div style="font-size:${fs}px;font-weight:700;color:${color};white-space:nowrap;line-height:1.3;">${escapeHtml(name)}</div>
+          <div style="font-size:${fs}px;font-weight:${isMainTier ? 800 : 700};color:${color};white-space:nowrap;line-height:1.3;">${escapeHtml(name)}</div>
           ${deceased ? `<div style="font-size:8.5px;color:#6b7280;margin-top:1px;">رحمه الله</div>` : ""}
-          ${canCollapse && collapsed.has(d.data.id) ? `<div style="font-size:9px;color:${styles.stroke};opacity:0.7">…</div>` : ""}
         `,
         );
 
