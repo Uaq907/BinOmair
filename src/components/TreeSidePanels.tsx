@@ -12,7 +12,7 @@ type Props = {
 export default function TreeSidePanels({ stats, onBranchClick, activeBranch }: Props) {
   return (
     <>
-      <aside className="pointer-events-none absolute left-2 top-2 z-10 w-[min(13rem,28vw)] md:left-4 md:top-4 md:w-52">
+      <aside className="pointer-events-none absolute left-3 top-3 z-10 w-[13.5rem] max-w-[30vw] md:left-5 md:top-5 md:w-[14.5rem]">
         <OrnatePanel title="إحصائيات العائلة">
           <StatRow label="إجمالي الأفراد" value={stats.total} gold />
           <StatRow label="الأحياء" value={stats.living} />
@@ -20,7 +20,7 @@ export default function TreeSidePanels({ stats, onBranchClick, activeBranch }: P
         </OrnatePanel>
       </aside>
 
-      <aside className="pointer-events-none absolute bottom-20 left-2 z-10 hidden w-[min(13rem,28vw)] sm:block md:bottom-24 md:left-4 md:w-52">
+      <aside className="pointer-events-none absolute bottom-[4.5rem] left-3 z-10 hidden w-[13.5rem] max-w-[30vw] sm:block md:bottom-28 md:left-5 md:w-[14.5rem]">
         <OrnatePanel title="دليل الرموز">
           <LegendRow
             swatch={
@@ -51,7 +51,7 @@ export default function TreeSidePanels({ stats, onBranchClick, activeBranch }: P
         </OrnatePanel>
       </aside>
 
-      <aside className="pointer-events-none absolute right-2 top-2 z-10 w-[min(12.5rem,28vw)] md:right-4 md:top-4 md:w-52">
+      <aside className="pointer-events-none absolute right-3 top-3 z-10 w-[13.5rem] max-w-[30vw] md:right-5 md:top-5 md:w-[14.5rem]">
         <OrnatePanel title="الفروع الرئيسية">
           <BranchBtn
             label={`كل الشجرة — ${stats.total}`}
@@ -85,20 +85,22 @@ function OrnatePanel({
 }) {
   return (
     <div
-      className={`pointer-events-auto overflow-hidden rounded-lg border-2 shadow-lg ${className}`}
+      className={`pointer-events-auto overflow-hidden rounded-md shadow-lg ${className}`}
       style={{
-        borderColor: THEME.gold,
-        background: "linear-gradient(180deg, #fffdf8 0%, #f8f2e8 100%)",
-        boxShadow: "0 4px 20px rgba(20,36,61,0.12)",
+        border: `2px solid ${THEME.gold}`,
+        outline: `1px solid rgba(212,175,55,0.35)`,
+        outlineOffset: "-4px",
+        background: "linear-gradient(180deg, #fffdf8 0%, #f6efe3 48%, #f8f2e8 100%)",
+        boxShadow: "0 6px 24px rgba(20,36,61,0.14), inset 0 1px 0 rgba(255,255,255,0.9)",
       }}
     >
       <h2
-        className="px-3 py-2 text-center text-xs font-bold text-white md:text-sm"
+        className="border-b border-[#d4af37]/40 px-3 py-2 text-center text-[13px] font-bold tracking-wide text-[#f5e9c8] md:text-sm"
         style={{ background: `linear-gradient(90deg, ${THEME.navy} 0%, ${THEME.navyLight} 100%)` }}
       >
         {title}
       </h2>
-      <div className="space-y-1.5 px-3 py-2.5 text-[11px] text-[#2c2418] md:text-xs">{children}</div>
+      <div className="space-y-1.5 px-3.5 py-3 text-[11px] leading-relaxed text-[#2c2418] md:text-xs">{children}</div>
     </div>
   );
 }

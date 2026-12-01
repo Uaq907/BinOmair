@@ -70,6 +70,24 @@ export function collapseOtherMainBranches(
   return hidden;
 }
 
+/** طي الفروع العميقة افتراضياً — يُفتح بالضغط على + */
+export function buildDefaultCollapsedSet(
+  root: D3TreeNode,
+  maxVisibleDepth = 3,
+): Set<string> {
+  const collapsed = new Set<string>();
+  const walk = (node: D3TreeNode, depth: number) => {
+    if (!node.children?.length) return;
+    if (depth >= maxVisibleDepth) {
+      collapsed.add(node.id);
+      return;
+    }
+    for (const c of node.children) walk(c, depth + 1);
+  };
+  for (const child of root.children ?? []) walk(child, 1);
+  return collapsed;
+}
+
 export function sliceForExport(
   root: D3TreeNode,
   scope: "all" | "محمد" | "علي" | "خليفة",

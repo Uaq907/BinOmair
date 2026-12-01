@@ -6,12 +6,12 @@ import { jsPDF } from "jspdf";
 import FamilyTree, { type FamilyTreeHandle } from "@/components/FamilyTree";
 import PersonModal, { type PersonDetailView } from "@/components/PersonModal";
 import TreeSidePanels from "@/components/TreeSidePanels";
-import DesertBackdrop from "@/components/DesertBackdrop";
+import HeritageBackdrop from "@/components/HeritageBackdrop";
 import ParchmentBackground from "@/components/ParchmentBackground";
 import TreeLogo from "@/components/TreeLogo";
 import { THEME } from "@/lib/branch-colors";
 import type { D3TreeNode } from "@/lib/tree";
-import { collapseOtherMainBranches, sliceForExport } from "@/lib/tree-ui";
+import { buildDefaultCollapsedSet, collapseOtherMainBranches, sliceForExport } from "@/lib/tree-ui";
 import { computeTreeStats } from "@/lib/tree-stats";
 
 type Props = {
@@ -31,7 +31,7 @@ export default function TreePageClient({
   const [showPhotos, setShowPhotos] = useState(showMalePhotosDefault);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [person, setPerson] = useState<PersonDetailView | null>(null);
-  const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
+  const [collapsed, setCollapsed] = useState<Set<string>>(() => buildDefaultCollapsedSet(treeRoot, 3));
   const [branchView, setBranchView] = useState<"all" | "محمد" | "علي" | "خليفة">("all");
   const [exportScope, setExportScope] = useState<"all" | "محمد" | "علي" | "خليفة">("all");
   const [downloadOpen, setDownloadOpen] = useState(false);
@@ -128,8 +128,11 @@ export default function TreePageClient({
 
   return (
     <div className="flex h-[100dvh] flex-col overflow-hidden" style={{ background: THEME.parchment }} dir="rtl">
-      <header className="z-30 shrink-0 text-white shadow-lg" style={{ background: THEME.navy }}>
-        <div className="flex flex-wrap items-center gap-2 border-b border-[#d4af37]/25 px-3 py-2.5 md:px-5">
+      <header
+        className="z-30 shrink-0 text-white shadow-lg"
+        style={{ background: `linear-gradient(180deg, ${THEME.navy} 0%, #0f1f35 100%)` }}
+      >
+        <div className="flex flex-wrap items-center gap-2 border-b border-[#d4af37]/35 px-3 py-2.5 md:px-6">
           <div className="flex shrink-0 items-center gap-2 md:gap-3">
             <TreeLogo className="h-9 w-9 md:h-10 md:w-10" />
             <h1 className="max-w-[10rem] text-sm font-bold leading-tight text-[#f5e9c8] md:max-w-none md:text-lg">
@@ -158,7 +161,8 @@ export default function TreePageClient({
               <button
                 type="button"
                 onClick={() => setDownloadOpen((o) => !o)}
-                className="rounded-lg bg-amber-600 px-3 py-1.5 text-sm font-medium hover:bg-amber-500"
+                className="rounded-md px-3.5 py-1.5 text-sm font-semibold shadow-md transition hover:brightness-110"
+                style={{ background: "linear-gradient(180deg,#e8b84a 0%,#c9a227 55%,#a67c15 100%)" }}
               >
                 تنزيل الشجرة ▾
               </button>
@@ -205,7 +209,7 @@ export default function TreePageClient({
             </a>
           </div>
         </div>
-        <div className="flex flex-wrap items-center justify-start gap-2 border-t border-[#d4af37]/15 bg-[#0f1f35]/45 px-3 py-1.5 md:px-5">
+        <div className="flex flex-wrap items-center justify-start gap-2 border-t border-[#d4af37]/20 bg-[#0a1628]/70 px-3 py-1.5 md:px-6">
           <TreeBtn label="ملء الشاشة" onClick={toggleFullscreen} small />
           <TreeBtn label="تكبير +" onClick={() => treeRef.current?.zoomIn()} small />
           <TreeBtn label="تصغير −" onClick={() => treeRef.current?.zoomOut()} small />
@@ -215,7 +219,7 @@ export default function TreePageClient({
 
       <div className="relative min-h-0 flex-1" ref={viewportRef}>
         <ParchmentBackground />
-        <DesertBackdrop />
+        <HeritageBackdrop />
         <TreeSidePanels stats={stats} onBranchClick={applyBranchView} activeBranch={branchView} />
         <FamilyTree
           ref={treeRef}

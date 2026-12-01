@@ -20,6 +20,7 @@ import {
   maxSiblingCount,
 } from "@/lib/tree-ui";
 import { layoutOrnateThreeBranches, ornateLayoutMaxRadius } from "@/lib/ornate-tree-layout";
+import { ornateCurvedLink } from "@/lib/ornate-links";
 
 export type FamilyTreeHandle = {
   zoomIn: () => void;
@@ -149,6 +150,11 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
     zoomLayerRef.current = g;
 
     const defs = svg.append("defs");
+    const centerGrad = defs.append("radialGradient").attr("id", "center-grad");
+    centerGrad.append("stop").attr("offset", "0%").attr("stop-color", "#1e3558");
+    centerGrad.append("stop").attr("offset", "70%").attr("stop-color", THEME.navy);
+    centerGrad.append("stop").attr("offset", "100%").attr("stop-color", "#0a1422");
+
     defs
       .append("filter")
       .attr("id", "node-shadow")
@@ -160,6 +166,16 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
       .attr("stdDeviation", 3)
       .attr("flood-color", "#14243d")
       .attr("flood-opacity", 0.22);
+
+    const emboss = defs.append("filter").attr("id", "node-emboss").attr("height", "140%").attr("width", "140%");
+    emboss.append("feDropShadow").attr("dx", 0).attr("dy", 2).attr("stdDeviation", 2).attr("flood-opacity", 0.18);
+    emboss
+      .append("feDropShadow")
+      .attr("dx", 0)
+      .attr("dy", -1)
+      .attr("stdDeviation", 0)
+      .attr("flood-color", "#ffffff")
+      .attr("flood-opacity", 0.45);
 
     const zoom = d3
       .zoom<SVGSVGElement, unknown>()
@@ -178,17 +194,6 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
     svg.call(zoom as never);
     svg.call(zoom.transform as never, d3.zoomIdentity.scale(isCompact ? 0.75 : 0.82));
 
-    const rings = g.append("g").attr("aria-hidden", "true");
-    for (let d = 1; d <= depthMax; d++) {
-      rings
-        .append("circle")
-        .attr("r", d * levelGap)
-        .attr("fill", "none")
-        .attr("stroke", "#c9a227")
-        .attr("stroke-opacity", d === 1 ? 0.1 : 0.05)
-        .attr("stroke-width", d === 1 ? 1.2 : 0.8);
-    }
-
     const linkColor = (d: d3.HierarchyPointLink<D3TreeNode>) => {
       const key: BranchKey = branchMap.get(d.target.data.id) ?? "center";
       return BRANCH_STYLES[key].link;
@@ -203,16 +208,8 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
       .attr("stroke-width", (d) => (d.target.depth <= 1 ? 2.4 : 1.25))
       .attr("stroke-opacity", (d) => (d.target.depth <= 1 ? 0.88 : 0.72))
       .attr("stroke-linecap", "round")
-      .attr(
-        "d",
-        d3
-          .linkRadial<
-            d3.HierarchyPointLink<D3TreeNode>,
-            d3.HierarchyPointNode<D3TreeNode>
-          >()
-          .angle((d) => d.x)
-          .radius((d) => d.y),
-      );
+      .attr("stroke-linejoin", "round")
+      .attr("d", (d) => ornateCurvedLink(d as d3.HierarchyPointLink<D3TreeNode>));
 
     const node = g
       .append("g")
@@ -239,27 +236,41 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
       const canCollapse = Boolean(filteredRoot && findNode(filteredRoot, d.data.id)?.children?.length);
 
       if (isRoot) {
+        const halo = gNode.append("g").attr("aria-hidden", "true");
+        for (let i = 0; i < 12; i++) {
+          const a = (i / 12) * Math.PI * 2;
+          halo
+            .append("line")
+            .attr("x1", Math.sin(a) * 102)
+            .attr("y1", -Math.cos(a) * 102)
+            .attr("x2", Math.sin(a) * 112)
+            .attr("y2", -Math.cos(a) * 112)
+            .attr("stroke", THEME.gold)
+            .attr("stroke-width", i % 3 === 0 ? 2 : 1)
+            .attr("opacity", 0.55);
+        }
         gNode
           .append("circle")
-          .attr("r", 92)
-          .attr("fill", THEME.navy)
+          .attr("r", 100)
+          .attr("fill", "none")
           .attr("stroke", THEME.gold)
-          .attr("stroke-width", 4)
+          .attr("stroke-width", 1.5)
+          .attr("stroke-dasharray", "4 6")
+          .attr("opacity", 0.35);
+        gNode
+          .append("circle")
+          .attr("r", 94)
+          .attr("fill", "url(#center-grad)")
+          .attr("stroke", THEME.gold)
+          .attr("stroke-width", 4.5)
           .attr("filter", "url(#node-shadow)");
         gNode
           .append("circle")
-          .attr("r", 98)
-          .attr("fill", "none")
-          .attr("stroke", THEME.gold)
-          .attr("stroke-width", 1.2)
-          .attr("opacity", 0.5);
-        gNode
-          .append("circle")
-          .attr("r", 86)
+          .attr("r", 88)
           .attr("fill", "none")
           .attr("stroke", "#fff")
-          .attr("stroke-width", 0.5)
-          .attr("opacity", 0.12);
+          .attr("stroke-width", 0.6)
+          .attr("opacity", 0.15);
       }
 
       const fo = gNode
@@ -293,13 +304,16 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
         .style("justify-content", "center")
         .style("font-family", FONT)
         .style("box-sizing", "border-box")
-        .style("border-radius", isRoot ? "9999px" : "10px")
+        .style("border-radius", isRoot ? "9999px" : "8px")
         .style("border", isRoot ? "none" : border)
         .style("background", isRoot ? "transparent" : bgGrad)
         .style(
           "box-shadow",
-          isRoot ? "none" : "inset 0 1px 0 rgba(255,255,255,0.85), 0 2px 10px rgba(20,36,61,0.14)",
+          isRoot
+            ? "none"
+            : `inset 0 2px 0 rgba(255,255,255,0.92), inset 0 -2px 4px rgba(0,0,0,0.06), 0 3px 12px rgba(20,36,61,0.16), 0 0 0 1px ${styles.stroke}22`,
         )
+        .style("filter", isRoot ? "none" : "url(#node-emboss)")
         .style("padding", isRoot ? "0 10px" : "3px 10px")
         .style("text-align", "center")
         .style("line-height", "1.25")
@@ -322,7 +336,13 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
             event.stopPropagation();
             onToggleCollapse(d.data.id);
           });
-        btn.append("circle").attr("r", 10).attr("fill", "#fff").attr("stroke", styles.stroke).attr("stroke-width", 1.5);
+        btn
+          .append("circle")
+          .attr("r", 11)
+          .attr("fill", "#fffef9")
+          .attr("stroke", styles.stroke)
+          .attr("stroke-width", 2)
+          .attr("filter", "url(#node-shadow)");
         btn
           .append("text")
           .attr("text-anchor", "middle")
