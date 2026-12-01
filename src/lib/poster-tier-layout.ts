@@ -4,6 +4,7 @@ import type { CartesianPoint } from "@/lib/ornate-cartesian-layout";
 import { measureLayoutNode, type LayoutMeasureContext } from "@/lib/layout-node-metrics";
 
 const TIER_STEP = 1.1;
+const SIDEWAYS_STEP = 1.22;
 
 type Direction = "up" | "left" | "right";
 
@@ -14,9 +15,9 @@ function branchDirection(branch: Exclude<BranchKey, "center">): Direction {
 }
 
 function siblingGap(count: number, axis: "h" | "v") {
-  const base = axis === "h" ? 36 : 38;
+  const base = axis === "h" ? 38 : 42;
   if (count <= 3) return base;
-  return base + Math.min(28, (count - 3) * 3);
+  return base + Math.min(36, (count - 3) * 3.5);
 }
 
 function tierStepMul(layerCount: number) {
@@ -215,27 +216,22 @@ function layoutSidewaysBranch(
   ctx: LayoutMeasureContext | undefined,
   out: Map<string, CartesianPoint>,
 ) {
-  const parents = parentMap(branchRoot);
-  const maxD = maxDepthUnder(branchRoot);
   const sign = direction === "left" ? -1 : 1;
   out.set(branchRoot.id, { ...anchor });
 
-  for (let d = 1; d <= maxD; d++) {
-    const layer = nodesAtDepth(branchRoot, d);
-    if (!layer.length) continue;
-    const gap = siblingGap(layer.length, "v");
-    const step = tierStepMul(layer.length);
-    const x = anchor.x + sign * d * levelGap * step;
-    const groups = groupByParent(layer, parents, branchRoot.id);
-    const sorted = [...groups.entries()].sort(
-      (a, b) => (out.get(a[0])?.y ?? anchor.y) - (out.get(b[0])?.y ?? anchor.y),
-    );
-    for (const [pid, children] of sorted) {
-      const cy = out.get(pid)?.y ?? anchor.y;
-      placeColumnCentered(children, d, x, cy, gap, ctx, out);
-    }
-    packVerticalLayer(layer, d, x, gap, ctx, out);
-  }
+  const placeChildrenOf = (parent: D3TreeNode, depthInBranch: number) => {
+    const children = parent.children ?? [];
+    if (!children.length) return;
+    const parentPos = out.get(parent.id) ?? anchor;
+    const gap = siblingGap(children.length, "v");
+    const x = parentPos.x + sign * levelGap * SIDEWAYS_STEP;
+    const cy = parentPos.y;
+    placeColumnCentered(children, depthInBranch + 1, x, cy, gap, ctx, out);
+    packVerticalLayer(children, depthInBranch + 1, x, gap, ctx, out);
+    for (const c of children) placeChildrenOf(c, depthInBranch + 1);
+  };
+
+  placeChildrenOf(branchRoot, 0);
 }
 
 export function layoutBranchPosterTiers(

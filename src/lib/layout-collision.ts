@@ -3,8 +3,8 @@ import type { BranchKey } from "@/lib/branch-colors";
 import type { CartesianPoint } from "@/lib/ornate-cartesian-layout";
 import { measureLayoutNode, type LayoutMeasureContext } from "@/lib/layout-node-metrics";
 
-const BOX_GAP = 14;
-const MAX_ITER = 140;
+const BOX_GAP = 16;
+const MAX_ITER = 200;
 
 type Box = {
   id: string;
@@ -32,6 +32,18 @@ function findInTree(root: D3TreeNode, id: string): D3TreeNode | null {
     if (f) return f;
   }
   return null;
+}
+
+function collectDescendantIds(node: D3TreeNode, acc: string[] = []): string[] {
+  acc.push(node.id);
+  for (const c of node.children ?? []) collectDescendantIds(c, acc);
+  return acc;
+}
+
+function isAncestorOf(displayRoot: D3TreeNode, ancestorId: string, descendantId: string): boolean {
+  const start = findInTree(displayRoot, ancestorId);
+  if (!start) return false;
+  return collectDescendantIds(start).includes(descendantId);
 }
 
 function treeDepthToBranchDepth(treeDepth: number, isRoot: boolean): number {
@@ -89,32 +101,47 @@ function separatePair(a: Box, b: Box): { ax: number; ay: number; bx: number; by:
   return { ax: a.x, ay: a.y + push * dir, bx: b.x, by: b.y - push * dir };
 }
 
-/** تفريق مربعات العقد المتداخلة */
+function shiftSubtree(
+  displayRoot: D3TreeNode,
+  rootId: string,
+  dx: number,
+  dy: number,
+  positions: Map<string, CartesianPoint>,
+) {
+  const root = findInTree(displayRoot, rootId);
+  if (!root) return;
+  for (const id of collectDescendantIds(root)) {
+    const p = positions.get(id);
+    if (p) positions.set(id, { x: p.x + dx, y: p.y + dy });
+  }
+}
+
+/** تفريق مربعات العقد المتداخلة — يُحرَّك الفرع الفرعي مع العقدة */
 export function resolveLayoutCollisions(
   displayRoot: D3TreeNode,
   positions: Map<string, CartesianPoint>,
   ctx: LayoutMeasureContext | undefined,
   branchMap: Map<string, BranchKey>,
 ): void {
-  let boxes = buildBoxes(displayRoot, positions, ctx, branchMap);
-
   for (let iter = 0; iter < MAX_ITER; iter++) {
+  let boxes = buildBoxes(displayRoot, positions, ctx, branchMap);
     let moved = false;
     for (let i = 0; i < boxes.length; i++) {
       for (let j = i + 1; j < boxes.length; j++) {
-        const sep = separatePair(boxes[i], boxes[j]);
+        const a = boxes[i];
+        const b = boxes[j];
+        if (isAncestorOf(displayRoot, a.id, b.id) || isAncestorOf(displayRoot, b.id, a.id)) continue;
+        const sep = separatePair(a, b);
         if (!sep) continue;
-        boxes[i].x = sep.ax;
-        boxes[i].y = sep.ay;
-        boxes[j].x = sep.bx;
-        boxes[j].y = sep.by;
+        const adx = sep.ax - a.x;
+        const ady = sep.ay - a.y;
+        const bdx = sep.bx - b.x;
+        const bdy = sep.by - b.y;
+        shiftSubtree(displayRoot, a.id, adx, ady, positions);
+        shiftSubtree(displayRoot, b.id, bdx, bdy, positions);
         moved = true;
       }
     }
     if (!moved) break;
-  }
-
-  for (const b of boxes) {
-    positions.set(b.id, { x: b.x, y: b.y });
   }
 }
