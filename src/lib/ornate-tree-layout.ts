@@ -2,7 +2,7 @@ import * as d3 from "d3";
 import type { D3TreeNode } from "@/lib/tree";
 import { branchForFirstName, type BranchKey } from "@/lib/branch-colors";
 
-/** زاوية d3 (x) بحيث تظهر العقدة أعلى / يسار / يمين بعد counter-rotation في FamilyTree */
+/** زاوية d3 (x): محمد أعلى، علي يسار، خليفة يمين */
 const SECTOR_CENTER: Record<BranchKey, number> = {
   center: 0,
   mohammed: 0,
@@ -10,7 +10,13 @@ const SECTOR_CENTER: Record<BranchKey, number> = {
   khalifa: Math.PI / 2,
 };
 
-const SECTOR_WIDTH = (Math.PI * 2) / 3 - 0.1;
+const SECTOR_WIDTH = (Math.PI * 2) / 3 - 0.08;
+
+function countLeaves(node: D3TreeNode): number {
+  const kids = node.children ?? [];
+  if (!kids.length) return 1;
+  return kids.reduce((sum, c) => sum + countLeaves(c), 0);
+}
 
 function findNode(
   root: d3.HierarchyNode<D3TreeNode>,
@@ -23,15 +29,60 @@ function findNode(
   return found;
 }
 
-/** تخطيط ثلاث قطاعات: محمد أعلى، علي يسار، خليفة يمين — مطابق للمخطط المرجعي */
+function assignPoint(
+  root: d3.HierarchyNode<D3TreeNode>,
+  id: string,
+  angle: number,
+  radius: number,
+) {
+  const g = findNode(root, id);
+  if (!g) return;
+  g.x = angle;
+  g.y = radius;
+}
+
+/** توزيع زاوي داخل القطاع (حلقات ثابتة لكل جيل — عرض المخطط المرجعي) */
+function layoutWedgeSubtree(
+  node: D3TreeNode,
+  depth: number,
+  angleStart: number,
+  angleEnd: number,
+  levelGap: number,
+  hierarchyRoot: d3.HierarchyNode<D3TreeNode>,
+) {
+  const angle = (angleStart + angleEnd) / 2;
+  assignPoint(hierarchyRoot, node.id, angle, depth * levelGap);
+
+  const children = node.children ?? [];
+  if (!children.length) return;
+
+  const span = angleEnd - angleStart;
+  const weights = children.map(countLeaves);
+  const totalWeight = weights.reduce((a, b) => a + b, 0) || 1;
+  const minSlice = Math.min(span / (children.length * 1.5), (Math.PI / 180) * 4.5);
+
+  let slices = weights.map((w) => Math.max((span * w) / totalWeight, minSlice));
+  const sum = slices.reduce((a, b) => a + b, 0);
+  if (sum > span) {
+    slices = slices.map((s) => (s / sum) * span);
+  }
+
+  let cursor = angleStart;
+  for (let i = 0; i < children.length; i++) {
+    const a0 = cursor;
+    const a1 = cursor + slices[i];
+    layoutWedgeSubtree(children[i], depth + 1, a0, a1, levelGap, hierarchyRoot);
+    cursor = a1;
+  }
+}
+
+/**
+ * تخطيط ثلاث قطاعات + حلقات متحدة المركز (مثل الإنفوجرافيك المرجعي).
+ * يتكيّف تلقائياً عند إضافة أو حذف أفراد.
+ */
 export function layoutOrnateThreeBranches(
   root: d3.HierarchyNode<D3TreeNode>,
   levelGap: number,
-  maxRadius: number,
-  separation: (
-    a: d3.HierarchyPointNode<D3TreeNode>,
-    b: d3.HierarchyPointNode<D3TreeNode>,
-  ) => number,
 ): d3.HierarchyPointNode<D3TreeNode> {
   const pointRoot = root as d3.HierarchyPointNode<D3TreeNode>;
   pointRoot.x = 0;
@@ -43,34 +94,15 @@ export function layoutOrnateThreeBranches(
   for (const main of mains) {
     const branch = branchForFirstName(main.data.data.firstName) ?? "mohammed";
     const center = SECTOR_CENTER[branch];
-    const wedge = singleBranch ? Math.PI * 1.15 : SECTOR_WIDTH;
-
-    const sub = d3.hierarchy(main.data, (d) => d.children);
-    const tree = d3
-      .tree<D3TreeNode>()
-      .size([wedge, Math.max(maxRadius - levelGap, levelGap * 2)])
-      .separation((a, b) =>
-        separation(
-          a as d3.HierarchyPointNode<D3TreeNode>,
-          b as d3.HierarchyPointNode<D3TreeNode>,
-        ),
-      );
-    tree(sub);
-
-    sub.each((d) => {
-      const global = findNode(root, d.data.id);
-      if (!global) return;
-      const gn = global as d3.HierarchyPointNode<D3TreeNode>;
-      const pt = d as d3.HierarchyPointNode<D3TreeNode>;
-      if (d.depth === 0) {
-        gn.x = center;
-        gn.y = levelGap;
-      } else {
-        gn.x = center - wedge / 2 + pt.x;
-        gn.y = pt.y + levelGap;
-      }
-    });
+    const wedge = singleBranch ? Math.PI * 1.12 : SECTOR_WIDTH;
+    const a0 = center - wedge / 2;
+    const a1 = center + wedge / 2;
+    layoutWedgeSubtree(main.data, 1, a0, a1, levelGap, root);
   }
 
   return pointRoot;
+}
+
+export function ornateLayoutMaxRadius(depthMax: number, levelGap: number): number {
+  return depthMax * levelGap + 80;
 }

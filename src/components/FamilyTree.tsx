@@ -19,7 +19,7 @@ import {
   maxDepth,
   maxSiblingCount,
 } from "@/lib/tree-ui";
-import { layoutOrnateThreeBranches } from "@/lib/ornate-tree-layout";
+import { layoutOrnateThreeBranches, ornateLayoutMaxRadius } from "@/lib/ornate-tree-layout";
 
 export type FamilyTreeHandle = {
   zoomIn: () => void;
@@ -128,22 +128,16 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
     const height = size.h;
     const siblingMax = maxSiblingCount(displayRoot);
     const isCompact = width < 768;
-    const levelGap = Math.max(112, Math.min(220, 98 + siblingMax * 6));
+    const levelGap = Math.max(100, Math.min(195, 88 + siblingMax * 5));
     const depthMax = maxDepth(displayRoot);
-    const radius = Math.max(depthMax * levelGap + 100, Math.min(width, height) / 2 - 20);
+    const radius = Math.max(
+      ornateLayoutMaxRadius(depthMax, levelGap),
+      Math.min(width, height) / 2 - 24,
+    );
     layoutRadiusRef.current = radius;
 
     const hierarchy = d3.hierarchy(displayRoot, (d) => d.children);
-    const separation = (
-      a: d3.HierarchyPointNode<D3TreeNode>,
-      b: d3.HierarchyPointNode<D3TreeNode>,
-    ) => {
-      const sibs = a.parent?.children?.length ?? 1;
-      const sameParent = a.parent === b.parent;
-      const spread = sameParent ? 1.28 + sibs * 0.14 : 2.05;
-      return (spread / Math.max(a.depth, 1)) * (isCompact ? 1.65 : 1.42);
-    };
-    const rootNode = layoutOrnateThreeBranches(hierarchy, levelGap, radius, separation);
+    const rootNode = layoutOrnateThreeBranches(hierarchy, levelGap);
 
     const g = svg
       .attr("width", width)
@@ -184,6 +178,17 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
     svg.call(zoom as never);
     svg.call(zoom.transform as never, d3.zoomIdentity.scale(isCompact ? 0.75 : 0.82));
 
+    const rings = g.append("g").attr("aria-hidden", "true");
+    for (let d = 1; d <= depthMax; d++) {
+      rings
+        .append("circle")
+        .attr("r", d * levelGap)
+        .attr("fill", "none")
+        .attr("stroke", "#c9a227")
+        .attr("stroke-opacity", d === 1 ? 0.1 : 0.05)
+        .attr("stroke-width", d === 1 ? 1.2 : 0.8);
+    }
+
     const linkColor = (d: d3.HierarchyPointLink<D3TreeNode>) => {
       const key: BranchKey = branchMap.get(d.target.data.id) ?? "center";
       return BRANCH_STYLES[key].link;
@@ -195,8 +200,9 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
       .data(rootNode.links())
       .join("path")
       .attr("stroke", (d) => linkColor(d))
-      .attr("stroke-width", (d) => (d.target.depth <= 1 ? 2.2 : 1.35))
-      .attr("stroke-opacity", 0.78)
+      .attr("stroke-width", (d) => (d.target.depth <= 1 ? 2.4 : 1.25))
+      .attr("stroke-opacity", (d) => (d.target.depth <= 1 ? 0.88 : 0.72))
+      .attr("stroke-linecap", "round")
       .attr(
         "d",
         d3
