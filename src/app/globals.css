@@ -34,6 +34,10 @@ body {
   user-select: none;
 }
 
+.tree-canvas text.tree-node-label {
+  font-family: var(--font-tree), var(--font-arabic), "Noto Sans Arabic", "Cairo", Tahoma, Arial, sans-serif;
+}
+
 .scrollbar-none {
   -ms-overflow-style: none;
   scrollbar-width: none;

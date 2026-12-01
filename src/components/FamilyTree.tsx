@@ -59,8 +59,6 @@ type Props = {
   fitViewportInset?: { horizontal: number; vertical: number };
 };
 
-const FONT = 'var(--font-tree), var(--font-arabic), "Noto Sans Arabic", Tahoma, Arial, sans-serif';
-
 const nodeWidth = layoutNodeWidth;
 
 const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
@@ -500,7 +498,7 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
         .attr("text-anchor", "middle")
         .attr("dominant-baseline", "central")
         .attr("y", labelY)
-        .attr("font-family", FONT)
+        .attr("class", "tree-node-label")
         .attr("font-size", fs)
         .attr("font-weight", isRoot || isMainTier ? 700 : 600)
         .attr("fill", color)
@@ -514,7 +512,7 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
           .attr("text-anchor", "middle")
           .attr("dominant-baseline", "central")
           .attr("y", 14)
-          .attr("font-family", FONT)
+          .attr("class", "tree-node-label")
           .attr("font-size", 11)
           .attr("fill", "#6b7280")
           .attr("pointer-events", "none")
@@ -526,7 +524,7 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
           .append("text")
           .attr("text-anchor", "middle")
           .attr("y", 52)
-          .attr("font-family", FONT)
+          .attr("class", "tree-node-label")
           .attr("font-size", 10)
           .attr("fill", THEME.gold)
           .attr("opacity", 0.85)
