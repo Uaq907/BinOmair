@@ -108,21 +108,13 @@ export function computeLayout(
       : layoutOrnateCartesian(displayRoot, levelGap, 0);
 
   const rootNode = applyCartesianToHierarchy(hierarchy, positions);
-  const stem = levelGap * 1.22;
-  const hubR = stem + 260;
-  const hubPad = 48;
-  const hubBounds: LayoutBounds = {
-    x: -hubR - hubPad,
-    y: -hubR - hubPad,
-    width: (hubR + hubPad) * 2,
-    height: (hubR + hubPad) * 2,
-  };
+  const layoutBounds = boundsFromCartesian(displayRoot, positions, 44);
   return {
     mode: "cartesian",
     hierarchy,
     rootNode,
     extent: layoutExtent(positions),
-    bounds: hubBounds,
-    layoutBounds: boundsFromCartesian(displayRoot, positions),
+    bounds: layoutBounds,
+    layoutBounds,
   };
 }

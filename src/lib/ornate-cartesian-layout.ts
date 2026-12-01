@@ -1,8 +1,8 @@
-import * as d3 from "d3";
 import type * as d3h from "d3";
 import type { D3TreeNode } from "@/lib/tree";
 import { branchForFirstName, type BranchKey } from "@/lib/branch-colors";
 import { nodeHeight, nodeWidth, tierForDepth } from "@/lib/tree-node-size";
+import { layoutBranchPosterTiers } from "@/lib/poster-tier-layout";
 
 export type CartesianPoint = { x: number; y: number };
 
@@ -58,49 +58,7 @@ function subtreeBBox(node: D3TreeNode, pos: Map<string, CartesianPoint>, pad = 2
   return { minX: minX - pad, minY: minY - pad, maxX: maxX + pad, maxY: maxY + pad };
 }
 
-function layoutBranchTree(
-  branchRoot: D3TreeNode,
-  axis: Axis,
-  anchor: CartesianPoint,
-  levelGap: number,
-  out: Map<string, CartesianPoint>,
-) {
-  const hierarchy = d3.hierarchy(branchRoot, (d) => d.children);
-  const tree = d3
-    .tree<D3TreeNode>()
-    .nodeSize([38, levelGap])
-    .separation((a, b) => {
-      const ta = tierOf(a.data, a.depth);
-      const tb = tierOf(b.data, b.depth);
-      const wa = nodeWidth(a.data.name, false, ta);
-      const wb = nodeWidth(b.data.name, false, tb);
-      const unit = 18;
-      return (wa + wb) / 2 / unit + 0.85;
-    });
-
-  tree(hierarchy);
-
-  hierarchy.each((n) => {
-    const pt = n as d3h.HierarchyPointNode<D3TreeNode>;
-    const localX = pt.x;
-    const localY = pt.y;
-    let x: number;
-    let y: number;
-    if (axis.dy === -1) {
-      x = anchor.x + localX;
-      y = anchor.y - localY;
-    } else if (axis.dx === -1) {
-      x = anchor.x - localY;
-      y = anchor.y + localX;
-    } else {
-      x = anchor.x + localY;
-      y = anchor.y + localX;
-    }
-    out.set(n.data.id, { x, y });
-  });
-}
-
-/** توزيع هندسي ثلاثي الفروع مع خوارزمية d3.tree لمنع تداخل الإخوة */
+/** توزيع هندسي ثلاثي الفروع — طبقات ملصق (محمد أفقي، علي/خليفة عمودي) */
 export function layoutOrnateCartesian(
   treeRoot: D3TreeNode,
   levelGap: number,
@@ -110,7 +68,7 @@ export function layoutOrnateCartesian(
   out.set(treeRoot.id, { x: 0, y: 0 });
 
   const mains = treeRoot.children ?? [];
-  const stem = levelGap * 1.22;
+  const stem = levelGap * 1.34;
   const branchOrder: Exclude<BranchKey, "center">[] = ["mohammed", "ali", "khalifa"];
   const branchMains: { node: D3TreeNode; branch: Exclude<BranchKey, "center"> }[] = [];
   for (let i = 0; i < mains.length; i++) {
@@ -123,7 +81,7 @@ export function layoutOrnateCartesian(
     const axis = BRANCH_AXIS[branch];
     const anchor = { x: axis.dx * stem, y: axis.dy * stem };
     branchMains.push({ node: main, branch });
-    layoutBranchTree(main, axis, anchor, levelGap, out);
+    layoutBranchPosterTiers(main, branch, anchor, levelGap, out);
   }
 
   if (branchMains.length > 1) {

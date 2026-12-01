@@ -31,8 +31,8 @@ export function projectedLabelPx(bounds: LayoutBounds, viewport: ViewportSize, b
 
 function fitPaddingFor(viewport: ViewportSize): number {
   if (viewport.w < 640) return 0.9;
-  if (viewport.w < 1024) return 0.88;
-  return 0.86;
+  if (viewport.w < 1024) return 0.84;
+  return 0.8;
 }
 
 const MIN_SCREEN_FONT = 12;

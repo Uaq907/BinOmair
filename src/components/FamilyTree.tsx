@@ -57,6 +57,8 @@ type Props = {
   collapsed: Set<string>;
   onToggleCollapse: (id: string) => void;
   layoutStyle?: TreeLayoutStyle;
+  /** هامش ملاءمة بين لوحات الإحصاء (للزائر العام) */
+  fitViewportInset?: { horizontal: number; vertical: number };
 };
 
 const FONT = 'var(--font-tree), var(--font-arabic), "Noto Sans Arabic", Tahoma, Arial, sans-serif';
@@ -73,6 +75,7 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
     collapsed,
     onToggleCollapse,
     layoutStyle = "cartesian",
+    fitViewportInset,
   },
   ref,
 ) {
@@ -95,7 +98,15 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
       if (!svg || !zoom) return;
       const box = fitBoundsRef.current ?? layoutBoundsRef.current;
       if (!box) return;
-      const { x, y, k } = computeFitTransform(box, size, size.w / 2, size.h / 2);
+      const fitVp = fitViewportInset
+        ? {
+            w: Math.max(280, size.w - fitViewportInset.horizontal * 2),
+            h: Math.max(240, size.h - fitViewportInset.vertical * 2),
+          }
+        : size;
+      const cx = fitViewportInset ? fitViewportInset.horizontal + fitVp.w / 2 : size.w / 2;
+      const cy = fitViewportInset ? fitViewportInset.vertical + fitVp.h / 2 : size.h / 2;
+      const { x, y, k } = computeFitTransform(box, fitVp, cx, cy);
       const transform = d3.zoomIdentity.translate(x, y).scale(k);
       const markReady = () => containerRef.current?.setAttribute("data-tree-ready", "true");
       if (immediate) {
@@ -105,7 +116,7 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
         d3.select(svg).transition().duration(400).call(zoom.transform, transform).on("end", markReady);
       }
     },
-    [size],
+    [fitViewportInset, size],
   );
 
   const filteredRoot = useMemo(() => filterTreeBySearch(root, searchQuery), [root, searchQuery]);
@@ -163,11 +174,16 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
     const isPhone = width < 640;
     const depthMax = maxDepth(displayRoot);
     const density = isPhone ? 0.82 : isCompact ? 0.9 : 1;
-    const posterBoost = layoutStyle === "cartesian" && !isPhone ? 1.08 : 1;
+    const posterBoost = layoutStyle === "cartesian" && !isPhone ? 1.12 : 1;
     const gapMul = dynamicLevelGapMultiplier(siblingMax, depthMax, size);
-    const levelCap = depthMax <= 3 ? 148 : depthMax <= 5 ? 168 : 192;
+    const levelCap =
+      layoutStyle === "cartesian" ? (depthMax <= 4 ? 128 : depthMax <= 6 ? 142 : 158) : depthMax <= 3 ? 148 : depthMax <= 5 ? 168 : 192;
+    const levelBase =
+      layoutStyle === "cartesian"
+        ? 92 + depthMax * 2.4 + siblingMax * 0.85
+        : 88 + depthMax * 3.6 + siblingMax * 1.25;
     const levelGap = Math.round(
-      Math.max(98, Math.min(levelCap, 88 + depthMax * 3.6 + siblingMax * 1.25)) *
+      Math.max(layoutStyle === "cartesian" ? 86 : 98, Math.min(levelCap, levelBase)) *
         density *
         posterBoost *
         gapMul,
