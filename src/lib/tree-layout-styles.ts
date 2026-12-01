@@ -20,7 +20,7 @@ import type { LayoutMeasureContext } from "@/lib/layout-node-metrics";
 import type { BranchKey } from "@/lib/branch-colors";
 import { resolveLayoutCollisions } from "@/lib/layout-collision";
 import {
-  spreadCartesianFromCenter,
+  spreadDescendantsFromCenter,
   spreadFactorsForViewport,
   type ViewportSpread,
 } from "@/lib/layout-canvas-spread";
@@ -120,7 +120,7 @@ export function computeLayout(
 
   if (style === "cartesian" && viewportSpread && branchMap) {
     const factors = spreadFactorsForViewport(displayRoot, positions, viewportSpread);
-    spreadCartesianFromCenter(positions, displayRoot.id, branchMap, factors);
+    spreadDescendantsFromCenter(displayRoot, positions, displayRoot.id, branchMap, factors);
     resolveLayoutCollisions(displayRoot, positions, layoutCtx, branchMap);
   }
 

@@ -4,7 +4,7 @@ import type { CartesianPoint } from "@/lib/ornate-cartesian-layout";
 import { measureLayoutNode, type LayoutMeasureContext } from "@/lib/layout-node-metrics";
 
 const TIER_STEP = 1.14;
-const SIDEWAYS_STEP = 1.42;
+const SIDEWAYS_STEP = 1.48;
 
 type Direction = "up" | "left" | "right";
 
@@ -15,9 +15,15 @@ function branchDirection(branch: Exclude<BranchKey, "center">): Direction {
 }
 
 function siblingGap(count: number, axis: "h" | "v") {
-  const base = axis === "h" ? 38 : 42;
+  const base = axis === "h" ? 40 : 44;
   if (count <= 3) return base;
-  return base + Math.min(36, (count - 3) * 3.5);
+  return base + Math.min(40, (count - 3) * 3.8);
+}
+
+/** مسافة الجيل التالي تتكيف مع عدد الإخوة وعمق الفرع */
+function generationStep(levelGap: number, childCount: number, depthInBranch: number) {
+  const crowd = 1 + Math.min(0.38, childCount * 0.032 + depthInBranch * 0.045);
+  return levelGap * TIER_STEP * crowd;
 }
 
 function placeRowCentered(
@@ -144,8 +150,7 @@ function layoutUpwardBranch(
     if (!children.length) return;
     const parentPos = out.get(parent.id) ?? anchor;
     const gap = siblingGap(children.length, "h");
-    const y =
-      parentPos.y - levelGap * (TIER_STEP + Math.min(0.22, children.length * 0.02));
+    const y = parentPos.y - generationStep(levelGap, children.length, depthInBranch);
     const cx = parentPos.x;
     placeRowCentered(children, depthInBranch + 1, cx, y, gap, ctx, out);
     packHorizontalLayer(children, depthInBranch + 1, y, gap, ctx, out);
@@ -171,7 +176,7 @@ function layoutSidewaysBranch(
     if (!children.length) return;
     const parentPos = out.get(parent.id) ?? anchor;
     const gap = siblingGap(children.length, "v");
-    const x = parentPos.x + sign * levelGap * SIDEWAYS_STEP;
+    const x = parentPos.x + sign * generationStep(levelGap, children.length, depthInBranch) * (SIDEWAYS_STEP / TIER_STEP);
     const cy = parentPos.y;
     placeColumnCentered(children, depthInBranch + 1, x, cy, gap, ctx, out);
     packVerticalLayer(children, depthInBranch + 1, x, gap, ctx, out);

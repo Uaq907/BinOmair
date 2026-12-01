@@ -5,6 +5,7 @@ import { nodeHeight, nodeWidth, tierForDepth } from "@/lib/tree-node-size";
 import { layoutBranchPosterTiers } from "@/lib/poster-tier-layout";
 import { resolveLayoutCollisions } from "@/lib/layout-collision";
 import type { LayoutMeasureContext } from "@/lib/layout-node-metrics";
+import { mainBranchStemLength } from "@/lib/layout-hub-stem";
 
 export type CartesianPoint = { x: number; y: number };
 
@@ -72,7 +73,6 @@ export function layoutOrnateCartesian(
   out.set(treeRoot.id, { x: 0, y: 0 });
 
   const mains = treeRoot.children ?? [];
-  const stem = levelGap * 1.06;
   const branchOrder: Exclude<BranchKey, "center">[] = ["mohammed", "ali", "khalifa"];
   const branchMains: { node: D3TreeNode; branch: Exclude<BranchKey, "center"> }[] = [];
   for (let i = 0; i < mains.length; i++) {
@@ -83,6 +83,7 @@ export function layoutOrnateCartesian(
         ? guessed
         : branchOrder[Math.min(i, branchOrder.length - 1)];
     const axis = BRANCH_AXIS[branch];
+    const stem = mainBranchStemLength(main, branch, ctx);
     const anchor = { x: axis.dx * stem, y: axis.dy * stem };
     branchMains.push({ node: main, branch });
     layoutBranchPosterTiers(main, branch, anchor, levelGap, out, ctx);

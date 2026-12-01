@@ -368,17 +368,17 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
           const a = (i / 12) * Math.PI * 2;
           halo
             .append("line")
-            .attr("x1", Math.sin(a) * 128)
-            .attr("y1", -Math.cos(a) * 128)
-            .attr("x2", Math.sin(a) * 140)
-            .attr("y2", -Math.cos(a) * 140)
+            .attr("x1", Math.sin(a) * 132)
+            .attr("y1", -Math.cos(a) * 132)
+            .attr("x2", Math.sin(a) * 144)
+            .attr("y2", -Math.cos(a) * 144)
             .attr("stroke", THEME.gold)
             .attr("stroke-width", i % 3 === 0 ? 2 : 1)
             .attr("opacity", 0.55);
         }
         gNode
           .append("circle")
-          .attr("r", 136)
+          .attr("r", 142)
           .attr("fill", "none")
           .attr("stroke", THEME.gold)
           .attr("stroke-width", 1.5)
@@ -386,14 +386,14 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
           .attr("opacity", 0.35);
         gNode
           .append("circle")
-          .attr("r", 130)
+          .attr("r", 136)
           .attr("fill", "url(#center-grad)")
           .attr("stroke", THEME.gold)
           .attr("stroke-width", 4.5)
           .attr("filter", "url(#node-shadow)");
         gNode
           .append("circle")
-          .attr("r", 120)
+          .attr("r", 126)
           .attr("fill", "none")
           .attr("stroke", "#fff")
           .attr("stroke-width", 0.6)
@@ -459,9 +459,9 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
             ? "#4b5563"
             : styles.text;
       const fs = isRoot
-        ? 24
+        ? 25
         : isMainTier
-          ? 26
+          ? 28
           : isCompact
             ? 19
             : posterStyle
