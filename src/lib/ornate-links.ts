@@ -32,3 +32,21 @@ export function ornateBranchLink(
   const midX = (sx + tx) / 2;
   return `M${sx},${sy} L${midX},${sy} L${midX},${ty} L${tx},${ty}`;
 }
+
+export function classicVerticalLink(source: XY, target: XY): string {
+  const midY = (source.y + target.y) / 2;
+  return `M${source.x},${source.y} V${midY} H${target.x} V${target.y}`;
+}
+
+/** رابط منحني بين عقدتين في التخطيط القطبي (x زاوية، y نصف قطر) */
+export function ornateRadialLink(
+  source: { x: number; y: number },
+  target: { x: number; y: number },
+  polarToScreen: (x: number, y: number) => { x: number; y: number },
+): string {
+  const s = polarToScreen(source.x, source.y);
+  const t = polarToScreen(target.x, target.y);
+  const mx = (s.x + t.x) / 2;
+  const my = (s.y + t.y) / 2;
+  return `M${s.x},${s.y} Q${mx},${my} ${t.x},${t.y}`;
+}

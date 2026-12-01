@@ -12,6 +12,7 @@ import ParchmentBackground from "@/components/ParchmentBackground";
 import TreeTopBar from "@/components/TreeTopBar";
 import TreeToolbar from "@/components/TreeToolbar";
 import { THEME } from "@/lib/branch-colors";
+import { parseTreeLayoutStyle, type TreeLayoutStyle } from "@/lib/tree-layout-styles";
 import type { D3TreeNode } from "@/lib/tree";
 import { buildDefaultCollapsedSet, collapseOtherMainBranches, sliceForExport } from "@/lib/tree-ui";
 import { computeTreeStats } from "@/lib/tree-stats";
@@ -27,6 +28,7 @@ type Props = {
   showAdminLink?: boolean;
   /** لوحات إحصائيات / فروع / دليل الرموز (للمستخدم المسجّل فقط) */
   showSidePanels?: boolean;
+  treeLayoutStyle?: string | null;
 };
 
 export default function TreePageClient({
@@ -37,7 +39,9 @@ export default function TreePageClient({
   embedded = false,
   showAdminLink = false,
   showSidePanels = false,
+  treeLayoutStyle,
 }: Props) {
+  const layoutStyle: TreeLayoutStyle = parseTreeLayoutStyle(treeLayoutStyle);
   const [search, setSearch] = useState("");
   const [showPhotos, setShowPhotos] = useState(showMalePhotosDefault);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -188,6 +192,7 @@ export default function TreePageClient({
           searchQuery={search}
           collapsed={mergedCollapsed}
           onToggleCollapse={toggleCollapse}
+          layoutStyle={layoutStyle}
         />
         <button
           type="button"

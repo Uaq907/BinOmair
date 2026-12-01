@@ -26,6 +26,7 @@ export default async function SettingsPage() {
             siteTitle: settings.siteTitle,
             showMalePhotosPublic: settings.showMalePhotosPublic,
             showPhonesPublic: settings.showPhonesPublic,
+            treeLayoutStyle: settings.treeLayoutStyle ?? "cartesian",
           }}
         />
       )}

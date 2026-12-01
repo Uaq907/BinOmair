@@ -1,11 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import { TREE_LAYOUT_OPTIONS } from "@/lib/tree-layout-styles";
 
 type Settings = {
   showMalePhotosPublic: boolean;
   showPhonesPublic: boolean;
   siteTitle: string;
+  treeLayoutStyle: string;
 };
 
 export default function SettingsForm({ initial }: { initial: Settings }) {
@@ -18,7 +20,7 @@ export default function SettingsForm({ initial }: { initial: Settings }) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(form),
     });
-    setMsg(res.ok ? "تم الحفظ." : "فشل الحفظ.");
+    setMsg(res.ok ? "تم الحفظ. حدّث صفحة الشجرة لرؤية الشكل الجديد." : "فشل الحفظ.");
   };
 
   const backup = async () => {
@@ -31,6 +33,8 @@ export default function SettingsForm({ initial }: { initial: Settings }) {
     a.click();
   };
 
+  const selectedLayout = TREE_LAYOUT_OPTIONS.find((o) => o.value === form.treeLayoutStyle);
+
   return (
     <div className="max-w-lg space-y-4 rounded-xl border bg-white p-6">
       <label className="block text-sm">
@@ -41,6 +45,25 @@ export default function SettingsForm({ initial }: { initial: Settings }) {
           onChange={(e) => setForm({ ...form, siteTitle: e.target.value })}
         />
       </label>
+
+      <fieldset className="block text-sm">
+        <legend className="mb-2 font-semibold text-gray-800">شكل توزيع الأسماء على الشجرة</legend>
+        <select
+          className="w-full rounded border px-2 py-2"
+          value={form.treeLayoutStyle}
+          onChange={(e) => setForm({ ...form, treeLayoutStyle: e.target.value })}
+        >
+          {TREE_LAYOUT_OPTIONS.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+        {selectedLayout && (
+          <p className="mt-2 text-xs leading-relaxed text-gray-600">{selectedLayout.description}</p>
+        )}
+      </fieldset>
+
       <label className="flex items-center gap-2 text-sm">
         <input
           type="checkbox"

@@ -19,12 +19,12 @@ import {
   maxDepth,
   maxSiblingCount,
 } from "@/lib/tree-ui";
+import { ornateBranchLink, classicVerticalLink, ornateRadialLink } from "@/lib/ornate-links";
 import {
-  applyCartesianToHierarchy,
-  layoutExtent,
-  layoutOrnateCartesian,
-} from "@/lib/ornate-cartesian-layout";
-import { ornateBranchLink } from "@/lib/ornate-links";
+  computeLayout,
+  polarToScreen,
+  type TreeLayoutStyle,
+} from "@/lib/tree-layout-styles";
 import { nodeWidth as layoutNodeWidth } from "@/lib/tree-node-size";
 
 export type FamilyTreeHandle = {
@@ -42,6 +42,7 @@ type Props = {
   searchQuery?: string;
   collapsed: Set<string>;
   onToggleCollapse: (id: string) => void;
+  layoutStyle?: TreeLayoutStyle;
 };
 
 const FONT = '"Noto Sans Arabic", Tahoma, Arial, sans-serif';
@@ -57,6 +58,7 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
     searchQuery = "",
     collapsed,
     onToggleCollapse,
+    layoutStyle = "cartesian",
   },
   ref,
 ) {
@@ -133,11 +135,10 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
     const isCompact = width < 768;
     const depthMax = maxDepth(displayRoot);
     const levelGap = Math.max(105, Math.min(175, 95 + depthMax * 4 + siblingMax * 1.5));
-    const positions = layoutOrnateCartesian(displayRoot, levelGap, 0);
-    layoutRadiusRef.current = layoutExtent(positions);
-
-    const hierarchy = d3.hierarchy(displayRoot, (d) => d.children);
-    const rootNode = applyCartesianToHierarchy(hierarchy, positions);
+    const { mode, rootNode, extent } = computeLayout(layoutStyle, displayRoot, levelGap, depthMax);
+    layoutRadiusRef.current = extent;
+    const useClassicLinks = layoutStyle === "classic";
+    const useRadial = mode === "radial";
 
     const g = svg
       .attr("width", width)
@@ -193,6 +194,19 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
     svg.call(zoom as never);
     svg.call(zoom.transform as never, d3.zoomIdentity.scale(isCompact ? 0.75 : 0.82));
 
+    if (useRadial) {
+      const rings = g.append("g").attr("aria-hidden", "true");
+      for (let ring = 1; ring <= Math.min(depthMax, 6); ring++) {
+        rings
+          .append("circle")
+          .attr("r", ring * levelGap)
+          .attr("fill", "none")
+          .attr("stroke", THEME.gold)
+          .attr("stroke-opacity", 0.05)
+          .attr("stroke-width", 0.85);
+      }
+    }
+
     const linkColor = (d: d3.HierarchyPointLink<D3TreeNode>) => {
       if (d.source.depth === 0) return THEME.gold;
       const key: BranchKey = branchMap.get(d.target.data.id) ?? "center";
@@ -210,6 +224,12 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
       .attr("stroke-linecap", "round")
       .attr("stroke-linejoin", "round")
       .attr("d", (d) => {
+        if (useClassicLinks) {
+          return classicVerticalLink(d.source, d.target);
+        }
+        if (useRadial) {
+          return ornateRadialLink(d.source, d.target, polarToScreen);
+        }
         const key: BranchKey = branchMap.get(d.target.data.id) ?? "center";
         return ornateBranchLink(d.source, d.target, key);
       });
@@ -219,7 +239,13 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
       .selectAll("g")
       .data(rootNode.descendants())
       .join("g")
-      .attr("transform", (d) => `translate(${d.x},${d.y})`);
+      .attr("transform", (d) => {
+        if (useRadial) {
+          const deg = (d.x * 180) / Math.PI - 90;
+          return `rotate(${deg}) translate(${d.y},0) rotate(${-deg})`;
+        }
+        return `translate(${d.x},${d.y})`;
+      });
 
     const styleFor = (id: string, p: TreePerson): BranchKey =>
       branchMap.get(id) ?? (p.isTreeRoot ? "center" : "mohammed");
@@ -387,6 +413,7 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
     onToggleCollapse,
     showMalePhotos,
     size,
+    layoutStyle,
   ]);
 
   useEffect(() => {

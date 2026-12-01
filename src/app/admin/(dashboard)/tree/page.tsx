@@ -44,6 +44,7 @@ export default async function AdminTreePage() {
       embedded
       showAdminLink
       showSidePanels
+      treeLayoutStyle={settings?.treeLayoutStyle}
     />
   );
 }

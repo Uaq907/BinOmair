@@ -123,6 +123,8 @@ model SystemSettings {
   showPhonesPublic      Boolean @default(false)
   siteTitle             String  @default("شجرة عائلة بن عمير آل علي")
   whatsappShareTemplate String  @default("شجرة عائلة بن عمير آل علي")
+  /// cartesian | radial | classic — شكل توزيع الأسماء على الشجرة
+  treeLayoutStyle       String  @default("cartesian")
   lastBackupAt          DateTime?
   updatedAt             DateTime @updatedAt
 }
