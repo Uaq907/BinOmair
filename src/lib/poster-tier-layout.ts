@@ -144,7 +144,8 @@ function layoutUpwardBranch(
     if (!children.length) return;
     const parentPos = out.get(parent.id) ?? anchor;
     const gap = siblingGap(children.length, "h");
-    const y = parentPos.y - levelGap * TIER_STEP;
+    const y =
+      parentPos.y - levelGap * (TIER_STEP + Math.min(0.22, children.length * 0.02));
     const cx = parentPos.x;
     placeRowCentered(children, depthInBranch + 1, cx, y, gap, ctx, out);
     packHorizontalLayer(children, depthInBranch + 1, y, gap, ctx, out);
