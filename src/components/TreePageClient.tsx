@@ -7,6 +7,7 @@ import FamilyTree, { type FamilyTreeHandle } from "@/components/FamilyTree";
 import PersonModal, { type PersonDetailView } from "@/components/PersonModal";
 import TreeSidePanels from "@/components/TreeSidePanels";
 import HeritageBackdrop from "@/components/HeritageBackdrop";
+import GoldRibbons from "@/components/GoldRibbons";
 import ParchmentBackground from "@/components/ParchmentBackground";
 import TreeTopBar from "@/components/TreeTopBar";
 import TreeToolbar from "@/components/TreeToolbar";
@@ -145,6 +146,7 @@ export default function TreePageClient({
 
       <div className="relative min-h-0 flex-1" ref={viewportRef}>
         <ParchmentBackground />
+        <GoldRibbons />
         <HeritageBackdrop />
         <TreeSidePanels stats={stats} onBranchClick={applyBranchView} activeBranch={branchView} />
         <FamilyTree
