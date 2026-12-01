@@ -100,9 +100,11 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
       const r = layoutRadiusRef.current + 120;
       bounds = { x: -r, y: -r, width: r * 2, height: r * 2 } as DOMRect;
     }
+    const isNarrow = size.w < 768;
+    const fitPadding = isNarrow ? 0.97 : 0.88;
     const scale = Math.min(
-      0.88 / Math.max(bounds.width / size.w, bounds.height / size.h),
-      4,
+      fitPadding / Math.max(bounds.width / size.w, bounds.height / size.h),
+      isNarrow ? 2.8 : 4,
     );
     const midX = bounds.x + bounds.width / 2;
     const midY = bounds.y + bounds.height / 2;
@@ -133,8 +135,12 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
     const height = size.h;
     const siblingMax = maxSiblingCount(displayRoot);
     const isCompact = width < 768;
+    const isPhone = width < 640;
     const depthMax = maxDepth(displayRoot);
-    const levelGap = Math.max(105, Math.min(175, 95 + depthMax * 4 + siblingMax * 1.5));
+    const density = isPhone ? 0.7 : isCompact ? 0.82 : 1;
+    const levelGap = Math.round(
+      Math.max(105, Math.min(175, 95 + depthMax * 4 + siblingMax * 1.5)) * density,
+    );
     const { mode, rootNode, extent } = computeLayout(layoutStyle, displayRoot, levelGap, depthMax);
     layoutRadiusRef.current = extent;
     const useClassicLinks = layoutStyle === "classic";
@@ -192,7 +198,7 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
 
     zoomBehaviorRef.current = zoom;
     svg.call(zoom as never);
-    svg.call(zoom.transform as never, d3.zoomIdentity.scale(isCompact ? 0.75 : 0.82));
+    svg.call(zoom.transform as never, d3.zoomIdentity);
 
     if (useRadial) {
       const rings = g.append("g").attr("aria-hidden", "true");
@@ -376,7 +382,7 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
           });
         btn
           .append("circle")
-          .attr("r", 11)
+          .attr("r", isCompact ? 14 : 11)
           .attr("fill", "#fffef9")
           .attr("stroke", THEME.gold)
           .attr("stroke-width", 2)
@@ -385,7 +391,7 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
           .append("text")
           .attr("text-anchor", "middle")
           .attr("dy", "0.35em")
-          .attr("font-size", 14)
+          .attr("font-size", isCompact ? 16 : 14)
           .attr("font-weight", 700)
           .attr("fill", styles.stroke)
           .text(expanded ? "−" : "+");
@@ -435,8 +441,8 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
   }
 
   return (
-    <div ref={containerRef} className="relative h-full w-full overflow-hidden bg-transparent">
-      <svg ref={svgRef} className="h-full w-full touch-none" aria-label="شجرة العائلة" />
+    <div ref={containerRef} className="tree-canvas relative h-full w-full overflow-hidden bg-transparent">
+      <svg ref={svgRef} className="h-full w-full" aria-label="شجرة العائلة" />
     </div>
   );
 });

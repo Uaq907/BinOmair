@@ -41,8 +41,10 @@ export default function PersonModal({ person, open, loading, onClose, onNavigate
       />
 
       <aside
-        className={`fixed inset-y-0 right-0 z-40 flex w-[min(100vw,22rem)] flex-col border-l-2 border-[#d4af37]/50 bg-[#faf7f0] shadow-[-12px_0_40px_rgba(20,36,61,0.18)] transition-transform duration-300 ease-out md:w-[26rem] ${
-          open ? "translate-x-0" : "translate-x-full"
+        className={`fixed z-40 flex flex-col bg-[#faf7f0] shadow-[-12px_0_40px_rgba(20,36,61,0.18)] transition-transform duration-300 ease-out max-md:inset-x-0 max-md:bottom-0 max-md:top-auto max-md:max-h-[min(88dvh,560px)] max-md:w-full max-md:rounded-t-2xl max-md:border-t-2 max-md:border-[#d4af37]/50 md:inset-y-0 md:right-0 md:w-[min(100vw,26rem)] md:border-l-2 md:border-[#d4af37]/50 ${
+          open
+            ? "max-md:translate-y-0 md:translate-x-0"
+            : "max-md:translate-y-full max-md:translate-x-0 md:translate-x-full"
         }`}
         dir="rtl"
         aria-hidden={!open}

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Amiri, Noto_Sans_Arabic } from "next/font/google";
 import "./globals.css";
 
@@ -17,6 +17,13 @@ const amiri = Amiri({
 export const metadata: Metadata = {
   title: "شجرة عائلة بن عمير آل علي",
   description: "شجرة عائلة تفاعلية — بن عمير آل علي",
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#14243d",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

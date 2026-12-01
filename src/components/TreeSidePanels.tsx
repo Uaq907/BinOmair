@@ -12,7 +12,7 @@ type Props = {
 export default function TreeSidePanels({ stats, onBranchClick, activeBranch }: Props) {
   return (
     <>
-      <aside className="pointer-events-none absolute left-3 top-3 z-10 w-[13.5rem] max-w-[30vw] md:left-5 md:top-5 md:w-[14.5rem]">
+      <aside className="pointer-events-none absolute left-3 top-3 z-10 hidden w-[13.5rem] max-w-[30vw] md:block md:left-5 md:top-5 md:w-[14.5rem]">
         <OrnatePanel title="إحصائيات العائلة">
           <StatRow label="إجمالي الأفراد" value={stats.total} gold />
           <StatRow label="الأحياء" value={stats.living} />
@@ -51,7 +51,7 @@ export default function TreeSidePanels({ stats, onBranchClick, activeBranch }: P
         </OrnatePanel>
       </aside>
 
-      <aside className="pointer-events-none absolute right-3 top-3 z-10 w-[13.5rem] max-w-[30vw] md:right-5 md:top-5 md:w-[14.5rem]">
+      <aside className="pointer-events-none absolute right-3 top-3 z-10 hidden w-[13.5rem] max-w-[30vw] md:block md:right-5 md:top-5 md:w-[14.5rem]">
         <OrnatePanel title="الفروع الرئيسية">
           <BranchBtn
             label={`كل الشجرة — ${stats.total}`}

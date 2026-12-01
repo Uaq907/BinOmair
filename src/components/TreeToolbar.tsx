@@ -11,31 +11,36 @@ type Props = {
 export default function TreeToolbar({ treeRef, onFullscreen }: Props) {
   return (
     <div
-      className="z-20 flex shrink-0 flex-wrap items-center justify-start gap-2 border-b border-[#d4af37]/20 px-3 py-2 md:px-5"
+      className="z-20 flex shrink-0 items-center justify-start gap-1.5 overflow-x-auto border-b border-[#d4af37]/20 px-2 py-1.5 scrollbar-none md:flex-wrap md:gap-2 md:px-5 md:py-2"
       style={{ background: "linear-gradient(180deg,#f7f2ea 0%,#efe8dc 100%)" }}
     >
-      <ParchmentBtn label="تكبير +" onClick={() => treeRef.current?.zoomIn()} />
-      <ParchmentBtn label="ملاءمة الشاشة" onClick={() => treeRef.current?.fitView()} />
-      <ParchmentBtn label="تصغير −" onClick={() => treeRef.current?.zoomOut()} />
-      <ParchmentBtn label="ملء الشاشة" onClick={onFullscreen} icon={<FullscreenIcon />} />
+      <ParchmentBtn label="+" title="تكبير" onClick={() => treeRef.current?.zoomIn()} />
+      <ParchmentBtn label="ملاءمة" title="ملاءمة الشاشة" onClick={() => treeRef.current?.fitView()} />
+      <ParchmentBtn label="−" title="تصغير" onClick={() => treeRef.current?.zoomOut()} />
+      <ParchmentBtn label="ملء" title="ملء الشاشة" onClick={onFullscreen} icon={<FullscreenIcon />} />
     </div>
   );
 }
 
 function ParchmentBtn({
   label,
+  title,
   onClick,
   icon,
+  className = "",
 }: {
   label: string;
+  title?: string;
   onClick: () => void;
   icon?: ReactNode;
+  className?: string;
 }) {
   return (
     <button
       type="button"
+      title={title ?? label}
       onClick={onClick}
-      className="flex items-center gap-1.5 rounded-lg border border-[#c9baa8] px-2.5 py-1.5 text-xs font-semibold text-[#3d3428] shadow-sm transition hover:brightness-[1.02] md:text-sm"
+      className={`flex shrink-0 items-center gap-1.5 rounded-lg border border-[#c9baa8] px-2.5 py-2 text-xs font-semibold text-[#3d3428] shadow-sm transition hover:brightness-[1.02] md:px-3 md:text-sm ${className}`}
       style={{
         background: "linear-gradient(180deg, #faf8f4 0%, #ebe4d8 55%, #e2d9cc 100%)",
         boxShadow: "0 1px 3px rgba(60,45,30,0.12), inset 0 1px 0 rgba(255,255,255,0.85)",

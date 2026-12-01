@@ -81,9 +81,12 @@ export default function TreeTopBar({
 
         <div className="flex w-full flex-wrap items-center justify-end gap-1.5 lg:order-3 lg:w-auto lg:shrink-0">
           <BranchSwitch value={branchView} onChange={onBranchView} showPhotos={showPhotos} onShowPhotos={onShowPhotos} />
-          <OutlineBtn label="PNG" onClick={() => onExport("png")} />
-          <OutlineBtn label="JPG" onClick={() => onExport("jpeg")} />
-          <OutlineBtn label="PDF" onClick={() => onExport("pdf")} pdfBadge />
+          <ExportMenu onExport={onExport} className="md:hidden" />
+          <div className="hidden items-center gap-1.5 md:flex">
+            <OutlineBtn label="PNG" onClick={() => onExport("png")} />
+            <OutlineBtn label="JPG" onClick={() => onExport("jpeg")} />
+            <OutlineBtn label="PDF" onClick={() => onExport("pdf")} pdfBadge />
+          </div>
           {backToAdmin && (
             <a
               href="/admin"
@@ -109,13 +112,52 @@ export default function TreeTopBar({
                 style={{ background: "linear-gradient(180deg,#ecc85a 0%,#d4af37 45%,#9a7218 100%)" }}
               >
                 <UserIcon />
-                تسجيل الدخول
+                <span className="sm:hidden">دخول</span>
+                <span className="hidden sm:inline">تسجيل الدخول</span>
               </a>
             )
           )}
         </div>
       </div>
     </header>
+  );
+}
+
+function ExportMenu({
+  onExport,
+  className = "",
+}: {
+  onExport: (f: "png" | "jpeg" | "pdf") => void;
+  className?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className={`relative ${className}`}>
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        className="flex items-center gap-1 rounded-md border border-white/55 bg-transparent px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-white/10"
+      >
+        تنزيل ▾
+      </button>
+      {open && (
+        <div className="absolute left-0 top-full z-50 mt-1 min-w-[7.5rem] rounded-lg border border-[#d4c4a8] bg-white py-1 text-[#1a365d] shadow-xl">
+          {(["png", "jpeg", "pdf"] as const).map((f) => (
+            <button
+              key={f}
+              type="button"
+              className="block w-full px-3 py-2 text-right text-sm hover:bg-[#f8f4ec]"
+              onClick={() => {
+                onExport(f);
+                setOpen(false);
+              }}
+            >
+              {f === "png" ? "PNG" : f === "jpeg" ? "JPG" : "PDF"}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 

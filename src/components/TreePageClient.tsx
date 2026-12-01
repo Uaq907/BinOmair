@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as htmlToImage from "html-to-image";
 import { jsPDF } from "jspdf";
 import FamilyTree, { type FamilyTreeHandle } from "@/components/FamilyTree";
@@ -16,6 +16,7 @@ import { parseTreeLayoutStyle, type TreeLayoutStyle } from "@/lib/tree-layout-st
 import type { D3TreeNode } from "@/lib/tree";
 import { buildDefaultCollapsedSet, collapseOtherMainBranches, sliceForExport } from "@/lib/tree-ui";
 import { computeTreeStats } from "@/lib/tree-stats";
+import { useIsMobile } from "@/hooks/use-is-mobile";
 
 type Props = {
   treeRoot: D3TreeNode;
@@ -52,6 +53,15 @@ export default function TreePageClient({
   const [exportScope, setExportScope] = useState<"all" | "محمد" | "علي" | "خليفة">("all");
   const viewportRef = useRef<HTMLDivElement>(null);
   const treeRef = useRef<FamilyTreeHandle>(null);
+  const isMobile = useIsMobile();
+  const mobileTreeInit = useRef(false);
+
+  useEffect(() => {
+    if (!isMobile || mobileTreeInit.current) return;
+    mobileTreeInit.current = true;
+    setCollapsed(buildDefaultCollapsedSet(treeRoot, 2));
+    window.setTimeout(() => treeRef.current?.fitView(), 400);
+  }, [isMobile, treeRoot]);
 
   const stats = useMemo(() => computeTreeStats(treeRoot), [treeRoot]);
 
@@ -197,14 +207,14 @@ export default function TreePageClient({
         <button
           type="button"
           onClick={shareWhatsApp}
-          className="absolute bottom-4 left-4 z-10 rounded-full bg-emerald-600 px-3 py-2 text-xs text-white shadow-lg hover:bg-emerald-500 md:text-sm"
+          className="absolute bottom-[max(1rem,env(safe-area-inset-bottom))] left-3 z-10 rounded-full bg-emerald-600 px-3 py-2.5 text-xs text-white shadow-lg hover:bg-emerald-500 md:bottom-4 md:left-4 md:text-sm"
         >
           واتساب
         </button>
       </div>
 
-      <p className="shrink-0 bg-[#f4efe6] px-3 py-1 text-center text-[10px] text-[#6b5c4a] md:text-xs">
-        اضغط على الاسم لفتح التفاصيل في اللوحة الجانبية — زر + / − لفتح وإغلاق الفروع
+      <p className="shrink-0 bg-[#f4efe6] px-2 py-1.5 text-center text-[10px] leading-snug text-[#6b5c4a] max-md:hidden md:text-xs">
+        اضغط على الاسم لفتح التفاصيل — زر + / − لفتح وإغلاق الفروع. اسحب بإصبعين للتكبير.
       </p>
 
       <PersonModal
