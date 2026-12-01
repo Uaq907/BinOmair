@@ -12,13 +12,16 @@ type Props = {
 export default function TreeSidePanels({ stats, onBranchClick, activeBranch }: Props) {
   return (
     <>
-      <aside className="pointer-events-none absolute left-2 top-2 z-10 flex w-[min(13rem,28vw)] flex-col gap-2 md:left-4 md:top-4 md:w-52 md:gap-3">
+      <aside className="pointer-events-none absolute left-2 top-2 z-10 w-[min(13rem,28vw)] md:left-4 md:top-4 md:w-52">
         <OrnatePanel title="إحصائيات العائلة">
           <StatRow label="إجمالي الأفراد" value={stats.total} gold />
           <StatRow label="الأحياء" value={stats.living} />
           <StatRow label="المتوفون" value={stats.deceased} />
         </OrnatePanel>
-        <OrnatePanel title="دليل الرموز" className="hidden sm:block">
+      </aside>
+
+      <aside className="pointer-events-none absolute bottom-20 left-2 z-10 hidden w-[min(13rem,28vw)] sm:block md:bottom-24 md:left-4 md:w-52">
+        <OrnatePanel title="دليل الرموز">
           <LegendRow
             swatch={
               <span className="inline-block h-5 w-11 rounded-lg border-2 border-dashed border-gray-500 bg-gray-50" />
@@ -48,7 +51,7 @@ export default function TreeSidePanels({ stats, onBranchClick, activeBranch }: P
         </OrnatePanel>
       </aside>
 
-      <aside className="pointer-events-none absolute right-2 top-2 z-10 w-[min(12rem,26vw)] md:right-4 md:top-4 md:w-48">
+      <aside className="pointer-events-none absolute right-2 top-2 z-10 w-[min(12.5rem,28vw)] md:right-4 md:top-4 md:w-52">
         <OrnatePanel title="الفروع الرئيسية">
           <BranchBtn
             label={`كل الشجرة — ${stats.total}`}

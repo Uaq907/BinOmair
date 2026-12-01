@@ -19,6 +19,7 @@ import {
   maxDepth,
   maxSiblingCount,
 } from "@/lib/tree-ui";
+import { layoutOrnateThreeBranches } from "@/lib/ornate-tree-layout";
 
 export type FamilyTreeHandle = {
   zoomIn: () => void;
@@ -133,21 +134,16 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
     layoutRadiusRef.current = radius;
 
     const hierarchy = d3.hierarchy(displayRoot, (d) => d.children);
-    const tree = d3
-      .tree<D3TreeNode>()
-      .size([2 * Math.PI, radius])
-      .separation((a, b) => {
-        const sibs = a.parent?.children?.length ?? 1;
-        const sameParent = a.parent === b.parent;
-        const spread = sameParent ? 1.35 + sibs * 0.16 : 2.2;
-        return (spread / Math.max(a.depth, 1)) * (isCompact ? 1.75 : 1.5);
-      });
-
-    tree(hierarchy);
-    const rootNode = hierarchy as d3.HierarchyPointNode<D3TreeNode>;
-    rootNode.each((d) => {
-      d.y = d.depth * levelGap;
-    });
+    const separation = (
+      a: d3.HierarchyPointNode<D3TreeNode>,
+      b: d3.HierarchyPointNode<D3TreeNode>,
+    ) => {
+      const sibs = a.parent?.children?.length ?? 1;
+      const sameParent = a.parent === b.parent;
+      const spread = sameParent ? 1.28 + sibs * 0.14 : 2.05;
+      return (spread / Math.max(a.depth, 1)) * (isCompact ? 1.65 : 1.42);
+    };
+    const rootNode = layoutOrnateThreeBranches(hierarchy, levelGap, radius, separation);
 
     const g = svg
       .attr("width", width)
@@ -162,13 +158,14 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
     defs
       .append("filter")
       .attr("id", "node-shadow")
-      .attr("height", "140%")
+      .attr("height", "150%")
+      .attr("width", "150%")
       .append("feDropShadow")
       .attr("dx", 0)
-      .attr("dy", 2)
-      .attr("stdDeviation", 2.5)
+      .attr("dy", 3)
+      .attr("stdDeviation", 3)
       .attr("flood-color", "#14243d")
-      .attr("flood-opacity", 0.2);
+      .attr("flood-opacity", 0.22);
 
     const zoom = d3
       .zoom<SVGSVGElement, unknown>()
@@ -232,30 +229,37 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
       const deceased = d.data.data.isDeceased;
       const name = d.data.name;
       const nw = nodeWidth(name, isRoot);
-      const nh = isRoot ? 76 : deceased ? 46 : 34;
+      const nh = isRoot ? 84 : deceased ? 48 : 36;
       const canCollapse = Boolean(filteredRoot && findNode(filteredRoot, d.data.id)?.children?.length);
 
       if (isRoot) {
         gNode
           .append("circle")
-          .attr("r", 82)
+          .attr("r", 92)
           .attr("fill", THEME.navy)
           .attr("stroke", THEME.gold)
-          .attr("stroke-width", 3.5)
+          .attr("stroke-width", 4)
           .attr("filter", "url(#node-shadow)");
         gNode
           .append("circle")
-          .attr("r", 88)
+          .attr("r", 98)
           .attr("fill", "none")
           .attr("stroke", THEME.gold)
-          .attr("stroke-width", 1)
-          .attr("opacity", 0.45);
+          .attr("stroke-width", 1.2)
+          .attr("opacity", 0.5);
+        gNode
+          .append("circle")
+          .attr("r", 86)
+          .attr("fill", "none")
+          .attr("stroke", "#fff")
+          .attr("stroke-width", 0.5)
+          .attr("opacity", 0.12);
       }
 
       const fo = gNode
         .append("foreignObject")
         .attr("x", -nw / 2)
-        .attr("y", isRoot ? -38 : -nh / 2)
+        .attr("y", isRoot ? -42 : -nh / 2)
         .attr("width", nw)
         .attr("height", isRoot ? 76 : nh)
         .style("overflow", "visible")
@@ -268,9 +272,11 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
       const border = deceased
         ? `2px dashed #6b7280`
         : `${highlightId === d.data.id ? 2.5 : 1.8}px solid ${isRoot ? THEME.gold : styles.stroke}`;
-      const bg = deceased ? "#eceae6" : isRoot ? THEME.navy : styles.fill;
-      const color = isRoot ? "#fff" : deceased ? "#4b5563" : styles.text;
-      const fs = isRoot ? 15 : isCompact ? 12 : 13.5;
+      const bgGrad = deceased
+        ? "linear-gradient(180deg,#f0eeea 0%,#e4e0da 100%)"
+        : `linear-gradient(180deg, ${styles.fill} 0%, #ffffff 55%, ${styles.fill} 100%)`;
+      const color = isRoot ? "#f5e6b8" : deceased ? "#4b5563" : styles.text;
+      const fs = isRoot ? 14.5 : isCompact ? 12 : 13.5;
 
       fo.append("xhtml:div")
         .style("width", "100%")
@@ -281,26 +287,30 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
         .style("justify-content", "center")
         .style("font-family", FONT)
         .style("box-sizing", "border-box")
-        .style("border-radius", isRoot ? "9999px" : "14px")
+        .style("border-radius", isRoot ? "9999px" : "10px")
         .style("border", isRoot ? "none" : border)
-        .style("background", isRoot ? "transparent" : bg)
-        .style("box-shadow", isRoot ? "none" : "0 2px 8px rgba(20,36,61,0.12)")
-        .style("padding", isRoot ? "0 8px" : "2px 8px")
+        .style("background", isRoot ? "transparent" : bgGrad)
+        .style(
+          "box-shadow",
+          isRoot ? "none" : "inset 0 1px 0 rgba(255,255,255,0.85), 0 2px 10px rgba(20,36,61,0.14)",
+        )
+        .style("padding", isRoot ? "0 10px" : "3px 10px")
         .style("text-align", "center")
         .style("line-height", "1.25")
         .style("user-select", "none")
         .html(`
-          <div style="font-size:${fs}px;font-weight:700;color:${color};white-space:nowrap;">${escapeHtml(name)}</div>
-          ${deceased && !isRoot ? `<div style="font-size:9px;color:#6b7280;margin-top:2px;">رحمه الله</div>` : ""}
+          <div style="font-size:${fs}px;font-weight:700;color:${color};white-space:nowrap;line-height:1.3;">${escapeHtml(name)}</div>
+          ${deceased && !isRoot ? `<div style="font-size:8.5px;color:#6b7280;margin-top:1px;">رحمه الله</div>` : ""}
         `);
 
       if (canCollapse) {
-        const bx = nw / 2 + 12;
+        const bx = nw / 2 - 2;
+        const by = isRoot ? -nh / 2 - 4 : -nh / 2 + 2;
         const expanded = !collapsed.has(d.data.id);
         const btn = gNode
           .append("g")
           .attr("data-collapse-btn", "true")
-          .attr("transform", `translate(${bx},0)`)
+          .attr("transform", `translate(${bx},${by})`)
           .style("cursor", "pointer")
           .on("click", (event) => {
             event.stopPropagation();

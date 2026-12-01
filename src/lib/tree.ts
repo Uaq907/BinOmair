@@ -42,13 +42,26 @@ export function buildForest(people: TreePerson[]): TreeNode[] {
     }
   }
 
-  const sortChildren = (node: TreeNode) => {
-    node.children.sort((a, b) => a.firstName.localeCompare(b.firstName, "ar"));
-    node.children.forEach(sortChildren);
+  const MAIN_BRANCH_ORDER = ["محمد", "علي", "خليفة"];
+  const mainBranchRank = (name: string) => {
+    const i = MAIN_BRANCH_ORDER.indexOf(name);
+    return i === -1 ? 99 : i;
+  };
+
+  const sortChildren = (node: TreeNode, isRoot = false) => {
+    node.children.sort((a, b) => {
+      if (isRoot) {
+        const da = mainBranchRank(a.firstName);
+        const db = mainBranchRank(b.firstName);
+        if (da !== db) return da - db;
+      }
+      return a.firstName.localeCompare(b.firstName, "ar");
+    });
+    node.children.forEach((c) => sortChildren(c, false));
   };
 
   const rootNode = byId.get(rootPerson.id)!;
-  sortChildren(rootNode);
+  sortChildren(rootNode, true);
   return [rootNode];
 }
 

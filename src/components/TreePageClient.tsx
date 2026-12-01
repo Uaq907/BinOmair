@@ -9,7 +9,7 @@ import TreeSidePanels from "@/components/TreeSidePanels";
 import DesertBackdrop from "@/components/DesertBackdrop";
 import ParchmentBackground from "@/components/ParchmentBackground";
 import TreeLogo from "@/components/TreeLogo";
-import { BRANCH_STYLES, THEME } from "@/lib/branch-colors";
+import { THEME } from "@/lib/branch-colors";
 import type { D3TreeNode } from "@/lib/tree";
 import { collapseOtherMainBranches, sliceForExport } from "@/lib/tree-ui";
 import { computeTreeStats } from "@/lib/tree-stats";
@@ -205,36 +205,11 @@ export default function TreePageClient({
             </a>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-1.5 bg-[#0f1f35]/55 px-3 py-1.5 md:px-5">
+        <div className="flex flex-wrap items-center justify-start gap-2 border-t border-[#d4af37]/15 bg-[#0f1f35]/45 px-3 py-1.5 md:px-5">
           <TreeBtn label="ملء الشاشة" onClick={toggleFullscreen} small />
-          <TreeBtn label="تكبير" onClick={() => treeRef.current?.zoomIn()} small />
-          <TreeBtn label="تصغير" onClick={() => treeRef.current?.zoomOut()} small />
+          <TreeBtn label="تكبير +" onClick={() => treeRef.current?.zoomIn()} small />
+          <TreeBtn label="تصغير −" onClick={() => treeRef.current?.zoomOut()} small />
           <TreeBtn label="ملاءمة الشاشة" onClick={() => treeRef.current?.fitView()} small />
-          <span className="mr-auto hidden text-xs text-[#d4af37]/40 md:inline">◆</span>
-          <BranchChip
-            label="كل الشجرة"
-            active={branchView === "all"}
-            color="#e8952e"
-            onClick={() => applyBranchView("all")}
-          />
-          <BranchChip
-            label="فرع محمد"
-            active={branchView === "محمد"}
-            color={BRANCH_STYLES.mohammed.stroke}
-            onClick={() => applyBranchView("محمد")}
-          />
-          <BranchChip
-            label="فرع علي"
-            active={branchView === "علي"}
-            color={BRANCH_STYLES.ali.stroke}
-            onClick={() => applyBranchView("علي")}
-          />
-          <BranchChip
-            label="فرع خليفة"
-            active={branchView === "خليفة"}
-            color={BRANCH_STYLES.khalifa.stroke}
-            onClick={() => applyBranchView("خليفة")}
-          />
         </div>
       </header>
 
@@ -294,33 +269,6 @@ function TreeBtn({
       className={`rounded-md border border-white/10 bg-white/10 font-medium text-white transition hover:bg-white/20 ${
         small ? "px-2 py-0.5 text-xs" : "px-2.5 py-1.5 text-sm"
       }`}
-    >
-      {label}
-    </button>
-  );
-}
-
-function BranchChip({
-  label,
-  color,
-  active,
-  onClick,
-}: {
-  label: string;
-  color: string;
-  active: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold shadow-sm transition md:text-xs"
-      style={
-        active
-          ? { background: color, color: "#fff", boxShadow: `0 0 0 2px ${color}55` }
-          : { background: "rgba(255,255,255,0.08)", color: "rgba(255,255,255,0.9)", border: `1px solid ${color}66` }
-      }
     >
       {label}
     </button>
