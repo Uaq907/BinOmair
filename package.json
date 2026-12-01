@@ -14,6 +14,8 @@
     "db:generate": "prisma generate",
     "db:push": "prisma db push",
     "db:seed": "tsx prisma/seed.ts",
+    "db:reseed-preserve": "tsx scripts/reseed-preserve.ts",
+    "tree:compare-prod": "tsx scripts/compare-seed-production.ts",
     "db:setup": "prisma db push && npm run db:seed",
     "db:studio": "prisma studio"
   },

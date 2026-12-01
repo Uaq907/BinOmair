@@ -1,6 +1,8 @@
 # مراجعة الشجرة من الصورة
 
-تم تحديث `seed-data.ts` بتاريخ 2026-12-01 ليطابق الصورة المرجعية.
+تم تحديث `seed-data.ts` بتاريخ 2026-12-01 ليطابق صورة واتساب المرجعية (`WhatsApp_Image_2026-12-01_at_9.59.40_AM`).
+
+**مطابقة الإنتاج:** تشغيل `SEED_PRESERVE_USERS=1 npx tsx prisma/seed.ts` على Railway يعيد تحميل الـ 134 فرداً من `seed-data.ts` مع **حفظ حسابات المستخدمين**. للتحقق محلياً: `npx tsx scripts/compare-seed-production.ts`.
 
 ## الهيكل
 
