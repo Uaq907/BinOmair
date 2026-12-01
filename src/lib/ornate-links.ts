@@ -8,29 +8,31 @@ const ORIENT: Record<Exclude<BranchKey, "center">, "vertical" | "horizontal"> = 
   khalifa: "horizontal",
 };
 
-/** خط تفرع بزوايا قائمة — أب ثم حاف أفقي ثم ابن (مثل المرجع) */
-export function ornateBranchLink(
-  source: XY,
-  target: XY,
-  branch: BranchKey,
-): string {
+/** منحنيات ناعمة مثل المخطط المرجعي (بدل زوايا قائمة) */
+export function ornateBranchLink(source: XY, target: XY, branch: BranchKey): string {
   const sx = source.x;
   const sy = source.y;
   const tx = target.x;
   const ty = target.y;
-  if (branch === "center") {
-    const mx = (sx + tx) / 2;
-    const my = (sy + ty) / 2;
-    return `M${sx},${sy} Q${mx},${my} ${tx},${ty}`;
+  const dx = tx - sx;
+  const dy = ty - sy;
+
+  if (branch === "center" || Math.hypot(dx, dy) < 2) {
+    const cx = sx + dx * 0.38;
+    const cy = sy + dy * 0.62;
+    return `M${sx},${sy} Q${cx},${cy} ${tx},${ty}`;
   }
 
   const orient = ORIENT[branch];
   if (orient === "vertical") {
-    const midY = (sy + ty) / 2;
-    return `M${sx},${sy} L${sx},${midY} L${tx},${midY} L${tx},${ty}`;
+    const c1y = sy + dy * 0.42;
+    const c2y = sy + dy * 0.58;
+    return `M${sx},${sy} C${sx},${c1y} ${tx},${c2y} ${tx},${ty}`;
   }
-  const midX = (sx + tx) / 2;
-  return `M${sx},${sy} L${midX},${sy} L${midX},${ty} L${tx},${ty}`;
+
+  const c1x = sx + dx * 0.42;
+  const c2x = sx + dx * 0.58;
+  return `M${sx},${sy} C${c1x},${sy} ${c2x},${ty} ${tx},${ty}`;
 }
 
 export function classicVerticalLink(source: XY, target: XY): string {
@@ -46,7 +48,7 @@ export function ornateRadialLink(
 ): string {
   const s = polarToScreen(source.x, source.y);
   const t = polarToScreen(target.x, target.y);
-  const mx = (s.x + t.x) / 2;
-  const my = (s.y + t.y) / 2;
-  return `M${s.x},${s.y} Q${mx},${my} ${t.x},${t.y}`;
+  const cx = s.x + (t.x - s.x) * 0.45;
+  const cy = s.y + (t.y - s.y) * 0.55;
+  return `M${s.x},${s.y} Q${cx},${cy} ${t.x},${t.y}`;
 }

@@ -4,17 +4,17 @@ export function nodeWidth(
   isRoot: boolean,
   tier: "main" | "normal" = "normal",
 ) {
-  if (isRoot) return Math.min(228, Math.max(184, name.length * 11 + 52));
-  const pad = tier === "main" ? 46 : 36;
-  const base = Math.max(72, name.length * 13 + pad);
-  return Math.min(base, tier === "main" ? 156 : 260);
+  if (isRoot) return Math.min(268, Math.max(210, name.length * 12.5 + 58));
+  const pad = tier === "main" ? 54 : 42;
+  const base = Math.max(84, name.length * 15 + pad);
+  return Math.min(base, tier === "main" ? 180 : 300);
 }
 
 export function nodeHeight(isRoot: boolean, isMain: boolean, deceased: boolean) {
-  if (isRoot) return 118;
-  if (deceased) return 54;
-  if (isMain) return 48;
-  return 44;
+  if (isRoot) return 130;
+  if (deceased) return 58;
+  if (isMain) return 54;
+  return 50;
 }
 
 export function tierForDepth(depth: number, isRoot: boolean): "main" | "normal" {

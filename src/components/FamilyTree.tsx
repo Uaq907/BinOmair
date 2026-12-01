@@ -46,7 +46,7 @@ type Props = {
   layoutStyle?: TreeLayoutStyle;
 };
 
-const FONT = '"Noto Sans Arabic", Tahoma, Arial, sans-serif';
+const FONT = 'var(--font-tree), var(--font-arabic), "Noto Sans Arabic", Tahoma, Arial, sans-serif';
 
 const nodeWidth = layoutNodeWidth;
 
@@ -110,7 +110,7 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
       } as LayoutBounds);
     const fitRatio = Math.max(bounds.width / size.w, bounds.height / size.h);
     let scale = fitPadding / fitRatio;
-    const minReadable = isNarrow ? 0.42 : 0.52;
+    const minReadable = isNarrow ? 0.45 : 0.58;
     scale = Math.max(scale, minReadable);
     scale = Math.min(scale, isNarrow ? 3 : 4.2);
     const midX = bounds.x + bounds.width / 2;
@@ -144,9 +144,10 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
     const isCompact = width < 768;
     const isPhone = width < 640;
     const depthMax = maxDepth(displayRoot);
-    const density = isPhone ? 0.7 : isCompact ? 0.82 : 1;
+    const density = isPhone ? 0.78 : isCompact ? 0.88 : 1;
+    const posterBoost = layoutStyle === "cartesian" && !isPhone ? 1.14 : 1;
     const levelGap = Math.round(
-      Math.max(105, Math.min(175, 95 + depthMax * 4 + siblingMax * 1.5)) * density,
+      Math.max(118, Math.min(198, 108 + depthMax * 4.5 + siblingMax * 1.6)) * density * posterBoost,
     );
     const { mode, rootNode, extent, bounds: layoutBounds } = computeLayout(
       layoutStyle,
@@ -238,8 +239,8 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
       .data(rootNode.links())
       .join("path")
       .attr("stroke", (d) => linkColor(d))
-      .attr("stroke-width", (d) => (d.source.depth === 0 ? 2.1 : 1.3))
-      .attr("stroke-opacity", (d) => (d.source.depth === 0 ? 0.92 : 0.8))
+      .attr("stroke-width", (d) => (d.source.depth === 0 ? 3.2 : d.source.depth === 1 ? 2.5 : 2))
+      .attr("stroke-opacity", (d) => (d.source.depth === 0 ? 0.95 : 0.88))
       .attr("stroke-linecap", "round")
       .attr("stroke-linejoin", "round")
       .attr("d", (d) => {
@@ -298,7 +299,7 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
         }
         gNode
           .append("circle")
-          .attr("r", 114)
+          .attr("r", 122)
           .attr("fill", "none")
           .attr("stroke", THEME.gold)
           .attr("stroke-width", 1.5)
@@ -306,18 +307,45 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
           .attr("opacity", 0.35);
         gNode
           .append("circle")
-          .attr("r", 108)
+          .attr("r", 116)
           .attr("fill", "url(#center-grad)")
           .attr("stroke", THEME.gold)
           .attr("stroke-width", 4.5)
           .attr("filter", "url(#node-shadow)");
         gNode
           .append("circle")
-          .attr("r", 100)
+          .attr("r", 108)
           .attr("fill", "none")
           .attr("stroke", "#fff")
           .attr("stroke-width", 0.6)
           .attr("opacity", 0.15);
+      }
+
+      if (isMainTier) {
+        const outer = 8;
+        gNode
+          .append("rect")
+          .attr("x", -nw / 2 - outer)
+          .attr("y", -nh / 2 - outer)
+          .attr("width", nw + outer * 2)
+          .attr("height", nh + outer * 2)
+          .attr("rx", nh / 2 + outer)
+          .attr("fill", "none")
+          .attr("stroke", styles.stroke)
+          .attr("stroke-width", 1.75)
+          .attr("stroke-dasharray", "4 3")
+          .attr("opacity", 0.55);
+        gNode
+          .append("rect")
+          .attr("x", -nw / 2 - 3)
+          .attr("y", -nh / 2 - 3)
+          .attr("width", nw + 6)
+          .attr("height", nh + 6)
+          .attr("rx", nh / 2 + 3)
+          .attr("fill", "none")
+          .attr("stroke", THEME.gold)
+          .attr("stroke-width", 1.25)
+          .attr("opacity", 0.7);
       }
 
       const fo = gNode
@@ -333,7 +361,7 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
           onSelect(d.data.id);
         });
 
-      const borderW = highlightId === d.data.id ? 2.2 : isMainTier ? 2 : 1.6;
+      const borderW = highlightId === d.data.id ? 2.6 : isMainTier ? 2.4 : 2;
       const border = deceased
         ? `${borderW}px dashed #6b7280`
         : `${borderW}px solid ${isRoot ? THEME.gold : styles.stroke}`;
@@ -341,7 +369,7 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
         ? "linear-gradient(180deg,#f0eeea 0%,#e4e0da 100%)"
         : nodePillBg(branch);
       const color = isRoot ? "#f5e6b8" : deceased ? "#4b5563" : styles.text;
-      const fs = isRoot ? 18 : isMainTier ? 19 : isCompact ? 16 : 17;
+      const fs = isRoot ? 21 : isMainTier ? 23 : isCompact ? 18 : 20;
 
       fo.append("xhtml:div")
         .style("width", "100%")
@@ -359,7 +387,9 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
           "box-shadow",
           isRoot
             ? "none"
-            : `inset 0 2px 0 rgba(255,255,255,0.92), inset 0 -2px 4px rgba(0,0,0,0.06), 0 3px 12px rgba(20,36,61,0.16), 0 0 0 1px ${styles.stroke}22`,
+            : isMainTier
+              ? `inset 0 2px 0 rgba(255,255,255,0.95), inset 0 -3px 5px rgba(0,0,0,0.07), 0 4px 14px rgba(20,36,61,0.18), 0 0 0 2px ${styles.stroke}40`
+              : `inset 0 2px 0 rgba(255,255,255,0.92), inset 0 -2px 4px rgba(0,0,0,0.06), 0 3px 12px rgba(20,36,61,0.16), 0 0 0 1px ${styles.stroke}22`,
         )
         .style("filter", isRoot ? "none" : "url(#node-emboss)")
         .style("padding", isRoot ? "0 12px" : isMainTier ? "6px 18px" : "5px 16px")

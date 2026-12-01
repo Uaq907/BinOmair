@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Amiri, Noto_Sans_Arabic } from "next/font/google";
+import { Amiri, Cairo, Noto_Sans_Arabic } from "next/font/google";
 import "./globals.css";
 
 const notoArabic = Noto_Sans_Arabic({
@@ -12,6 +12,13 @@ const amiri = Amiri({
   subsets: ["arabic"],
   weight: ["700"],
   variable: "--font-title",
+});
+
+/** خط الشجرة — أوضح ومقارب للمخطط المرجعي */
+const cairo = Cairo({
+  subsets: ["arabic"],
+  weight: ["600", "700", "800"],
+  variable: "--font-tree",
 });
 
 export const metadata: Metadata = {
@@ -28,7 +35,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="ar" dir="rtl" className={`${notoArabic.variable} ${amiri.variable} h-full`}>
+    <html lang="ar" dir="rtl" className={`${notoArabic.variable} ${amiri.variable} ${cairo.variable} h-full`}>
       <body className="min-h-full bg-[#faf8f5] font-[family-name:var(--font-arabic)] text-gray-900 antialiased">
         {children}
       </body>
