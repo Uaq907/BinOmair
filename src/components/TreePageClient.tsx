@@ -21,6 +21,10 @@ type Props = {
   showMalePhotosDefault: boolean;
   siteTitle: string;
   canEdit: boolean;
+  /** داخل لوحة التحكم — بدون الخروج للصفحة الرئيسية */
+  embedded?: boolean;
+  /** إظهار رابط لوحة التحكم بدل تسجيل الدخول */
+  showAdminLink?: boolean;
 };
 
 export default function TreePageClient({
@@ -28,6 +32,8 @@ export default function TreePageClient({
   showMalePhotosDefault,
   siteTitle,
   canEdit,
+  embedded = false,
+  showAdminLink = false,
 }: Props) {
   const [search, setSearch] = useState("");
   const [showPhotos, setShowPhotos] = useState(showMalePhotosDefault);
@@ -144,7 +150,11 @@ export default function TreePageClient({
   };
 
   return (
-    <div className="flex h-[100dvh] flex-col overflow-hidden" style={{ background: THEME.parchment }} dir="rtl">
+    <div
+      className={`flex flex-col overflow-hidden ${embedded ? "h-full min-h-0" : "h-[100dvh]"}`}
+      style={{ background: THEME.parchment }}
+      dir="rtl"
+    >
       <TreeTopBar
         siteTitle={siteTitle}
         search={search}
@@ -154,6 +164,8 @@ export default function TreePageClient({
         showPhotos={showPhotos}
         onShowPhotos={setShowPhotos}
         onExport={handleExport}
+        showAdminLink={showAdminLink}
+        backToAdmin={embedded}
       />
       <TreeToolbar treeRef={treeRef} onFullscreen={toggleFullscreen} />
 

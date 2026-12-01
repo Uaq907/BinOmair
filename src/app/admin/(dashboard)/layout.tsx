@@ -37,8 +37,13 @@ export default async function AdminDashboardLayout({
               {l.label}
             </Link>
           ))}
-          <Link href="/" className="mt-4 rounded px-2 py-1.5 text-gray-600 hover:bg-gray-50">
-            عرض الشجرة العامة
+          <Link
+            href="/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-4 rounded px-2 py-1.5 text-gray-600 hover:bg-gray-50"
+          >
+            معاينة الموقع العام (تبويب جديد)
           </Link>
           <LogoutButton />
         </nav>

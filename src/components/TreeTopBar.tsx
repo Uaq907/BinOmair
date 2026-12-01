@@ -15,6 +15,8 @@ type Props = {
   showPhotos: boolean;
   onShowPhotos: (v: boolean) => void;
   onExport: (format: "png" | "jpeg" | "pdf") => void;
+  showAdminLink?: boolean;
+  backToAdmin?: boolean;
 };
 
 export default function TreeTopBar({
@@ -26,6 +28,8 @@ export default function TreeTopBar({
   showPhotos,
   onShowPhotos,
   onExport,
+  showAdminLink = false,
+  backToAdmin = false,
 }: Props) {
   return (
     <header
@@ -80,14 +84,35 @@ export default function TreeTopBar({
           <OutlineBtn label="PNG" onClick={() => onExport("png")} />
           <OutlineBtn label="JPG" onClick={() => onExport("jpeg")} />
           <OutlineBtn label="PDF" onClick={() => onExport("pdf")} pdfBadge />
-          <a
-            href="/admin/login"
-            className="mr-auto flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold text-white shadow-md transition hover:brightness-105 sm:mr-0"
-            style={{ background: "linear-gradient(180deg,#ecc85a 0%,#d4af37 45%,#9a7218 100%)" }}
-          >
-            <UserIcon />
-            تسجيل الدخول
-          </a>
+          {backToAdmin && (
+            <a
+              href="/admin"
+              className="mr-auto flex items-center gap-2 rounded-full border border-white/40 bg-white/10 px-4 py-2 text-sm font-semibold text-white hover:bg-white/20 sm:mr-0"
+            >
+              ← لوحة التحكم
+            </a>
+          )}
+          {showAdminLink && !backToAdmin ? (
+            <a
+              href="/admin"
+              className="mr-auto flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold text-white shadow-md transition hover:brightness-105 sm:mr-0"
+              style={{ background: "linear-gradient(180deg,#ecc85a 0%,#d4af37 45%,#9a7218 100%)" }}
+            >
+              <UserIcon />
+              لوحة التحكم
+            </a>
+          ) : (
+            !backToAdmin && (
+              <a
+                href="/admin/login"
+                className="mr-auto flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold text-white shadow-md transition hover:brightness-105 sm:mr-0"
+                style={{ background: "linear-gradient(180deg,#ecc85a 0%,#d4af37 45%,#9a7218 100%)" }}
+              >
+                <UserIcon />
+                تسجيل الدخول
+              </a>
+            )
+          )}
         </div>
       </div>
     </header>
