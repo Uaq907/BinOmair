@@ -20,6 +20,7 @@ import type { LayoutMeasureContext } from "@/lib/layout-node-metrics";
 import type { BranchKey } from "@/lib/branch-colors";
 import { resolveLayoutCollisions } from "@/lib/layout-collision";
 import {
+  scaleLayoutToViewport,
   spreadDescendantsFromCenter,
   spreadFactorsForViewport,
   type ViewportSpread,
@@ -119,9 +120,8 @@ export function computeLayout(
       : layoutOrnateCartesian(displayRoot, levelGap, 0, layoutCtx, branchMap);
 
   if (style === "cartesian" && viewportSpread && branchMap) {
-    const factors = spreadFactorsForViewport(displayRoot, positions, viewportSpread);
-    spreadDescendantsFromCenter(displayRoot, positions, displayRoot.id, branchMap, factors);
     resolveLayoutCollisions(displayRoot, positions, layoutCtx, branchMap);
+    scaleLayoutToViewport(displayRoot, positions, displayRoot.id, viewportSpread);
   }
 
   const rootNode = applyCartesianToHierarchy(hierarchy, positions);

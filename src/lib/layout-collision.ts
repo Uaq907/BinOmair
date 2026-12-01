@@ -4,7 +4,7 @@ import type { CartesianPoint } from "@/lib/ornate-cartesian-layout";
 import { measureLayoutNode, type LayoutMeasureContext } from "@/lib/layout-node-metrics";
 
 const BOX_GAP = 18;
-const MAX_ITER = 280;
+const MAX_ITER = 120;
 
 type Box = {
   id: string;

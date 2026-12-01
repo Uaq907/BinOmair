@@ -5,6 +5,26 @@ import type { D3TreeNode } from "@/lib/tree";
 
 export type ViewportSpread = { w: number; h: number };
 
+/** يضغط التخطيط الكامل ليدخل في مساحة العرض (كل الأسماء دون طي) */
+export function scaleLayoutToViewport(
+  displayRoot: D3TreeNode,
+  positions: Map<string, CartesianPoint>,
+  rootId: string,
+  viewport: ViewportSpread,
+): number {
+  const full: LayoutBounds = boundsFromCartesian(displayRoot, positions, 32);
+  const pad = 0.08;
+  const sx = (viewport.w * (1 - pad * 2)) / Math.max(full.width, 1);
+  const sy = (viewport.h * (1 - pad * 2)) / Math.max(full.height, 1);
+  const scale = Math.min(sx, sy, 1.25);
+  if (scale >= 0.999) return 1;
+  for (const [id, p] of positions) {
+    if (id === rootId) continue;
+    positions.set(id, { x: p.x * scale, y: p.y * scale });
+  }
+  return scale;
+}
+
 function depthMap(root: D3TreeNode): Map<string, number> {
   const m = new Map<string, number>();
   const walk = (n: D3TreeNode, d: number) => {
