@@ -44,11 +44,7 @@ export function computeFitTransform(
       (viewport.w * pad) / Math.max(bounds.width, 1),
       (viewport.h * pad) / Math.max(bounds.height, 1),
     );
-    const kReadable = viewport.w < 640 ? 0.34 : viewport.w < 1024 ? 0.38 : 0.42;
-    const k =
-      kFit >= kReadable
-        ? Math.min(kFit, kMax)
-        : Math.min(Math.max(kFit, kReadable), kMax);
+    const k = Math.min(Math.max(kFit, 0.06), kMax);
     const midX = bounds.x + bounds.width / 2;
     const midY = bounds.y + bounds.height / 2;
     return {
