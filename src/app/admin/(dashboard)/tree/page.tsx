@@ -43,7 +43,7 @@ export default async function AdminTreePage() {
       canEdit
       embedded
       showAdminLink
-      showSidePanels
+      showSidePanels={false}
       treeLayoutStyle={settings?.treeLayoutStyle}
     />
   );

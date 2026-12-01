@@ -18,6 +18,12 @@ import {
 } from "@/lib/layout-bounds";
 import type { LayoutMeasureContext } from "@/lib/layout-node-metrics";
 import type { BranchKey } from "@/lib/branch-colors";
+import { resolveLayoutCollisions } from "@/lib/layout-collision";
+import {
+  spreadCartesianFromCenter,
+  spreadFactorsForViewport,
+  type ViewportSpread,
+} from "@/lib/layout-canvas-spread";
 
 export const TREE_LAYOUT_OPTIONS = [
   {
@@ -84,6 +90,7 @@ export function computeLayout(
   depthMax: number,
   layoutCtx?: LayoutMeasureContext,
   branchMap?: Map<string, BranchKey>,
+  viewportSpread?: ViewportSpread | null,
 ): {
   mode: LayoutMode;
   hierarchy: d3.HierarchyNode<D3TreeNode>;
@@ -110,6 +117,12 @@ export function computeLayout(
     style === "classic"
       ? layoutClassicVertical(displayRoot, levelGap)
       : layoutOrnateCartesian(displayRoot, levelGap, 0, layoutCtx, branchMap);
+
+  if (style === "cartesian" && viewportSpread && branchMap) {
+    const factors = spreadFactorsForViewport(displayRoot, positions, viewportSpread);
+    spreadCartesianFromCenter(positions, displayRoot.id, branchMap, factors);
+    resolveLayoutCollisions(displayRoot, positions, layoutCtx, branchMap);
+  }
 
   const rootNode = applyCartesianToHierarchy(hierarchy, positions);
   const layoutBounds = boundsFromCartesian(displayRoot, positions, 44);

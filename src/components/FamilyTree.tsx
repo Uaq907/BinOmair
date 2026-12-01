@@ -106,7 +106,7 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
         : size;
       const cx = fitViewportInset ? fitViewportInset.horizontal + fitVp.w / 2 : size.w / 2;
       const cy = fitViewportInset ? fitViewportInset.vertical + fitVp.h / 2 : size.h / 2;
-      const { x, y, k } = computeFitTransform(box, fitVp, cx, cy);
+      const { x, y, k } = computeFitTransform(box, fitVp, cx, cy, !fitViewportInset);
       const transform = d3.zoomIdentity.translate(x, y).scale(k);
       const markReady = () => containerRef.current?.setAttribute("data-tree-ready", "true");
       if (immediate) {
@@ -174,10 +174,27 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
     const isPhone = width < 640;
     const depthMax = maxDepth(displayRoot);
     const density = isPhone ? 0.82 : isCompact ? 0.9 : 1;
-    const posterBoost = layoutStyle === "cartesian" && !isPhone ? 1.12 : 1;
+    const fullCanvas = layoutStyle === "cartesian" && !fitViewportInset;
+    const posterBoost = layoutStyle === "cartesian" && !isPhone ? (fullCanvas ? 1.22 : 1.12) : 1;
     const gapMul = dynamicLevelGapMultiplier(siblingMax, depthMax, size, layoutStyle === "cartesian");
     const levelCap =
-      layoutStyle === "cartesian" ? (depthMax <= 4 ? 148 : depthMax <= 6 ? 168 : 186) : depthMax <= 3 ? 148 : depthMax <= 5 ? 168 : 192;
+      layoutStyle === "cartesian"
+        ? fullCanvas
+          ? depthMax <= 4
+            ? 168
+            : depthMax <= 6
+              ? 188
+              : 208
+          : depthMax <= 4
+            ? 148
+            : depthMax <= 6
+              ? 168
+              : 186
+        : depthMax <= 3
+          ? 148
+          : depthMax <= 5
+            ? 168
+            : 192;
     const levelBase =
       layoutStyle === "cartesian"
         ? 98 + depthMax * 2.8 + siblingMax * 1.15
@@ -197,7 +214,15 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
       extent,
       bounds: fitBounds,
       layoutBounds,
-    } = computeLayout(layoutStyle, displayRoot, levelGap, depthMax, layoutCtx, branchMap);
+    } = computeLayout(
+      layoutStyle,
+      displayRoot,
+      levelGap,
+      depthMax,
+      layoutCtx,
+      branchMap,
+      fullCanvas ? size : null,
+    );
     layoutRadiusRef.current = extent;
     fitBoundsRef.current = fitBounds;
     layoutBoundsRef.current = layoutBounds;
@@ -343,17 +368,17 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
           const a = (i / 12) * Math.PI * 2;
           halo
             .append("line")
-            .attr("x1", Math.sin(a) * 116)
-            .attr("y1", -Math.cos(a) * 116)
-            .attr("x2", Math.sin(a) * 126)
-            .attr("y2", -Math.cos(a) * 126)
+            .attr("x1", Math.sin(a) * 128)
+            .attr("y1", -Math.cos(a) * 128)
+            .attr("x2", Math.sin(a) * 140)
+            .attr("y2", -Math.cos(a) * 140)
             .attr("stroke", THEME.gold)
             .attr("stroke-width", i % 3 === 0 ? 2 : 1)
             .attr("opacity", 0.55);
         }
         gNode
           .append("circle")
-          .attr("r", 122)
+          .attr("r", 136)
           .attr("fill", "none")
           .attr("stroke", THEME.gold)
           .attr("stroke-width", 1.5)
@@ -361,14 +386,14 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
           .attr("opacity", 0.35);
         gNode
           .append("circle")
-          .attr("r", 116)
+          .attr("r", 130)
           .attr("fill", "url(#center-grad)")
           .attr("stroke", THEME.gold)
           .attr("stroke-width", 4.5)
           .attr("filter", "url(#node-shadow)");
         gNode
           .append("circle")
-          .attr("r", 108)
+          .attr("r", 120)
           .attr("fill", "none")
           .attr("stroke", "#fff")
           .attr("stroke-width", 0.6)
@@ -433,7 +458,17 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
           : deceased
             ? "#4b5563"
             : styles.text;
-      const fs = isRoot ? 22 : isMainTier ? 24 : isCompact ? 19 : posterStyle ? 21 : 20;
+      const fs = isRoot
+        ? 24
+        : isMainTier
+          ? 26
+          : isCompact
+            ? 19
+            : posterStyle
+              ? fullCanvas
+                ? 23
+                : 21
+              : 20;
       const nameShadow =
         posterStyle && !deceased && !isMainTier && branch !== "center"
           ? "0 1px 2px rgba(0,0,0,0.4)"

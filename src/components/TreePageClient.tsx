@@ -41,7 +41,7 @@ export default function TreePageClient({
   canEdit,
   embedded = false,
   showAdminLink = false,
-  showSidePanels = true,
+  showSidePanels = false,
   treeLayoutStyle,
 }: Props) {
   const layoutStyle: TreeLayoutStyle = parseTreeLayoutStyle(treeLayoutStyle);
@@ -67,10 +67,10 @@ export default function TreePageClient({
     const h = window.innerHeight;
     const w = window.innerWidth;
     const chrome = isMobile ? 108 : 112;
-    const panelInset = w >= 768 ? 150 : 0;
+    const panelInset = showSidePanels && w >= 768 ? 150 : 0;
     const vp = { w: Math.max(400, w - panelInset * 2), h: Math.max(320, h - chrome) };
     setCollapsed(resolveInitialCollapsed(treeRoot, vp, canEdit));
-  }, [treeRoot, canEdit, isMobile]);
+  }, [treeRoot, canEdit, isMobile, showSidePanels]);
 
   const stats = useMemo(() => computeTreeStats(treeRoot), [treeRoot]);
 

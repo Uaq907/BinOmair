@@ -29,7 +29,11 @@ export function projectedLabelPx(bounds: LayoutBounds, viewport: ViewportSize, b
   return baseFontPx * containScale;
 }
 
-function fitPaddingFor(viewport: ViewportSize): number {
+function fitPaddingFor(viewport: ViewportSize, fullCanvas = false): number {
+  if (fullCanvas) {
+    if (viewport.w < 640) return 0.92;
+    return 0.88;
+  }
   if (viewport.w < 640) return 0.9;
   if (viewport.w < 1024) return 0.82;
   return 0.76;
@@ -65,8 +69,9 @@ export function computeFitTransform(
   viewport: ViewportSize,
   offsetX: number,
   offsetY: number,
+  fullCanvas = false,
 ): { x: number; y: number; k: number } {
-  const pad = fitPaddingFor(viewport);
+  const pad = fitPaddingFor(viewport, fullCanvas);
   const fitRatio = Math.max(bounds.width / viewport.w, bounds.height / viewport.h, 0.001);
   const kFit = pad / fitRatio;
   const kMin = viewport.w < 768 ? 0.3 : 0.38;

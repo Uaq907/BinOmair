@@ -3,8 +3,8 @@ import type { BranchKey } from "@/lib/branch-colors";
 import type { CartesianPoint } from "@/lib/ornate-cartesian-layout";
 import { measureLayoutNode, type LayoutMeasureContext } from "@/lib/layout-node-metrics";
 
-const TIER_STEP = 1.1;
-const SIDEWAYS_STEP = 1.22;
+const TIER_STEP = 1.14;
+const SIDEWAYS_STEP = 1.42;
 
 type Direction = "up" | "left" | "right";
 
