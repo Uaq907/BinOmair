@@ -72,18 +72,29 @@ export function computeFitTransform(
   fullCanvas = false,
 ): { x: number; y: number; k: number } {
   const pad = fitPaddingFor(viewport, fullCanvas);
-  const fitRatio = Math.max(bounds.width / viewport.w, bounds.height / viewport.h, 0.001);
-  const kFit = pad / fitRatio;
   const kMin = viewport.w < 768 ? 0.3 : 0.38;
   const kMax = viewport.w < 768 ? 3.2 : 4.5;
-  let k: number;
+
   if (fullCanvas) {
-    // توسيط مع تصغير هندسي طفيف عند الحاجة لمنع القص (لا أقل من 0.82 على سطح المكتب)
+    const minX = bounds.x;
+    const maxX = bounds.x + bounds.width;
+    const minY = bounds.y;
+    const maxY = bounds.y + bounds.height;
+    const spanX = Math.max(Math.abs(minX), Math.abs(maxX), 160);
+    const spanY = Math.max(Math.abs(minY), Math.abs(maxY), 160);
+    const kFit = Math.min((viewport.w * pad) / (2 * spanX), (viewport.h * pad) / (2 * spanY));
     const kFloor = viewport.w < 768 ? 0.78 : 0.82;
-    k = Math.min(Math.max(kFit, kFloor), 1.04, kMax);
-  } else {
-    k = Math.min(Math.max(kFit, kMin), kMax);
+    const k = Math.min(Math.max(kFit, kFloor), 1.04, kMax);
+    return {
+      k,
+      x: offsetX,
+      y: offsetY,
+    };
   }
+
+  const fitRatio = Math.max(bounds.width / viewport.w, bounds.height / viewport.h, 0.001);
+  const kFit = pad / fitRatio;
+  const k = Math.min(Math.max(kFit, kMin), kMax);
   const midX = bounds.x + bounds.width / 2;
   const midY = bounds.y + bounds.height / 2;
   return {
