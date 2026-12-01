@@ -78,6 +78,41 @@ export function computeFitTransform(
   };
 }
 
+/** يمنع الانجراف إلى الفراغ حول الشجرة عند السحب أو التكبير */
+export function constrainPanTransform(
+  transform: { x: number; y: number; k: number },
+  viewport: ViewportSize,
+  bounds: LayoutBounds,
+): { x: number; y: number; k: number } {
+  const k = transform.k;
+  const minX = bounds.x;
+  const maxX = bounds.x + bounds.width;
+  const minY = bounds.y;
+  const maxY = bounds.y + bounds.height;
+  const edgePad = Math.min(48, 12 + 28 / k);
+
+  let { x, y } = transform;
+
+  const minTx = viewport.w - (maxX + edgePad) * k;
+  const maxTx = -(minX - edgePad) * k;
+  const minTy = viewport.h - (maxY + edgePad) * k;
+  const maxTy = -(minY - edgePad) * k;
+
+  if (minTx > maxTx) {
+    x = viewport.w / 2 - ((minX + maxX) / 2) * k;
+  } else {
+    x = Math.max(minTx, Math.min(maxTx, x));
+  }
+
+  if (minTy > maxTy) {
+    y = viewport.h / 2 - ((minY + maxY) / 2) * k;
+  } else {
+    y = Math.max(minTy, Math.min(maxTy, y));
+  }
+
+  return { x, y, k };
+}
+
 /** ضغط المسافات العمودية عند كثرة الإخوة — دون تصغير الخط */
 export function dynamicLevelGapMultiplier(siblingMax: number, depthMax: number, viewport: ViewportSize): number {
   let m = 1;

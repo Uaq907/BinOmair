@@ -26,7 +26,11 @@ import {
   type TreeLayoutStyle,
 } from "@/lib/tree-layout-styles";
 import type { LayoutBounds } from "@/lib/layout-bounds";
-import { computeFitTransform, dynamicLevelGapMultiplier } from "@/lib/tree-auto-view";
+import {
+  computeFitTransform,
+  constrainPanTransform,
+  dynamicLevelGapMultiplier,
+} from "@/lib/tree-auto-view";
 import { nodeHeight as layoutNodeHeight, nodeWidth as layoutNodeWidth } from "@/lib/tree-node-size";
 
 export type FamilyTreeHandle = {
@@ -71,7 +75,9 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
   const layoutRadiusRef = useRef(400);
   const layoutBoundsRef = useRef<LayoutBounds | null>(null);
   const userAdjustedZoomRef = useRef(false);
+  const sizeRef = useRef({ w: 1200, h: 800 });
   const [size, setSize] = useState({ w: 1200, h: 800 });
+  sizeRef.current = size;
 
   const applyTransform = useCallback(
     (immediate: boolean) => {
@@ -120,7 +126,9 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
     const svg = svgRef.current;
     const zoom = zoomBehaviorRef.current;
     if (!svg || !zoom) return;
-    d3.select(svg).transition().duration(280).call(zoom.scaleBy, factor);
+    const { w, h } = sizeRef.current;
+    userAdjustedZoomRef.current = true;
+    d3.select(svg).transition().duration(280).call(zoom.scaleBy, factor, [w / 2, h / 2]);
   }, []);
 
   useImperativeHandle(ref, () => ({
@@ -165,8 +173,7 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
       .attr("width", width)
       .attr("height", height)
       .attr("viewBox", `0 0 ${width} ${height}`)
-      .append("g")
-      .attr("transform", `translate(${width / 2},${height / 2})`);
+      .append("g");
 
     zoomLayerRef.current = g;
 
@@ -200,7 +207,15 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
 
     const zoom = d3
       .zoom<SVGSVGElement, unknown>()
-      .scaleExtent([0.1, 6])
+      .scaleExtent([0.08, 8])
+      .extent([
+        [0, 0],
+        [width, height],
+      ])
+      .constrain((transform) => {
+        const next = constrainPanTransform(transform, { w: width, h: height }, layoutBounds);
+        return d3.zoomIdentity.translate(next.x, next.y).scale(next.k);
+      })
       .filter((event) => {
         if (event.type === "dblclick") return false;
         const t = event.target as Element | null;
@@ -209,7 +224,7 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
       })
       .on("zoom", (event) => {
         if (event.sourceEvent) userAdjustedZoomRef.current = true;
-        g.attr("transform", `translate(${width / 2},${height / 2}) ${event.transform}`);
+        g.attr("transform", event.transform.toString());
       });
 
     zoomBehaviorRef.current = zoom;
