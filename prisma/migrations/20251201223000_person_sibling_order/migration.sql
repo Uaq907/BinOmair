@@ -1,0 +1,2 @@
+-- AlterTable
+ALTER TABLE "Person" ADD COLUMN IF NOT EXISTS "siblingOrder" INTEGER NOT NULL DEFAULT 0;

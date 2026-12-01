@@ -7,10 +7,15 @@ export type ReferencePerson = {
   gender: "MALE" | "FEMALE";
   isTreeRoot: boolean;
   treeDisplayName: string | null;
+  siblingOrder: number;
 };
 
-export function walkReference(node: SeedNode, path: string[] = [], out: ReferencePerson[] = []): ReferencePerson[] {
-  const displayRootName = node.isTreeRoot ? node.treeDisplayName ?? node.firstName : node.firstName;
+export function walkReference(
+  node: SeedNode,
+  path: string[] = [],
+  out: ReferencePerson[] = [],
+  siblingOrder = 0,
+): ReferencePerson[] {
   const pathSegment = node.isTreeRoot ? (node.treeDisplayName ?? node.firstName) : node.firstName;
   const nextPath = [...path, pathSegment];
   out.push({
@@ -20,8 +25,10 @@ export function walkReference(node: SeedNode, path: string[] = [], out: Referenc
     gender: node.gender,
     isTreeRoot: Boolean(node.isTreeRoot),
     treeDisplayName: node.treeDisplayName ?? null,
+    siblingOrder,
   });
-  for (const c of node.children ?? []) walkReference(c, nextPath, out);
+  const kids = node.children ?? [];
+  for (let i = 0; i < kids.length; i++) walkReference(kids[i], nextPath, out, i);
   return out;
 }
 

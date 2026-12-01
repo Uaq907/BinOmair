@@ -11,6 +11,7 @@ export type DbPersonRow = {
   photoUrl: string | null;
   notes: string | null;
   fatherNameText: string | null;
+  siblingOrder?: number;
 };
 
 export function buildPathForPerson(

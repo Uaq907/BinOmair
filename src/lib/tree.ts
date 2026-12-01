@@ -10,6 +10,7 @@ export type TreePerson = {
   showPhotoPublic: boolean;
   fatherId: string | null;
   motherId: string | null;
+  siblingOrder?: number;
 };
 
 export type TreeNode = TreePerson & {
@@ -42,22 +43,12 @@ export function buildForest(people: TreePerson[]): TreeNode[] {
     }
   }
 
-  const MAIN_BRANCH_ORDER = ["محمد", "علي", "خليفة"];
-  const mainBranchRank = (name: string) => {
-    const i = MAIN_BRANCH_ORDER.indexOf(name);
-    return i === -1 ? 99 : i;
-  };
-
   const sortChildren = (node: TreeNode) => {
-    const useMainOrder =
-      node.id === rootPerson.id || node.firstName === "محمد";
     node.children.sort((a, b) => {
-      if (useMainOrder) {
-        const da = mainBranchRank(a.firstName);
-        const db = mainBranchRank(b.firstName);
-        if (da !== db) return da - db;
-      }
-      return a.firstName.localeCompare(b.firstName, "ar");
+      const oa = a.siblingOrder ?? 0;
+      const ob = b.siblingOrder ?? 0;
+      if (oa !== ob) return oa - ob;
+      return a.id.localeCompare(b.id);
     });
     node.children.forEach((c) => sortChildren(c));
   };

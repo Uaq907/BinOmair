@@ -15,6 +15,7 @@ export async function GET() {
       showPhotoPublic: true,
       fatherId: true,
       motherId: true,
+      siblingOrder: true,
     },
   });
 

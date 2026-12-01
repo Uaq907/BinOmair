@@ -33,6 +33,7 @@ async function loadPeople(): Promise<DbPersonRow[]> {
       photoUrl: true,
       notes: true,
       fatherNameText: true,
+      siblingOrder: true,
     },
   });
 }
@@ -61,7 +62,7 @@ async function main() {
     const parentKey = parentPath.join(" > ");
     const expectedFatherId = parentPath.length ? (pathToId.get(parentKey) ?? null) : null;
 
-    let { byId, byPath } = indexDbByPath(people);
+    const { byId, byPath } = indexDbByPath(people);
     let matches = byPath.get(ref.pathKey) ?? [];
 
     if (!matches.length && expectedFatherId !== undefined) {
@@ -78,7 +79,10 @@ async function main() {
       }
     }
 
-    let person: DbPersonRow | null = matches[0] ?? null;
+    let person: DbPersonRow | null =
+      matches.length > 1
+        ? (matches.find((m) => m.siblingOrder === ref.siblingOrder) ?? matches[0])
+        : (matches[0] ?? null);
 
     if (!person) {
       if (dryRun) {
@@ -96,6 +100,7 @@ async function main() {
           motherId: null,
           isTreeRoot: ref.isTreeRoot,
           treeDisplayName: ref.treeDisplayName,
+          siblingOrder: ref.siblingOrder,
         },
       });
       people = await loadPeople();
@@ -112,6 +117,9 @@ async function main() {
       }
       if (person.gender !== ref.gender) {
         patches.gender = ref.gender;
+      }
+      if (person.siblingOrder !== ref.siblingOrder) {
+        patches.siblingOrder = ref.siblingOrder;
       }
       if (!dryRun && Object.keys(patches).length) {
         await prisma.person.update({ where: { id: person.id }, data: patches });

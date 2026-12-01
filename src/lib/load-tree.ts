@@ -14,6 +14,7 @@ export async function loadPublicTree(): Promise<D3TreeNode | null> {
       showPhotoPublic: true,
       fatherId: true,
       motherId: true,
+      siblingOrder: true,
     },
   });
 
