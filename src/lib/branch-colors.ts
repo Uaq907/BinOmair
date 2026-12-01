@@ -77,3 +77,24 @@ export function nodePillBg(branch: BranchKey): string {
   const f = BRANCH_STYLES[branch].fill;
   return `linear-gradient(180deg, #fffef9 0%, #faf6ed 38%, ${f} 100%)`;
 }
+
+/** كبسولات مشبعة كالمخطط المرجعي (ذهبي / أخضر / بنّي) */
+export function nodePillBgPoster(branch: BranchKey): string {
+  switch (branch) {
+    case "mohammed":
+      return "linear-gradient(180deg,#f8e6a8 0%,#e8c25a 45%,#c9a227 88%,#a67c00 100%)";
+    case "ali":
+      return "linear-gradient(180deg,#9ee4bf 0%,#3d9970 48%,#2e7d5a 92%,#1a5c40 100%)";
+    case "khalifa":
+      return "linear-gradient(180deg,#e8c4a8 0%,#b87a52 50%,#8b4a2b 92%,#5c3018 100%)";
+    default:
+      return nodePillBg(branch);
+  }
+}
+
+export function nodePillTextPoster(branch: BranchKey, deceased: boolean, isMainTier: boolean): string {
+  if (deceased) return "#4b5563";
+  if (isMainTier && branch !== "center") return BRANCH_PLAQUE[branch].text;
+  if (branch === "center") return BRANCH_STYLES.center.text;
+  return "#fffef9";
+}

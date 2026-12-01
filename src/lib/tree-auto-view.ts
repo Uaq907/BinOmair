@@ -46,7 +46,7 @@ export function resolveInitialCollapsed(
 ): Set<string> {
   const minFont = viewport.w < 768 ? MIN_SCREEN_FONT_MOBILE : MIN_SCREEN_FONT;
   const maxDepthTry = canEdit ? 5 : 4;
-  const minDepth = 2;
+  const minDepth = viewport.w >= 1024 ? 3 : 2;
 
   for (let depth = maxDepthTry; depth >= minDepth; depth--) {
     const collapsed = buildDefaultCollapsedSet(root, depth);

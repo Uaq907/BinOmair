@@ -12,7 +12,15 @@ import {
 import * as d3 from "d3";
 import type { D3TreeNode, TreePerson } from "@/lib/tree";
 import { filterTreeBySearch } from "@/lib/tree";
-import { BRANCH_STYLES, THEME, nodePillBg, type BranchKey } from "@/lib/branch-colors";
+import {
+  BRANCH_PLAQUE,
+  BRANCH_STYLES,
+  THEME,
+  nodePillBg,
+  nodePillBgPoster,
+  nodePillTextPoster,
+  type BranchKey,
+} from "@/lib/branch-colors";
 import {
   applyCollapsed,
   computeBranchMap,
@@ -168,6 +176,7 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
     layoutBoundsRef.current = layoutBounds;
     const useClassicLinks = layoutStyle === "classic";
     const useRadial = mode === "radial";
+    const posterStyle = layoutStyle === "cartesian";
 
     const g = svg
       .attr("width", width)
@@ -231,16 +240,17 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
     svg.call(zoom as never);
     svg.call(zoom.transform as never, d3.zoomIdentity);
 
-    if (useRadial) {
+    if (useRadial || posterStyle) {
       const rings = g.append("g").attr("aria-hidden", "true");
-      for (let ring = 1; ring <= Math.min(depthMax, 6); ring++) {
+      const ringMax = posterStyle ? Math.min(depthMax + 2, 9) : Math.min(depthMax, 6);
+      for (let ring = 1; ring <= ringMax; ring++) {
         rings
           .append("circle")
-          .attr("r", ring * levelGap)
+          .attr("r", ring * levelGap * (posterStyle ? 0.92 : 1))
           .attr("fill", "none")
           .attr("stroke", THEME.gold)
-          .attr("stroke-opacity", 0.05)
-          .attr("stroke-width", 0.85);
+          .attr("stroke-opacity", posterStyle ? 0.07 : 0.05)
+          .attr("stroke-width", posterStyle ? 1.1 : 0.85);
       }
     }
 
@@ -384,9 +394,23 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
         : `${borderW}px solid ${isRoot ? THEME.gold : styles.stroke}`;
       const bgGrad = deceased
         ? "linear-gradient(180deg,#f0eeea 0%,#e4e0da 100%)"
-        : nodePillBg(branch);
-      const color = isRoot ? "#f5e6b8" : deceased ? "#4b5563" : styles.text;
-      const fs = isRoot ? 21 : isMainTier ? 23 : isCompact ? 18 : 20;
+        : isMainTier && branch !== "center" && posterStyle
+          ? BRANCH_PLAQUE[branch].bg
+          : posterStyle
+            ? nodePillBgPoster(branch)
+            : nodePillBg(branch);
+      const color = isRoot
+        ? "#f5e6b8"
+        : posterStyle
+          ? nodePillTextPoster(branch, deceased, isMainTier)
+          : deceased
+            ? "#4b5563"
+            : styles.text;
+      const fs = isRoot ? 22 : isMainTier ? 24 : isCompact ? 19 : posterStyle ? 21 : 20;
+      const nameShadow =
+        posterStyle && !deceased && !isMainTier && branch !== "center"
+          ? "0 1px 2px rgba(0,0,0,0.4)"
+          : "none";
 
       fo.append("xhtml:div")
         .style("width", "100%")
@@ -398,7 +422,14 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
         .style("font-family", FONT)
         .style("box-sizing", "border-box")
         .style("border-radius", "9999px")
-        .style("border", isRoot ? "none" : border)
+        .style(
+          "border",
+          isRoot
+            ? "none"
+            : isMainTier && posterStyle && branch !== "center"
+              ? `2.5px solid ${BRANCH_PLAQUE[branch].border}`
+              : border,
+        )
         .style("background", isRoot ? "transparent" : bgGrad)
         .style(
           "box-shadow",
@@ -422,7 +453,7 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
             <div style="font-size:11px;color:#d4af37;opacity:0.85;letter-spacing:2px;">◆ ─── ◆</div>
           </div>`
             : `
-          <div style="font-size:${fs}px;font-weight:${isMainTier ? 800 : 700};color:${color};white-space:nowrap;line-height:1.3;">${escapeHtml(name)}</div>
+          <div style="font-size:${fs}px;font-weight:${isMainTier ? 800 : 700};color:${color};text-shadow:${nameShadow};white-space:nowrap;line-height:1.3;">${escapeHtml(name)}</div>
           ${deceased ? `<div style="font-size:11px;color:#6b7280;margin-top:2px;">رحمه الله</div>` : ""}
         `,
         );
