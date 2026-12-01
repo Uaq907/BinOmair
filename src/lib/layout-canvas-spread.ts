@@ -13,7 +13,7 @@ export function scaleLayoutToViewport(
   viewport: ViewportSpread,
 ): number {
   const full: LayoutBounds = boundsFromCartesian(displayRoot, positions, 32);
-  const pad = 0.08;
+  const pad = 0.11;
   const sx = (viewport.w * (1 - pad * 2)) / Math.max(full.width, 1);
   const sy = (viewport.h * (1 - pad * 2)) / Math.max(full.height, 1);
   const scale = Math.min(sx, sy, 1.25);

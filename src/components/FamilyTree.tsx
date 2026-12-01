@@ -173,7 +173,8 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
     const density = isPhone ? 0.82 : isCompact ? 0.9 : 1;
     const fullCanvas = layoutStyle === "cartesian" && !fitViewportInset;
     const posterBoost = layoutStyle === "cartesian" && !isPhone ? (fullCanvas ? 1.22 : 1.12) : 1;
-    const gapMul = dynamicLevelGapMultiplier(siblingMax, depthMax, size, layoutStyle === "cartesian");
+    let gapMul = dynamicLevelGapMultiplier(siblingMax, depthMax, size, layoutStyle === "cartesian");
+    if (fullCanvas && !collapsed.size && depthMax >= 5) gapMul *= 0.88;
     const levelCap =
       layoutStyle === "cartesian"
         ? fullCanvas
