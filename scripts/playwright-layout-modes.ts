@@ -39,13 +39,20 @@ async function pickLayout(page: import("playwright").Page, value: string) {
 }
 
 async function expandAllBranches(page: import("playwright").Page) {
-  for (let round = 0; round < 80; round++) {
+  for (let round = 0; round < 220; round++) {
     const plus = page.locator('[data-collapse-btn]').filter({ hasText: "+" });
-    if ((await plus.count()) === 0) break;
+    const count = await plus.count();
+    if (count === 0) break;
     await plus.first().click({ force: true });
-    await page.waitForTimeout(450);
+    await page.waitForTimeout(220);
+    try {
+      await page.waitForResponse((r) => r.url().includes("/api/tree/children/"), { timeout: 2500 });
+    } catch {
+      /* لا تحميل كسول */
+    }
   }
   await waitTreeReady(page);
+  await page.waitForTimeout(800);
 }
 
 async function centeringCheck(page: import("playwright").Page) {

@@ -16,8 +16,9 @@ export function scaleLayoutToViewport(
   const pad = 0.11;
   const sx = (viewport.w * (1 - pad * 2)) / Math.max(full.width, 1);
   const sy = (viewport.h * (1 - pad * 2)) / Math.max(full.height, 1);
-  const scale = Math.min(sx, sy, 1.25);
-  if (scale >= 0.999) return 1;
+  /** لا نضغط الإحداثيات لأن ذلك يسبّب تداخلاً بصرياً — التكبير يتم عبر zoom فقط */
+  const scale = Math.min(Math.max(sx, sy, 1), 1.35);
+  if (scale <= 1.001) return 1;
   for (const [id, p] of positions) {
     if (id === rootId) continue;
     positions.set(id, { x: p.x * scale, y: p.y * scale });
@@ -46,8 +47,10 @@ export function spreadFactorsForViewport(
   const padY = 0.09;
   const targetW = viewport.w * (1 - padX * 2);
   const targetH = viewport.h * (1 - padY * 2);
-  const side = Math.min(1.45, Math.max(0.78, targetW / Math.max(full.width, 360)));
-  const up = Math.min(1.42, Math.max(0.78, targetH / Math.max(full.height, 300)));
+  const sideNeed = targetW / Math.max(full.width, 280);
+  const upNeed = targetH / Math.max(full.height, 240);
+  const side = Math.min(2.8, Math.max(1, sideNeed));
+  const up = Math.min(2.6, Math.max(1, upNeed));
 
   return { side, up };
 }

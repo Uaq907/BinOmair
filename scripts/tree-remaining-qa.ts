@@ -121,6 +121,27 @@ async function main() {
     }
   });
 
+  await check("الزواج والعلاقات — API", async () => {
+    const treeRes = await fetch(`${BASE.replace(/\/$/, "")}/api/tree`);
+    assert(treeRes.ok);
+    const { root } = (await treeRes.json()) as { root: { id: string } };
+    const rel = await fetch(`${BASE.replace(/\/$/, "")}/api/relations/${root.id}`);
+    assert(rel.ok);
+    const data = (await rel.json()) as { spouses?: unknown[] };
+    assert(Array.isArray(data.spouses));
+  });
+
+  await check("خصوصية — تفاصيل فرد دون جلسة", async () => {
+    const listRes = await fetch(`${BASE.replace(/\/$/, "")}/api/persons`);
+    const list = (await listRes.json()) as { id: string }[];
+    const id = list[0]?.id;
+    if (!id) return;
+    const detail = await fetch(`${BASE.replace(/\/$/, "")}/api/persons/${id}`);
+    assert(detail.ok);
+    const p = (await detail.json()) as { phone?: string | null; showPhonePublic?: boolean };
+    if (p.showPhonePublic !== true) assert.equal(p.phone ?? null, null);
+  });
+
   await check("عدد الأفراد على الإنتاج ثابت", async () => {
     const res = await fetch(`${BASE.replace(/\/$/, "")}/api/persons`);
     assert(res.ok);

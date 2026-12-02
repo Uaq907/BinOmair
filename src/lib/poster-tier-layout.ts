@@ -15,9 +15,9 @@ function branchDirection(branch: Exclude<BranchKey, "center">): Direction {
 }
 
 function siblingGap(count: number, axis: "h" | "v") {
-  const base = axis === "h" ? 40 : 44;
+  const base = axis === "h" ? 44 : 48;
   if (count <= 3) return base;
-  return base + Math.min(40, (count - 3) * 3.8);
+  return base + Math.min(72, (count - 3) * 5.2);
 }
 
 /** مسافة الجيل التالي تتكيف مع عدد الإخوة وعمق الفرع */

@@ -1,5 +1,6 @@
 import type { D3TreeNode } from "@/lib/tree";
 import type { BranchKey } from "@/lib/branch-colors";
+import { countDescendants } from "@/lib/branch-allocation";
 import { measureLayoutNode, type LayoutMeasureContext } from "@/lib/layout-node-metrics";
 
 /** يطابق نصف قطر الدائرة المركزية في FamilyTree */
@@ -15,5 +16,6 @@ export function mainBranchStemLength(
 ): number {
   const { w, h } = measureLayoutNode(main, 0, ctx);
   const extent = branch === "mohammed" ? h / 2 : w / 2;
-  return ROOT_HUB_RADIUS + MAIN_BRANCH_EDGE_GAP + extent;
+  const crowd = 1 + Math.log2(1 + countDescendants(main)) * 0.12;
+  return (ROOT_HUB_RADIUS + MAIN_BRANCH_EDGE_GAP + extent) * crowd;
 }
