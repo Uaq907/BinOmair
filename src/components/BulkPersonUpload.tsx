@@ -59,6 +59,26 @@ export default function BulkPersonUpload() {
     });
   };
 
+  const downloadTemplate = async () => {
+    try {
+      const res = await fetch("/api/persons/bulk", { method: "GET", credentials: "same-origin" });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setResult((data as { error?: string }).error ?? "تعذر تنزيل النموذج — تأكد من تسجيل الدخول");
+        return;
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "binomair-bulk-template.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      window.location.href = "/downloads/bulk-person-template.csv";
+    }
+  };
+
   const runCommit = async () => {
     if (!file) return;
     const unconfirmedSimilar = previews.filter(
@@ -109,12 +129,22 @@ export default function BulkPersonUpload() {
           ملف CSV بترميز UTF-8 (يفتح في Excel). الأعمدة: الاسم، الجنس، معرف الأب/الأم أو اسم
           الأب/الأم، ملاحظات، وفاة، إلخ.
         </p>
-        <a
-          href="/api/persons/bulk"
-          className="inline-block rounded-lg bg-blue-700 px-4 py-2 text-sm text-white hover:bg-blue-800"
-        >
-          تنزيل نموذج CSV
-        </a>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => void downloadTemplate()}
+            className="rounded-lg bg-blue-700 px-4 py-2 text-sm text-white hover:bg-blue-800"
+          >
+            تنزيل نموذج CSV
+          </button>
+          <a
+            href="/downloads/bulk-person-template.csv"
+            download="binomair-bulk-template.csv"
+            className="rounded-lg border border-blue-700 px-4 py-2 text-sm text-blue-800 hover:bg-blue-50"
+          >
+            نموذج بديل (ملف ثابت)
+          </a>
+        </div>
       </section>
 
       <section className="rounded-xl border bg-white p-4">
