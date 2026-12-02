@@ -2,27 +2,85 @@ import { prisma } from "@/lib/prisma";
 import type { Gender, MaritalStatus, Prisma } from "@prisma/client";
 import { buildPathForPerson, type DbPersonRow } from "@/lib/person-paths";
 import { buildLineageForPerson } from "@/lib/person-lineage";
+import {
+  displayNameFor,
+  emirateFor,
+  siblingsOf,
+  type PersonLookupRow,
+} from "@/lib/person-display";
+
+export type RelatedCard = {
+  id: string;
+  displayName: string;
+  gender: string;
+  isDeceased?: boolean;
+};
+
+export type SpouseHouseholdCard = RelatedCard & {
+  emirate: string | null;
+  siblings: RelatedCard[];
+};
+
+export type MarriageHouseholdBlock = {
+  spouse: SpouseHouseholdCard;
+  children: RelatedCard[];
+};
+
+export type HusbandHouseholdBlock = {
+  husband: SpouseHouseholdCard;
+  children: RelatedCard[];
+};
 
 export async function getPersonDetail(id: string, opts?: { publicOnly?: boolean }) {
   const person = await prisma.person.findUnique({
     where: { id },
     include: {
-      father: { select: { id: true, firstName: true } },
-      mother: { select: { id: true, firstName: true } },
+      father: { select: { id: true, firstName: true, gender: true } },
+      mother: { select: { id: true, firstName: true, gender: true, fatherId: true, fatherNameText: true } },
       childrenAsFather: {
-        select: { id: true, firstName: true, gender: true, isDeceased: true },
+        select: { id: true, firstName: true, gender: true, isDeceased: true, motherId: true },
         orderBy: { firstName: "asc" },
       },
       childrenAsMother: {
-        select: { id: true, firstName: true, gender: true, isDeceased: true },
+        select: { id: true, firstName: true, gender: true, isDeceased: true, motherId: true },
         orderBy: { firstName: "asc" },
       },
       marriagesAsHusband: {
-        include: { wife: { select: { id: true, firstName: true } } },
+        include: {
+          wife: {
+            select: {
+              id: true,
+              firstName: true,
+              gender: true,
+              fatherId: true,
+              fatherNameText: true,
+              emirate: true,
+              isDeceased: true,
+              showFullNamePublic: true,
+              showFatherNamePublic: true,
+              showEmiratePublic: true,
+            },
+          },
+        },
         orderBy: { sortOrder: "asc" },
       },
       marriagesAsWife: {
-        include: { husband: { select: { id: true, firstName: true } } },
+        include: {
+          husband: {
+            select: {
+              id: true,
+              firstName: true,
+              gender: true,
+              fatherId: true,
+              fatherNameText: true,
+              emirate: true,
+              isDeceased: true,
+              showFullNamePublic: true,
+              showFatherNamePublic: true,
+              showEmiratePublic: true,
+            },
+          },
+        },
         orderBy: { sortOrder: "asc" },
       },
     },
@@ -57,9 +115,14 @@ export async function getPersonDetail(id: string, opts?: { publicOnly?: boolean 
       photoUrl: true,
       notes: true,
       fatherNameText: true,
+      emirate: true,
+      showFullNamePublic: true,
+      showFatherNamePublic: true,
+      showEmiratePublic: true,
     },
   });
   const byId = new Map(ancestryRows.map((p) => [p.id, p as DbPersonRow]));
+  const lookupById = new Map(ancestryRows.map((p) => [p.id, p as PersonLookupRow]));
   const lineage = buildLineageForPerson(person as DbPersonRow, byId);
 
   const siblings: { id: string; firstName: string; gender: string }[] = [];
@@ -80,12 +143,74 @@ export async function getPersonDetail(id: string, opts?: { publicOnly?: boolean 
 
   const publicOnly = Boolean(opts?.publicOnly);
 
-  const mother =
-    publicOnly && !person.showMotherPublic ? null : person.mother;
-  const spousesFiltered =
-    publicOnly && !person.showSpousePublic ? [] : spouses;
+  const showSpouse = !publicOnly || person.showSpousePublic;
+  const showChildren = !publicOnly || person.showChildrenPublic;
+
+  const toCard = (row: PersonLookupRow): RelatedCard => ({
+    id: row.id,
+    displayName: displayNameFor(row, byId, publicOnly),
+    gender: row.gender,
+    isDeceased: row.isDeceased,
+  });
+
+  const toSpouseCard = (row: PersonLookupRow): SpouseHouseholdCard => ({
+    ...toCard(row),
+    emirate: emirateFor(row, publicOnly),
+    siblings: siblingsOf(row.id, row.fatherId, ancestryRows as PersonLookupRow[]).map((s) =>
+      toCard(s),
+    ),
+  });
+
+  let mother: { id: string; displayName: string } | null = null;
+  if ((!publicOnly || person.showMotherPublic) && person.mother) {
+    const mRow = lookupById.get(person.mother.id);
+    if (mRow) {
+      mother = { id: mRow.id, displayName: displayNameFor(mRow, byId, publicOnly) };
+    }
+  }
+
+  const childrenDetailed = showChildren
+    ? children.map((c) => {
+        const row = lookupById.get(c.id);
+        return row ? toCard(row) : { id: c.id, displayName: c.firstName, gender: c.gender, isDeceased: c.isDeceased };
+      })
+    : [];
+
+  let marriageHouseholds: MarriageHouseholdBlock[] | undefined;
+  let husbandHousehold: HusbandHouseholdBlock | undefined;
+
+  if (showSpouse && person.gender === "MALE") {
+    marriageHouseholds = person.marriagesAsHusband
+      .map((m) => {
+        const wifeRow = lookupById.get(m.wife.id) ?? (m.wife as PersonLookupRow);
+        const blockChildren = childrenDetailed.filter((c) => {
+          const row = ancestryRows.find((r) => r.id === c.id);
+          return row?.motherId === m.wife.id;
+        });
+        return {
+          spouse: toSpouseCard(wifeRow),
+          children: blockChildren,
+        };
+      })
+      .filter((b) => b.spouse || b.children.length > 0);
+  }
+
+  if (showSpouse && person.gender === "FEMALE" && person.marriagesAsWife[0]) {
+    const h = person.marriagesAsWife[0]!.husband;
+    const husbandRow = lookupById.get(h.id) ?? (h as PersonLookupRow);
+    husbandHousehold = {
+      husband: toSpouseCard(husbandRow),
+      children: childrenDetailed,
+    };
+  }
+
+  const spousesFiltered = showSpouse ? spouses : [];
   const childrenFiltered =
-    publicOnly && !person.showChildrenPublic ? [] : children;
+    showChildren && !marriageHouseholds && !husbandHousehold
+      ? childrenDetailed
+      : showChildren
+        ? childrenDetailed
+        : [];
   const showDeceased =
     !publicOnly || person.showDeceasedStatusPublic;
   const deathDate =
@@ -114,13 +239,19 @@ export async function getPersonDetail(id: string, opts?: { publicOnly?: boolean 
       !person.showPhotoPublic
         ? null
         : person.photoUrl,
-    father: person.father,
+    father: publicOnly ? null : person.father,
     mother,
+    emirate: emirateFor(person as PersonLookupRow, publicOnly),
     fatherNameText: publicOnly ? null : person.fatherNameText,
     notes: publicOnly ? null : person.notes,
     maritalStatus,
-    children: childrenFiltered,
-    spouses: spousesFiltered,
+    children: marriageHouseholds || husbandHousehold ? [] : childrenFiltered,
+    spouses: marriageHouseholds || husbandHousehold ? [] : spousesFiltered.map((s) => {
+      const row = lookupById.get(s.id);
+      return row
+        ? { id: row.id, firstName: displayNameFor(row, byId, publicOnly) }
+        : { id: s.id, firstName: s.firstName };
+    }),
     isTreeRoot: person.isTreeRoot,
     showPhonePublic: person.showPhonePublic,
     showPhotoPublic: person.showPhotoPublic,
@@ -131,6 +262,11 @@ export async function getPersonDetail(id: string, opts?: { publicOnly?: boolean 
     showDeceasedStatusPublic: person.showDeceasedStatusPublic,
     showDeathDatePublic: person.showDeathDatePublic,
     showGraveNumberPublic: person.showGraveNumberPublic,
+    showEmiratePublic: person.showEmiratePublic,
+    showFullNamePublic: person.showFullNamePublic,
+    showFatherNamePublic: person.showFatherNamePublic,
+    marriageHouseholds,
+    husbandHousehold,
     lineagePath: publicOnly ? undefined : lineage.path,
     lineagePathKey: publicOnly ? undefined : lineage.pathKey,
     fullName: lineage.fullName,
@@ -160,6 +296,10 @@ export type PersonInput = {
   showDeceasedStatusPublic?: boolean;
   showDeathDatePublic?: boolean;
   showGraveNumberPublic?: boolean;
+  showEmiratePublic?: boolean;
+  showFullNamePublic?: boolean;
+  showFatherNamePublic?: boolean;
+  emirate?: string | null;
   wifeIds?: string[];
 };
 
@@ -189,6 +329,10 @@ export async function createPerson(data: PersonInput, _opts?: CreatePersonOption
       showDeceasedStatusPublic: data.showDeceasedStatusPublic ?? true,
       showDeathDatePublic: data.showDeathDatePublic ?? false,
       showGraveNumberPublic: data.showGraveNumberPublic ?? false,
+      showEmiratePublic: data.showEmiratePublic ?? false,
+      showFullNamePublic: data.showFullNamePublic ?? true,
+      showFatherNamePublic: data.showFatherNamePublic ?? true,
+      emirate: data.emirate?.trim() || null,
     },
   });
 
@@ -245,6 +389,13 @@ export async function updatePerson(id: string, data: Partial<PersonInput>) {
     updateData.showDeathDatePublic = data.showDeathDatePublic;
   if (data.showGraveNumberPublic !== undefined)
     updateData.showGraveNumberPublic = data.showGraveNumberPublic;
+  if (data.showEmiratePublic !== undefined)
+    updateData.showEmiratePublic = data.showEmiratePublic;
+  if (data.showFullNamePublic !== undefined)
+    updateData.showFullNamePublic = data.showFullNamePublic;
+  if (data.showFatherNamePublic !== undefined)
+    updateData.showFatherNamePublic = data.showFatherNamePublic;
+  if (data.emirate !== undefined) updateData.emirate = data.emirate?.trim() || null;
   if (data.fatherNameText !== undefined) updateData.fatherNameText = data.fatherNameText;
   if (data.notes !== undefined) updateData.notes = data.notes;
   if (data.maritalStatus !== undefined) updateData.maritalStatus = data.maritalStatus;

@@ -77,6 +77,8 @@ model Person {
   isDeceased      Boolean   @default(false)
   deathDate       DateTime?
   graveNumber     String?
+  /// الإمارة / المنطقة (اختياري)
+  emirate         String?
   maritalStatus   MaritalStatus @default(UNKNOWN)
 
   showPhonePublic Boolean   @default(false)
@@ -88,6 +90,11 @@ model Person {
   showDeceasedStatusPublic Boolean @default(true)
   showDeathDatePublic Boolean @default(false)
   showGraveNumberPublic Boolean @default(false)
+  showEmiratePublic Boolean @default(false)
+  /// عرض الاسم الكامل (بن/بنت) للزوار عند الربط من بطاقة شخص آخر
+  showFullNamePublic Boolean @default(true)
+  /// عند إخفاء الاسم الكامل: عرض اسم الوالد كنص في بطاقات الأقارب
+  showFatherNamePublic Boolean @default(true)
   /// ترتيب الظهور بين الإخوة (حسب الشجرة المرجعية)
   siblingOrder    Int       @default(0)
 

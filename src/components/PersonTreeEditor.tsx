@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import type { PersonDetailView } from "@/components/PersonModal";
 import type { TreePatchCreateChild } from "@/lib/tree-patch";
 import PersonSearchCombobox, { type PersonSearchHit } from "@/components/PersonSearchCombobox";
+import PersonProfilePanel from "@/components/PersonProfilePanel";
 
 type Tab = "view" | "child" | "spouse";
 
@@ -24,6 +25,10 @@ type EditForm = {
   showDeceasedStatusPublic: boolean;
   showDeathDatePublic: boolean;
   showGraveNumberPublic: boolean;
+  showEmiratePublic: boolean;
+  showFullNamePublic: boolean;
+  showFatherNamePublic: boolean;
+  emirate: string;
   maritalStatus: string;
 };
 
@@ -54,7 +59,9 @@ const MARITAL_OPTIONS = [
 
 function fatherIdForChild(person: PersonDetailView, personId: string): string | null {
   if (person.gender === "MALE") return personId;
-  const husband = person.spouses[0];
+  const husband =
+    person.husbandHousehold?.husband ??
+    (person.spouses[0] ? { id: person.spouses[0].id } : null);
   return husband?.id ?? null;
 }
 
@@ -99,6 +106,10 @@ export default function PersonTreeEditor({
     showDeceasedStatusPublic: true,
     showDeathDatePublic: false,
     showGraveNumberPublic: false,
+    showEmiratePublic: false,
+    showFullNamePublic: true,
+    showFatherNamePublic: true,
+    emirate: "",
     maritalStatus: "UNKNOWN",
   });
 
@@ -132,6 +143,10 @@ export default function PersonTreeEditor({
       showDeceasedStatusPublic: person.showDeceasedStatusPublic ?? true,
       showDeathDatePublic: person.showDeathDatePublic ?? false,
       showGraveNumberPublic: person.showGraveNumberPublic ?? false,
+      showEmiratePublic: person.showEmiratePublic ?? false,
+      showFullNamePublic: person.showFullNamePublic ?? true,
+      showFatherNamePublic: person.showFatherNamePublic ?? true,
+      emirate: person.emirate ?? "",
       maritalStatus: person.maritalStatus ?? "UNKNOWN",
     });
     setTab("view");
@@ -171,6 +186,10 @@ export default function PersonTreeEditor({
         showDeceasedStatusPublic: edit.showDeceasedStatusPublic,
         showDeathDatePublic: edit.showDeathDatePublic,
         showGraveNumberPublic: edit.showGraveNumberPublic,
+        showEmiratePublic: edit.showEmiratePublic,
+        showFullNamePublic: edit.showFullNamePublic,
+        showFatherNamePublic: edit.showFatherNamePublic,
+        emirate: edit.emirate || null,
         maritalStatus: edit.maritalStatus,
       }),
     });
@@ -523,15 +542,11 @@ function PersonViewForm({
 }) {
   return (
     <div className="space-y-3 text-sm">
-      {person.fullName && (
-        <div className="rounded-lg border border-[#d4af37]/40 bg-[#fff8eb] p-2.5 text-xs text-[#3d3428]">
-          <p className="font-semibold text-[#14243d]">الاسم الكامل (تلقائي)</p>
-          <p className="mt-1 leading-relaxed">{person.fullName}</p>
-          {person.lineagePathKey && !person.fullName?.trim() && (
-            <p className="mt-1 text-[10px] text-[#6b5c4a]">المسار: {person.lineagePathKey}</p>
-          )}
-        </div>
-      )}
+      <div className="mb-4 rounded-lg border border-[#d4af37]/25 bg-[#faf7f0] p-2">
+        <p className="mb-2 text-xs font-semibold text-[#6b5c4a]">معاينة العرض العام</p>
+        <PersonProfilePanel person={person} onNavigate={onNavigate} />
+      </div>
+      <p className="text-xs font-semibold text-[#14243d]">تعديل البيانات</p>
       <label className="block">
         الاسم الأول
         <input
@@ -540,14 +555,6 @@ function PersonViewForm({
           onChange={(e) => setEdit({ ...edit, firstName: e.target.value })}
         />
       </label>
-      {person.father && (
-        <p>
-          الأب:{" "}
-          <button type="button" className="text-[#1e5a8a] underline" onClick={() => onNavigate(person.father!.id)}>
-            {person.father.firstName}
-          </button>
-        </p>
-      )}
       {!person.father && (
         <label className="block">
           اسم الأب (نص)
@@ -558,6 +565,30 @@ function PersonViewForm({
           />
         </label>
       )}
+      <label className="block">
+        الإمارة
+        <input
+          className="mt-1 w-full rounded border px-2 py-2"
+          value={edit.emirate}
+          onChange={(e) => setEdit({ ...edit, emirate: e.target.value })}
+          placeholder="مثال: أبوظبي"
+        />
+      </label>
+      <PublicToggle
+        label="الإمارة"
+        checked={edit.showEmiratePublic}
+        onChange={(showEmiratePublic) => setEdit({ ...edit, showEmiratePublic })}
+      />
+      <PublicToggle
+        label="الاسم الكامل (بن/بنت)"
+        checked={edit.showFullNamePublic}
+        onChange={(showFullNamePublic) => setEdit({ ...edit, showFullNamePublic })}
+      />
+      <PublicToggle
+        label="عرض اسم الوالد بدل الاسم الكامل للزوار"
+        checked={edit.showFatherNamePublic}
+        onChange={(showFatherNamePublic) => setEdit({ ...edit, showFatherNamePublic })}
+      />
       <label className="block">
         الهاتف
         <input className="mt-1 w-full rounded border px-2 py-2" dir="ltr" value={edit.phone} onChange={(e) => setEdit({ ...edit, phone: e.target.value })} />
@@ -640,55 +671,6 @@ function PersonViewForm({
         checked={edit.showMaritalStatusPublic}
         onChange={(showMaritalStatusPublic) => setEdit({ ...edit, showMaritalStatusPublic })}
       />
-      {person.siblings && person.siblings.length > 0 && (
-        <div>
-          <p className="mb-1 font-semibold">الإخوة</p>
-          <div className="flex flex-wrap gap-1">
-            {person.siblings.map((s) => (
-              <button
-                key={s.id}
-                type="button"
-                className="rounded-full bg-[#f0f4fa] px-2 py-0.5 text-xs"
-                onClick={() => onNavigate(s.id)}
-              >
-                {s.firstName}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-      {person.mother && (
-        <p>
-          الأم:{" "}
-          <button type="button" className="text-[#1e5a8a] underline" onClick={() => onNavigate(person.mother!.id)}>
-            {person.mother.firstName}
-          </button>
-        </p>
-      )}
-      {person.children.length > 0 && (
-        <div>
-          <p className="mb-1 font-semibold">الأبناء</p>
-          <div className="flex flex-wrap gap-1">
-            {person.children.map((c) => (
-              <button key={c.id} type="button" className="rounded-full bg-[#fff3dc] px-2 py-0.5 text-xs" onClick={() => onNavigate(c.id)}>
-                {c.firstName}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-      {person.spouses.length > 0 && (
-        <div>
-          <p className="mb-1 font-semibold">الأزواج</p>
-          <div className="flex flex-wrap gap-1">
-            {person.spouses.map((s) => (
-              <button key={s.id} type="button" className="rounded-full bg-[#edf8f3] px-2 py-0.5 text-xs" onClick={() => onNavigate(s.id)}>
-                {s.firstName}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
       <button type="button" disabled={saving} onClick={onSave} className="w-full rounded-lg bg-[#1a2f4d] py-2.5 text-[#f5e6b8]">
         {saving ? "جاري الحفظ..." : "حفظ التعديلات"}
       </button>
