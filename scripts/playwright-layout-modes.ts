@@ -43,7 +43,7 @@ async function expandAllBranches(page: import("playwright").Page) {
     const plus = page.locator('[data-collapse-btn]').filter({ hasText: "+" });
     const count = await plus.count();
     if (count === 0) break;
-    await plus.first().click({ force: true });
+    await plus.first().dispatchEvent("click");
     await page.waitForTimeout(220);
     try {
       await page.waitForResponse((r) => r.url().includes("/api/tree/children/"), { timeout: 2500 });
