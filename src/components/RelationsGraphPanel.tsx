@@ -1,9 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import RelationsEditPanel from "@/components/RelationsEditPanel";
 
-type RelationsPayload = {
+export type RelationsPayload = {
   personId: string;
+  firstName: string;
+  gender: string;
+  fatherNameText: string | null;
+  fatherId: string | null;
+  canEdit?: boolean;
   patronymicTree: { pathKey: string; fullName: string };
   spouses: {
     id: string;
@@ -24,19 +30,25 @@ type RelationsPayload = {
 type Props = {
   personId: string;
   onNavigate: (id: string) => void;
+  reloadKey?: number;
 };
 
-export default function RelationsGraphPanel({ personId, onNavigate }: Props) {
+export default function RelationsGraphPanel({ personId, onNavigate, reloadKey = 0 }: Props) {
   const [data, setData] = useState<RelationsPayload | null>(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
+  const load = () => {
     setLoading(true);
     fetch(`/api/relations/${personId}`)
       .then((r) => r.json())
       .then((d) => setData(d))
       .finally(() => setLoading(false));
-  }, [personId]);
+  };
+
+  useEffect(() => {
+    load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [personId, reloadKey]);
 
   if (loading) return <p className="text-sm">جاري تحميل العلاقات…</p>;
   if (!data) return <p className="text-sm text-red-700">تعذر التحميل</p>;
@@ -79,6 +91,15 @@ export default function RelationsGraphPanel({ personId, onNavigate }: Props) {
           ))}
         </ul>
       </section>
+
+      {data.canEdit && (
+        <RelationsEditPanel
+          personId={personId}
+          data={data}
+          onNavigate={onNavigate}
+          onRefresh={load}
+        />
+      )}
     </div>
   );
 }

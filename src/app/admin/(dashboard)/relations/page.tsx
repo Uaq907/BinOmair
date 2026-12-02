@@ -1,4 +1,4 @@
-import { getSession } from "@/lib/auth";
+import { canEditFamily, getSession } from "@/lib/auth";
 import RelationsPageClient from "@/components/RelationsPageClient";
 import { loadPublicTree } from "@/lib/load-tree";
 
@@ -15,7 +15,7 @@ export default async function RelationsAdminPage() {
       <p className="mb-4 text-sm text-gray-600">
         عرض الزواج والأمومة منفصل عن شجرة النسب الرئيسية — الأقارب من خارج العائلة يظهرون هنا فقط.
       </p>
-      <RelationsPageClient treeRoot={treeRoot} />
+      <RelationsPageClient treeRoot={treeRoot} canEdit={canEditFamily(session.role)} />
     </div>
   );
 }

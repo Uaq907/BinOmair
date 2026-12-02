@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { buildPathForPerson, type DbPersonRow } from "@/lib/person-paths";
 import { formatArabicPatronymic } from "@/lib/person-lineage";
+import { getSession, canEditFamily } from "@/lib/auth";
 
 export async function GET(
   _req: Request,
@@ -31,6 +32,9 @@ export async function GET(
   });
 
   if (!person) return NextResponse.json({ error: "غير موجود" }, { status: 404 });
+
+  const session = await getSession();
+  const canEdit = Boolean(session && canEditFamily(session.role));
 
   const all = await prisma.person.findMany({
     select: {
@@ -74,6 +78,11 @@ export async function GET(
 
   return NextResponse.json({
     personId,
+    firstName: person.firstName,
+    gender: person.gender,
+    fatherNameText: person.fatherNameText,
+    fatherId: person.fatherId,
+    canEdit,
     patronymicTree: {
       pathKey: path.join(" > "),
       fullName: formatArabicPatronymic(path),
