@@ -48,7 +48,7 @@ export default function TreeTopBar({
         }}
       />
       <div className="relative flex flex-wrap items-center gap-2 px-3 py-2.5 md:gap-3 md:px-5 lg:flex-nowrap lg:gap-4 lg:px-6">
-        <div className="flex w-full shrink-0 items-center gap-2.5 sm:w-auto lg:order-1">
+        <div className="flex shrink-0 items-center gap-2.5">
           <TreeLogo className="h-11 w-11 shrink-0 md:h-12 md:w-12" />
           <h1
             className="max-w-[9rem] font-[family-name:var(--font-title)] text-base font-bold leading-snug md:max-w-none md:text-[1.35rem]"
@@ -62,7 +62,7 @@ export default function TreeTopBar({
         </div>
 
         <form
-          className="w-full min-w-0 flex-1 basis-full lg:order-2 lg:max-w-xl"
+          className="min-w-0 w-full flex-1 basis-full lg:max-w-xl"
           onSubmit={(e) => e.preventDefault()}
         >
           <div className="relative">
@@ -79,44 +79,37 @@ export default function TreeTopBar({
           </div>
         </form>
 
-        <div className="flex shrink-0 items-center gap-1.5 lg:order-3">
-          {backToAdmin && (
+        <div
+          className="ms-auto flex w-full shrink-0 flex-wrap items-center justify-end gap-1.5 sm:w-auto sm:flex-nowrap"
+          data-tree-export-group
+        >
+          {backToAdmin ? (
             <a
               href="/admin"
-              className="flex items-center gap-2 rounded-full border border-white/40 bg-white/10 px-4 py-2 text-sm font-semibold text-white hover:bg-white/20"
+              className="flex items-center gap-2 rounded-full border border-white/40 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/20 md:px-4 md:py-2 md:text-sm"
             >
               ← لوحة التحكم
             </a>
-          )}
-          {showAdminLink && !backToAdmin ? (
+          ) : showAdminLink ? (
             <a
               href="/admin"
-              className="flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold text-white shadow-md transition hover:brightness-105"
+              className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold text-white shadow-md transition hover:brightness-105 md:gap-2 md:px-4 md:py-2 md:text-sm"
               style={{ background: "linear-gradient(180deg,#ecc85a 0%,#d4af37 45%,#9a7218 100%)" }}
             >
               <UserIcon />
               لوحة التحكم
             </a>
           ) : (
-            !backToAdmin && (
-              <a
-                href="/admin/login"
-                className="flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold text-white shadow-md transition hover:brightness-105"
-                style={{ background: "linear-gradient(180deg,#ecc85a 0%,#d4af37 45%,#9a7218 100%)" }}
-              >
-                <UserIcon />
-                <span className="sm:hidden">دخول</span>
-                <span className="hidden sm:inline">تسجيل الدخول</span>
-              </a>
-            )
+            <a
+              href="/admin/login"
+              className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold text-white shadow-md transition hover:brightness-105 md:gap-2 md:px-4 md:py-2 md:text-sm"
+              style={{ background: "linear-gradient(180deg,#ecc85a 0%,#d4af37 45%,#9a7218 100%)" }}
+            >
+              <UserIcon />
+              <span className="sm:hidden">دخول</span>
+              <span className="hidden sm:inline">تسجيل الدخول</span>
+            </a>
           )}
-        </div>
-
-        {/* أقصى اليسار (في RTL): تبديل الشجرة + التصدير */}
-        <div
-          className="flex w-full shrink-0 flex-wrap items-center justify-start gap-1.5 border-t border-white/10 pt-2 sm:w-auto sm:border-0 sm:pt-0 lg:order-4"
-          data-tree-export-group
-        >
           <BranchSwitch value={branchView} onChange={onBranchView} showPhotos={showPhotos} onShowPhotos={onShowPhotos} />
           <ExportMenu onExport={onExport} className="md:hidden" />
           <div className="hidden items-center gap-1.5 md:flex">
