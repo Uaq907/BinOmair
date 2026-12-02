@@ -150,7 +150,13 @@ export function layoutOrnateCartesian(
         }
       }
     }
-    if (branchMap) resolveLayoutCollisions(treeRoot, out, ctx, branchMap);
+    if (branchMap) {
+      resolveLayoutCollisions(treeRoot, out, ctx, branchMap);
+      allocateMainBranchSectors(treeRoot, branchMains, out);
+      resolveLayoutCollisions(treeRoot, out, ctx, branchMap);
+    }
+  } else if (branchMap) {
+    resolveLayoutCollisions(treeRoot, out, ctx, branchMap);
   }
 
   return out;

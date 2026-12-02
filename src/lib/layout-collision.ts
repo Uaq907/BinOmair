@@ -4,7 +4,7 @@ import type { CartesianPoint } from "@/lib/ornate-cartesian-layout";
 import { measureLayoutNode, type LayoutMeasureContext } from "@/lib/layout-node-metrics";
 
 const BOX_GAP = 34;
-const MAX_ITER = 280;
+const MAX_ITER = 200;
 
 type Box = {
   id: string;
@@ -123,8 +123,9 @@ export function resolveLayoutCollisions(
   ctx: LayoutMeasureContext | undefined,
   branchMap: Map<string, BranchKey>,
 ): void {
+  let stale = 0;
   for (let iter = 0; iter < MAX_ITER; iter++) {
-  let boxes = buildBoxes(displayRoot, positions, ctx, branchMap);
+    const boxes = buildBoxes(displayRoot, positions, ctx, branchMap);
     let moved = false;
     for (let i = 0; i < boxes.length; i++) {
       for (let j = i + 1; j < boxes.length; j++) {
@@ -142,6 +143,9 @@ export function resolveLayoutCollisions(
         moved = true;
       }
     }
-    if (!moved) break;
+    if (!moved) {
+      stale++;
+      if (stale >= 2) break;
+    } else stale = 0;
   }
 }
