@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getSession, canEditFamily } from "@/lib/auth";
 import BulkPersonUpload from "@/components/BulkPersonUpload";
+import GedcomImportPanel from "@/components/GedcomImportPanel";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +21,7 @@ export default async function BulkUploadPage() {
         أضف عدة أفراد دفعة واحدة عبر ملف CSV. الصفوف خارج نطاق أسرتك تُرسل كطلبات مراجعة للمشرف.
       </p>
       <BulkPersonUpload />
+      <GedcomImportPanel />
     </div>
   );
 }

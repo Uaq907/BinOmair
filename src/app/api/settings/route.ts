@@ -10,6 +10,7 @@ const schema = z.object({
   showMalePhotosPublic: z.boolean().optional(),
   showPhonesPublic: z.boolean().optional(),
   treeLayoutStyle: z.enum(layoutValues).optional(),
+  publicTreeLayout: z.enum(layoutValues).optional(),
 });
 
 export async function PATCH(req: Request) {

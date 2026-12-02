@@ -1,6 +1,7 @@
 import TreePageClient from "@/components/TreePageClient";
 import { getSession } from "@/lib/auth";
 import { loadPublicTree, loadSiteSettings } from "@/lib/load-tree";
+import { resolveInitialTreeLayout } from "@/lib/user-tree-layout";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +31,11 @@ export default async function HomePage() {
     );
   }
 
+  const initialLayout = await resolveInitialTreeLayout({
+    userId: session?.id ?? null,
+    context: "public",
+  });
+
   return (
     <TreePageClient
       treeRoot={treeRoot}
@@ -38,7 +44,8 @@ export default async function HomePage() {
       canEdit={!!session}
       showAdminLink={!!session}
       showSidePanels={false}
-      treeLayoutStyle="cartesian"
+      treeLayoutStyle={initialLayout}
+      persistLayoutPreference={!!session}
     />
   );
 }

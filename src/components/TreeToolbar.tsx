@@ -1,11 +1,15 @@
 "use client";
 
 import type { FamilyTreeHandle } from "@/components/FamilyTree";
+import TreeLayoutSwitcher from "@/components/TreeLayoutSwitcher";
+import type { TreeLayoutStyle } from "@/lib/tree-layout-styles";
 import type { ReactNode, RefObject } from "react";
 
 type Props = {
   treeRef: RefObject<FamilyTreeHandle | null>;
   onFullscreen: () => void;
+  layoutStyle?: TreeLayoutStyle;
+  onLayoutStyleChange?: (style: TreeLayoutStyle) => void;
   showAddWizard?: boolean;
   onOpenWizard?: () => void;
   showGedcomExport?: boolean;
@@ -14,6 +18,8 @@ type Props = {
 export default function TreeToolbar({
   treeRef,
   onFullscreen,
+  layoutStyle,
+  onLayoutStyleChange,
   showAddWizard,
   onOpenWizard,
   showGedcomExport,
@@ -26,6 +32,9 @@ export default function TreeToolbar({
       <ParchmentBtn label="+" title="تكبير" onClick={() => treeRef.current?.zoomIn()} />
       <ParchmentBtn label="ملاءمة" title="ملاءمة الشاشة" onClick={() => treeRef.current?.fitView()} />
       <ParchmentBtn label="الأساس" title="العودة لأساس العائلة" onClick={() => treeRef.current?.focusRoot()} />
+      {layoutStyle && onLayoutStyleChange && (
+        <TreeLayoutSwitcher value={layoutStyle} onChange={onLayoutStyleChange} />
+      )}
       {showAddWizard && onOpenWizard && (
         <ParchmentBtn label="إضافة" title="معالج الإضافة من الفروع" onClick={onOpenWizard} />
       )}

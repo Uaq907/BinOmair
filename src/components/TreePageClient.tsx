@@ -13,7 +13,11 @@ import ParchmentBackground from "@/components/ParchmentBackground";
 import TreeTopBar from "@/components/TreeTopBar";
 import TreeToolbar from "@/components/TreeToolbar";
 import { THEME } from "@/lib/branch-colors";
-import { parseTreeLayoutStyle, type TreeLayoutStyle } from "@/lib/tree-layout-styles";
+import {
+  parseTreeLayoutStyle,
+  type TreeLayoutStyle,
+} from "@/lib/tree-layout-styles";
+import { TREE_LAYOUT_STORAGE_KEY } from "@/lib/user-tree-layout";
 import type { D3TreeNode } from "@/lib/tree";
 import {
   ancestorIdsToReveal,
@@ -40,6 +44,8 @@ type Props = {
   /** لوحات إحصائيات / فروع / دليل الرموز (افتراضي: ظاهرة للجميع) */
   showSidePanels?: boolean;
   treeLayoutStyle?: string | null;
+  /** حفظ التفضيل في حساب المستخدم (لوحة الإدارة) */
+  persistLayoutPreference?: boolean;
 };
 
 export default function TreePageClient({
@@ -51,8 +57,10 @@ export default function TreePageClient({
   showAdminLink = false,
   showSidePanels = false,
   treeLayoutStyle,
+  persistLayoutPreference = false,
 }: Props) {
-  const layoutStyle: TreeLayoutStyle = parseTreeLayoutStyle(treeLayoutStyle);
+  const serverDefault = parseTreeLayoutStyle(treeLayoutStyle);
+  const [layoutStyle, setLayoutStyle] = useState<TreeLayoutStyle>(serverDefault);
   const router = useRouter();
   const [search, setSearch] = useState("");
   const [showPhotos, setShowPhotos] = useState(showMalePhotosDefault);
@@ -71,6 +79,37 @@ export default function TreePageClient({
   useEffect(() => {
     setLiveRoot(treeRoot);
   }, [treeRoot]);
+
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(TREE_LAYOUT_STORAGE_KEY);
+      if (raw === "cartesian" || raw === "classic" || raw === "radial") {
+        setLayoutStyle(raw);
+      }
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  const onLayoutStyleChange = useCallback(
+    (next: TreeLayoutStyle) => {
+      setLayoutStyle(next);
+      try {
+        window.localStorage.setItem(TREE_LAYOUT_STORAGE_KEY, next);
+      } catch {
+        /* ignore */
+      }
+      if (persistLayoutPreference) {
+        void fetch("/api/users/me/preferences", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ preferredTreeLayout: next }),
+        });
+      }
+      setAutoFitOnLayout(true);
+    },
+    [persistLayoutPreference],
+  );
 
   useEffect(() => {
     if (!autoFitOnLayout) return;
@@ -247,6 +286,8 @@ export default function TreePageClient({
       <TreeToolbar
         treeRef={treeRef}
         onFullscreen={toggleFullscreen}
+        layoutStyle={layoutStyle}
+        onLayoutStyleChange={onLayoutStyleChange}
         showAddWizard={canEdit}
         onOpenWizard={() => setWizardOpen(true)}
         showGedcomExport

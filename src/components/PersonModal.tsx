@@ -25,6 +25,7 @@ export type PersonDetailView = {
   spouses: { id: string; firstName: string }[];
   showPhonePublic?: boolean;
   showPhotoPublic?: boolean;
+  maritalStatus?: string;
 };
 
 type Props = {

@@ -1,6 +1,7 @@
 import TreePageClient from "@/components/TreePageClient";
 import { getSession } from "@/lib/auth";
 import { loadPublicTree, loadSiteSettings } from "@/lib/load-tree";
+import { resolveInitialTreeLayout } from "@/lib/user-tree-layout";
 import Link from "next/link";
 
 export const dynamic = "force-dynamic";
@@ -34,6 +35,10 @@ export default async function AdminTreePage() {
 
   const siteTitle = settings?.siteTitle ?? "شجرة عائلة بن عمير آل علي";
   const showMalePhotos = settings?.showMalePhotosPublic ?? true;
+  const initialLayout = await resolveInitialTreeLayout({
+    userId: session.id,
+    context: "admin",
+  });
 
   return (
     <TreePageClient
@@ -44,7 +49,8 @@ export default async function AdminTreePage() {
       embedded
       showAdminLink
       showSidePanels={false}
-      treeLayoutStyle={settings?.treeLayoutStyle}
+      treeLayoutStyle={initialLayout}
+      persistLayoutPreference
     />
   );
 }

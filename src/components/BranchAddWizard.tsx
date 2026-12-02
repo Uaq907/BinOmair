@@ -6,6 +6,8 @@ import { findNodeInTree } from "@/lib/tree-lazy";
 
 type BranchKey = "محمد" | "علي" | "خليفة";
 
+const BRANCHES: BranchKey[] = ["محمد", "علي", "خليفة"];
+
 type Props = {
   treeRoot: D3TreeNode;
   open: boolean;
@@ -29,7 +31,12 @@ export default function BranchAddWizard({
 
   const pickBranch = (name: BranchKey) => {
     const mo = treeRoot.children?.find((c) => c.data.firstName === "محمد");
-    const child = mo?.children?.find((c) => c.data.firstName === name);
+    if (!mo) return;
+    if (name === "محمد") {
+      setStack([mo.id]);
+      return;
+    }
+    const child = mo.children?.find((c) => c.data.firstName === name);
     if (child) setStack([child.id]);
   };
 
@@ -51,7 +58,7 @@ export default function BranchAddWizard({
         {stack.length > 0 && <p className="text-xs text-[#6b5c4a]">{breadcrumb}</p>}
 
         <div className="mt-3 flex flex-wrap gap-2">
-          {(["محمد", "علي", "خليفة"] as const).map((b) => (
+          {BRANCHES.map((b) => (
             <button
               key={b}
               type="button"

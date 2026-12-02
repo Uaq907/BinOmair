@@ -20,6 +20,9 @@ const updateSchema = z.object({
   wifeIds: z.array(z.string()).optional(),
   fatherNameText: z.string().nullable().optional(),
   notes: z.string().nullable().optional(),
+  maritalStatus: z
+    .enum(["UNKNOWN", "SINGLE", "MARRIED", "WIDOWED", "DIVORCED"])
+    .optional(),
 });
 
 export async function GET(
@@ -54,6 +57,7 @@ export async function PATCH(
     return NextResponse.json({ error: "غير مسموح تعديل هذا الفرد" }, { status: 403 });
   }
 
+  const before = await prisma.person.findUnique({ where: { id } });
   const person = await updatePerson(id, body as PersonInput);
 
   await prisma.auditLog.create({
@@ -62,7 +66,23 @@ export async function PATCH(
       action: "UPDATE",
       entity: "Person",
       entityId: id,
-      details: body,
+      details: {
+        changes: body,
+        person: before
+          ? {
+              firstName: before.firstName,
+              phone: before.phone,
+              isDeceased: before.isDeceased,
+              deathDate: before.deathDate?.toISOString() ?? null,
+              graveNumber: before.graveNumber,
+              notes: before.notes,
+              fatherNameText: before.fatherNameText,
+              showPhonePublic: before.showPhonePublic,
+              showPhotoPublic: before.showPhotoPublic,
+              maritalStatus: before.maritalStatus,
+            }
+          : null,
+      },
     },
   });
 

@@ -29,18 +29,18 @@ import {
 export const TREE_LAYOUT_OPTIONS = [
   {
     value: "cartesian",
-    label: "ثلاث فروع (مرجعي)",
-    description: "محمد أعلى، علي يسار، خليفة يمين — أسماء أفقية وخطوط بزوايا.",
-  },
-  {
-    value: "radial",
-    label: "دائري ثلاث قطاعات",
-    description: "توزيع حول المركز مع حلقات — مناسب للعرض الشامل.",
+    label: "شجرة أفقية (افتراضي للإدارة)",
+    description: "ثلاث فروع — محمد، علي، خليفة — مناسبة للإضافة والتعديل.",
   },
   {
     value: "classic",
-    label: "شجرة عمودية",
-    description: "من الأعلى للأسفل — تقليدي وسهل القراءة على الشاشات العريضة.",
+    label: "شجرة عمودية (عرض عام وطباعة)",
+    description: "من الأعلى للأسفل — واضحة للتنزيل والطباعة.",
+  },
+  {
+    value: "radial",
+    label: "شجرة دائرية (كحلي وذهبي)",
+    description: "التوزيع الدائري حول الجذر مع الهوية البصرية الحالية.",
   },
 ] as const;
 
@@ -119,9 +119,15 @@ export function computeLayout(
       ? layoutClassicVertical(displayRoot, levelGap)
       : layoutOrnateCartesian(displayRoot, levelGap, 0, layoutCtx, branchMap);
 
-  if (style === "cartesian" && viewportSpread && branchMap) {
+  if ((style === "cartesian" || style === "classic") && branchMap) {
     resolveLayoutCollisions(displayRoot, positions, layoutCtx, branchMap);
-    scaleLayoutToViewport(displayRoot, positions, displayRoot.id, viewportSpread);
+    if (viewportSpread) {
+      if (style === "cartesian") {
+        const factors = spreadFactorsForViewport(displayRoot, positions, viewportSpread);
+        spreadDescendantsFromCenter(displayRoot, positions, displayRoot.id, branchMap, factors);
+      }
+      scaleLayoutToViewport(displayRoot, positions, displayRoot.id, viewportSpread);
+    }
   }
 
   const rootNode = applyCartesianToHierarchy(hierarchy, positions);

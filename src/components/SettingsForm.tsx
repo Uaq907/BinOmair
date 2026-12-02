@@ -8,6 +8,7 @@ type Settings = {
   showPhonesPublic: boolean;
   siteTitle: string;
   treeLayoutStyle: string;
+  publicTreeLayout: string;
 };
 
 export default function SettingsForm({ initial }: { initial: Settings }) {
@@ -47,7 +48,7 @@ export default function SettingsForm({ initial }: { initial: Settings }) {
       </label>
 
       <fieldset className="block text-sm">
-        <legend className="mb-2 font-semibold text-gray-800">شكل توزيع الأسماء على الشجرة</legend>
+        <legend className="mb-2 font-semibold text-gray-800">شكل الشجرة — لوحة الإدارة (افتراضي)</legend>
         <select
           className="w-full rounded border px-2 py-2"
           value={form.treeLayoutStyle}
@@ -62,6 +63,21 @@ export default function SettingsForm({ initial }: { initial: Settings }) {
         {selectedLayout && (
           <p className="mt-2 text-xs leading-relaxed text-gray-600">{selectedLayout.description}</p>
         )}
+      </fieldset>
+
+      <fieldset className="block text-sm">
+        <legend className="mb-2 font-semibold text-gray-800">شكل الشجرة — العرض العام والطباعة</legend>
+        <select
+          className="w-full rounded border px-2 py-2"
+          value={form.publicTreeLayout}
+          onChange={(e) => setForm({ ...form, publicTreeLayout: e.target.value })}
+        >
+          {TREE_LAYOUT_OPTIONS.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </select>
       </fieldset>
 
       <label className="flex items-center gap-2 text-sm">

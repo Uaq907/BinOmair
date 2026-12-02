@@ -17,7 +17,16 @@ type EditForm = {
   notes: string;
   showPhonePublic: boolean;
   showPhotoPublic: boolean;
+  maritalStatus: string;
 };
+
+const MARITAL_OPTIONS = [
+  { value: "UNKNOWN", label: "غير محدد" },
+  { value: "SINGLE", label: "أعزب / عزباء" },
+  { value: "MARRIED", label: "متزوج / متزوجة" },
+  { value: "WIDOWED", label: "أرمل / أرملة" },
+  { value: "DIVORCED", label: "مطلق / مطلقة" },
+] as const;
 
 function fatherIdForChild(person: PersonDetailView, personId: string): string | null {
   if (person.gender === "MALE") return personId;
@@ -59,6 +68,7 @@ export default function PersonTreeEditor({
     notes: "",
     showPhonePublic: false,
     showPhotoPublic: true,
+    maritalStatus: "UNKNOWN",
   });
 
   const [childForm, setChildForm] = useState({
@@ -84,6 +94,7 @@ export default function PersonTreeEditor({
       notes: person.notes ?? "",
       showPhonePublic: person.showPhonePublic ?? false,
       showPhotoPublic: person.showPhotoPublic ?? true,
+      maritalStatus: person.maritalStatus ?? "UNKNOWN",
     });
     setTab("view");
     setMsg("");
@@ -115,6 +126,7 @@ export default function PersonTreeEditor({
         notes: edit.notes || null,
         showPhonePublic: edit.showPhonePublic,
         showPhotoPublic: edit.showPhotoPublic,
+        maritalStatus: edit.maritalStatus,
       }),
     });
     setSaving(false);
@@ -523,6 +535,20 @@ function PersonViewForm({
       <label className="block">
         ملاحظات
         <textarea className="mt-1 w-full rounded border px-2 py-2" rows={2} value={edit.notes} onChange={(e) => setEdit({ ...edit, notes: e.target.value })} />
+      </label>
+      <label className="block text-sm">
+        الحالة الاجتماعية
+        <select
+          className="mt-1 w-full rounded border px-2 py-2"
+          value={edit.maritalStatus}
+          onChange={(e) => setEdit({ ...edit, maritalStatus: e.target.value })}
+        >
+          {MARITAL_OPTIONS.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </select>
       </label>
       <label className="flex items-center gap-2">
         <input type="checkbox" checked={edit.showPhonePublic} onChange={(e) => setEdit({ ...edit, showPhonePublic: e.target.checked })} />

@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import type { Gender, Prisma } from "@prisma/client";
+import type { Gender, MaritalStatus, Prisma } from "@prisma/client";
 import { buildPathForPerson, type DbPersonRow } from "@/lib/person-paths";
 import { buildLineageForPerson } from "@/lib/person-lineage";
 
@@ -98,6 +98,7 @@ export async function getPersonDetail(id: string, opts?: { publicOnly?: boolean 
     mother: person.mother,
     fatherNameText: person.fatherNameText,
     notes: person.notes,
+    maritalStatus: person.maritalStatus,
     children,
     spouses,
     isTreeRoot: person.isTreeRoot,
@@ -122,6 +123,7 @@ export type PersonInput = {
   isDeceased?: boolean;
   deathDate?: string | null;
   graveNumber?: string | null;
+  maritalStatus?: MaritalStatus;
   showPhonePublic?: boolean;
   showPhotoPublic?: boolean;
   wifeIds?: string[];
@@ -143,6 +145,7 @@ export async function createPerson(data: PersonInput, _opts?: CreatePersonOption
       isDeceased: data.isDeceased ?? false,
       deathDate: data.deathDate ? new Date(data.deathDate) : null,
       graveNumber: data.graveNumber || null,
+      maritalStatus: data.maritalStatus ?? "UNKNOWN",
       showPhonePublic: data.showPhonePublic ?? false,
       showPhotoPublic: data.showPhotoPublic ?? true,
     },
@@ -189,6 +192,7 @@ export async function updatePerson(id: string, data: Partial<PersonInput>) {
     updateData.showPhotoPublic = data.showPhotoPublic;
   if (data.fatherNameText !== undefined) updateData.fatherNameText = data.fatherNameText;
   if (data.notes !== undefined) updateData.notes = data.notes;
+  if (data.maritalStatus !== undefined) updateData.maritalStatus = data.maritalStatus;
 
   const person = await prisma.person.update({ where: { id }, data: updateData });
 

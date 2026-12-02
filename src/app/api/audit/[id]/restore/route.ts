@@ -34,6 +34,8 @@ export async function POST(
     "notes",
     "showPhonePublic",
     "showPhotoPublic",
+    "maritalStatus",
+    "fatherNameText",
   ]) {
     if (key in snapshot) allowed[key] = snapshot[key];
   }
