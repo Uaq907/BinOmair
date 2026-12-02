@@ -19,7 +19,16 @@ function collectIds(root: D3TreeNode, acc: string[] = []): string[] {
 
 function isDescendantOf(root: D3TreeNode, ancestorId: string, nodeId: string): boolean {
   if (ancestorId === nodeId) return false;
-  const start = findNodeById(root, ancestorId);
+  const stack = [root];
+  let start: D3TreeNode | null = null;
+  while (stack.length) {
+    const n = stack.pop()!;
+    if (n.id === ancestorId) {
+      start = n;
+      break;
+    }
+    for (const c of n.children ?? []) stack.push(c);
+  }
   if (!start) return false;
   return collectIds(start).includes(nodeId);
 }
@@ -35,7 +44,7 @@ function findNodeById(root: D3TreeNode, id: string): D3TreeNode | null {
 
 type CountBox = { id: string; x: number; y: number; w: number; h: number };
 
-/** يحسب أزواج التداخل الكامل بين مربعات العقد (هدف الاعتماد: 0) */
+/** يحسب أزواج التداخل بين مربعات العقد (باستثناء سلسلة الأب-الابن) */
 export function countCartesianOverlapPairs(
   displayRoot: D3TreeNode,
   positions: Map<string, CartesianPoint>,
@@ -68,10 +77,7 @@ export function countCartesianOverlapPairs(
     for (let j = i + 1; j < boxes.length; j++) {
       const a = boxes[i]!;
       const b = boxes[j]!;
-      if (
-        isDescendantOf(displayRoot, a.id, b.id) ||
-        isDescendantOf(displayRoot, b.id, a.id)
-      ) {
+      if (isDescendantOf(displayRoot, a.id, b.id) || isDescendantOf(displayRoot, b.id, a.id)) {
         continue;
       }
       const sepX = Math.abs(a.x - b.x) - (a.w + b.w) / 2;
@@ -93,18 +99,16 @@ export function countPolarOverlapPairs(
   rootNode.each((n) => {
     const pt = n as d3.HierarchyPointNode<D3TreeNode>;
     const scr = polarToScreen(pt.x, pt.y);
-    const tier = tierForDepth(pt.depth, Boolean(pt.data.data.isTreeRoot));
     const isRoot = pt.data.data.isTreeRoot;
     const isMain = pt.depth === 1 && !isRoot;
     const { w, h } = measureLayoutNode(pt.data, isMain ? 0 : pt.depth, ctx, { isTreeRoot: isRoot });
     const radius = Math.max(pt.y, 40);
     const arcW = ((w + gap * 2) / radius) * 0.55;
-    const arcH = h + gap * 2;
     boxes.push({
       x: scr.x,
       y: scr.y,
       w: Math.max(w + gap * 2, arcW * radius * 0.45),
-      h: arcH,
+      h: h + gap * 2,
     });
   });
 
@@ -121,7 +125,6 @@ export function countPolarOverlapPairs(
   return pairs;
 }
 
-/** إعادة توزيع وتفريق حتى لا يتبقى تداخل (أو أقل ما يمكن دون سحق الإحداثيات) */
 function inflateFromCenter(
   positions: Map<string, CartesianPoint>,
   rootId: string,
@@ -134,6 +137,17 @@ function inflateFromCenter(
   }
 }
 
+function inflatePolarRadii(
+  rootNode: d3.HierarchyPointNode<D3TreeNode>,
+  factor: number,
+): void {
+  rootNode.each((n) => {
+    const pt = n as d3.HierarchyPointNode<D3TreeNode>;
+    if (pt.depth > 0) pt.y *= factor;
+  });
+}
+
+/** تسوية سريعة بعد التخطيط الهندسي — بلا حلقات ثقيلة */
 export function finalizeCartesianLayout(
   style: "cartesian" | "classic",
   displayRoot: D3TreeNode,
@@ -149,19 +163,16 @@ export function finalizeCartesianLayout(
   };
 
   repack();
-  let overlaps = countCartesianOverlapPairs(displayRoot, positions, layoutCtx, branchMap);
-  if (overlaps === 0 && !viewport) return;
-
   let stale = 0;
-  for (let pass = 0; pass < 28; pass++) {
+  for (let pass = 0; pass < 24; pass++) {
     const before = countCartesianOverlapPairs(displayRoot, positions, layoutCtx, branchMap);
     if (before === 0) break;
-    resolveLayoutCollisions(displayRoot, positions, layoutCtx, branchMap, { maxIter: 36 });
+    resolveLayoutCollisions(displayRoot, positions, layoutCtx, branchMap, { maxIter: 44 });
     repack();
     const after = countCartesianOverlapPairs(displayRoot, positions, layoutCtx, branchMap);
     if (after >= before) {
       stale++;
-      if (stale >= 4) {
+      if (stale >= 3) {
         inflateFromCenter(positions, displayRoot.id, 1.055);
         stale = 0;
         repack();
@@ -170,25 +181,20 @@ export function finalizeCartesianLayout(
   }
 
   if (viewport) {
-    const cap = layoutSpanCap(viewport) * 1.85;
-    compressLayoutToMaxExtent(displayRoot, positions, cap);
+    compressLayoutToMaxExtent(displayRoot, positions, layoutSpanCap(viewport) * 1.85);
     repack();
-    for (let pass = 0; pass < 28; pass++) {
+    for (let pass = 0; pass < 10; pass++) {
       if (countCartesianOverlapPairs(displayRoot, positions, layoutCtx, branchMap) === 0) break;
-      resolveLayoutCollisions(displayRoot, positions, layoutCtx, branchMap, { maxIter: 20 });
+      resolveLayoutCollisions(displayRoot, positions, layoutCtx, branchMap, { maxIter: 32 });
       repack();
     }
   }
 
-  overlaps = countCartesianOverlapPairs(displayRoot, positions, layoutCtx, branchMap);
-  if (overlaps > 0) {
-    inflateFromCenter(positions, displayRoot.id, 1.06);
+  if (countCartesianOverlapPairs(displayRoot, positions, layoutCtx, branchMap) > 0) {
+    inflateFromCenter(positions, displayRoot.id, 1.048);
     repack();
-    for (let pass = 0; pass < 16 && overlaps > 0; pass++) {
-      resolveLayoutCollisions(displayRoot, positions, layoutCtx, branchMap, { maxIter: 24 });
-      repack();
-      overlaps = countCartesianOverlapPairs(displayRoot, positions, layoutCtx, branchMap);
-    }
+    resolveLayoutCollisions(displayRoot, positions, layoutCtx, branchMap, { maxIter: 64 });
+    repack();
   }
 }
 
@@ -204,25 +210,15 @@ export function applyViewportLayoutPass(
   finalizeCartesianLayout(style, displayRoot, positions, branchMap, layoutCtx, viewport);
 }
 
-function inflatePolarRadii(
-  rootNode: d3.HierarchyPointNode<D3TreeNode>,
-  factor: number,
-): void {
-  rootNode.each((n) => {
-    const pt = n as d3.HierarchyPointNode<D3TreeNode>;
-    if (pt.depth > 0) pt.y *= factor;
-  });
-}
-
 export function layoutRadialWithAutoSpacing(
   hierarchy: d3.HierarchyNode<D3TreeNode>,
   baseGap: number,
   layoutFn: (h: d3.HierarchyNode<D3TreeNode>, gap: number) => d3.HierarchyPointNode<D3TreeNode>,
   ctx?: LayoutMeasureContext,
 ): d3.HierarchyPointNode<D3TreeNode> {
-  const root = layoutFn(hierarchy, baseGap * 1.2);
-  for (let pass = 0; pass < 22; pass++) {
-    inflatePolarRadii(root, 1.026);
+  const root = layoutFn(hierarchy, baseGap * 1.16);
+  for (let pass = 0; pass < 12; pass++) {
+    inflatePolarRadii(root, 1.024);
     packPolarAngles(root, ctx);
   }
   return root;

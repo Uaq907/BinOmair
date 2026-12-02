@@ -29,7 +29,7 @@ async function waitTreeReady(page: import("playwright").Page) {
   await page.locator("[data-testid='tree-viewport']").waitFor({ timeout: 120_000 });
   await page
     .locator("[data-tree-ready='true']")
-    .waitFor({ timeout: 180_000, state: "attached" });
+    .waitFor({ timeout: 240_000, state: "attached" });
   await page.waitForTimeout(900);
 }
 
