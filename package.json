@@ -26,6 +26,7 @@
     "tree:audit-poster": "tsx scripts/audit-poster-vs-database.ts",
     "tree:add-missing-poster": "tsx scripts/add-missing-poster-persons.ts",
     "tree:reimport-poster": "tsx scripts/reimport-poster-tree.ts",
+    "tree:import-excel": "tsx scripts/import-excel-family.ts",
     "visual:compare": "tsx scripts/visual-compare.ts",
     "db:setup": "prisma db push && npm run db:seed",
     "db:studio": "prisma studio"
@@ -63,6 +64,7 @@
     "sharp": "^0.35.6",
     "tailwindcss": "4.3.3",
     "tsx": "^4.23.15",
-    "typescript": "^5"
+    "typescript": "^5",
+    "xlsx": "^0.18.5"
   }
 }
