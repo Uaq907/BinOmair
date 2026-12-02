@@ -7,8 +7,11 @@ export type ViewportSpread = { w: number; h: number };
 
 /** حجم التخطيط المنطقي المرغوب لملاءمة الشاشة مع أسماء مقروءة */
 export function layoutSpanCap(viewport: ViewportSpread): number {
-  const base = Math.max(viewport.w, viewport.h, 360);
-  return base * 3.35 + 240;
+  const w = Math.max(viewport.w, 280);
+  const h = Math.max(viewport.h, 240);
+  const minSide = Math.min(w, h);
+  const maxSide = Math.max(w, h);
+  return minSide * 4.25 + maxSide * 0.55 + 180;
 }
 
 /** يضغط إحداثيات التخطيط الكبيرة قبل zoom حتى تظهر الشجرة ضمن الإطار */

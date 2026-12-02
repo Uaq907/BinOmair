@@ -652,6 +652,10 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
       if (shouldFit) {
         savedTransformRef.current = null;
         applyTransform(true);
+        if (layoutStyle === "cartesian" && fullCanvas) {
+          window.setTimeout(() => applyTransform(true), 350);
+          window.setTimeout(() => applyTransform(true), 1800);
+        }
         return;
       }
       if (savedTransformRef.current && restoreSavedTransform(true)) return;
