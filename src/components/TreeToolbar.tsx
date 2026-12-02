@@ -16,6 +16,7 @@ export default function TreeToolbar({ treeRef, onFullscreen }: Props) {
     >
       <ParchmentBtn label="+" title="تكبير" onClick={() => treeRef.current?.zoomIn()} />
       <ParchmentBtn label="ملاءمة" title="ملاءمة الشاشة" onClick={() => treeRef.current?.fitView()} />
+      <ParchmentBtn label="الأساس" title="العودة لأساس العائلة" onClick={() => treeRef.current?.focusRoot()} />
       <ParchmentBtn label="−" title="تصغير" onClick={() => treeRef.current?.zoomOut()} />
       <ParchmentBtn label="ملء" title="ملء الشاشة" onClick={onFullscreen} icon={<FullscreenIcon />} />
     </div>

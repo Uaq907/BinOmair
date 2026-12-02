@@ -89,7 +89,7 @@ export default function PersonTreeEditor({
   };
 
   const saveEdit = async () => {
-    if (!personId) return;
+    if (!personId || saving) return;
     setSaving(true);
     const res = await fetch(`/api/persons/${personId}`, {
       method: "PATCH",
@@ -144,6 +144,7 @@ export default function PersonTreeEditor({
   };
 
   const createChild = async (confirmNewPerson = false) => {
+    if (saving) return;
     if (!personId || !person || !childForm.firstName.trim()) return;
     const fatherId = fatherIdForChild(person, personId);
     if (!fatherId) {
@@ -291,7 +292,9 @@ export default function PersonTreeEditor({
 
           {person && tab === "child" && (
             <fieldset className="space-y-3 text-sm" disabled={saving}>
-              <p className="text-xs text-[#6b5c4a]">ابحث أولاً عن اسم موجود لتجنّب التكرار، أو أضف ابناً/ابنة جديداً.</p>
+              <p className="text-xs text-[#6b5c4a]">
+                أدخل الاسم الأول فقط — يُربط تلقائياً بـ {person.firstName}. التنبيه يظهر فقط عند تطابق النسب بالكامل.
+              </p>
               <label className="block font-semibold text-[#14243d]">ربط موجود</label>
               <PersonSearchCombobox onPick={linkExistingChild} />
               <hr className="border-[#e8dcc8]" />
@@ -312,7 +315,9 @@ export default function PersonTreeEditor({
               </select>
               {similarChild && similarChild.length > 0 && (
                 <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs">
-                  <p className="mb-2 font-semibold text-amber-900">أسماء مشابهة مسجلة:</p>
+                  <p className="mb-2 font-semibold text-amber-900">
+                    تطابق كامل لتسلسل النسب (نفس المسار حتى الجذر):
+                  </p>
                   <ul className="mb-2 max-h-32 space-y-1 overflow-y-auto">
                     {similarChild.map((c) => (
                       <li key={c.id}>
@@ -431,6 +436,15 @@ function PersonViewForm({
 }) {
   return (
     <div className="space-y-3 text-sm">
+      {person.fullName && (
+        <div className="rounded-lg border border-[#d4af37]/40 bg-[#fff8eb] p-2.5 text-xs text-[#3d3428]">
+          <p className="font-semibold text-[#14243d]">الاسم الكامل (تلقائي)</p>
+          <p className="mt-1 leading-relaxed">{person.fullName}</p>
+          {person.lineagePathKey && (
+            <p className="mt-1 text-[10px] text-[#6b5c4a]">المسار: {person.lineagePathKey}</p>
+          )}
+        </div>
+      )}
       <label className="block">
         الاسم الأول
         <input
@@ -480,6 +494,31 @@ function PersonViewForm({
         ملاحظات
         <textarea className="mt-1 w-full rounded border px-2 py-2" rows={2} value={edit.notes} onChange={(e) => setEdit({ ...edit, notes: e.target.value })} />
       </label>
+      {person.siblings && person.siblings.length > 0 && (
+        <div>
+          <p className="mb-1 font-semibold">الإخوة</p>
+          <div className="flex flex-wrap gap-1">
+            {person.siblings.map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                className="rounded-full bg-[#f0f4fa] px-2 py-0.5 text-xs"
+                onClick={() => onNavigate(s.id)}
+              >
+                {s.firstName}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      {person.mother && (
+        <p>
+          الأم:{" "}
+          <button type="button" className="text-[#1e5a8a] underline" onClick={() => onNavigate(person.mother!.id)}>
+            {person.mother.firstName}
+          </button>
+        </p>
+      )}
       {person.children.length > 0 && (
         <div>
           <p className="mb-1 font-semibold">الأبناء</p>

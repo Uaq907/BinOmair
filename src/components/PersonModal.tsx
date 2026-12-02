@@ -7,6 +7,9 @@ export type PersonDetailView = {
   id: string;
   firstName: string;
   treeDisplayName: string | null;
+  fullName?: string;
+  lineagePath?: string[];
+  lineagePathKey?: string;
   gender: string;
   isDeceased: boolean;
   deathDate: string | null;
@@ -17,6 +20,7 @@ export type PersonDetailView = {
   notes?: string | null;
   father: { id: string; firstName: string } | null;
   mother: { id: string; firstName: string } | null;
+  siblings?: { id: string; firstName: string; gender: string }[];
   children: { id: string; firstName: string; gender: string; isDeceased: boolean }[];
   spouses: { id: string; firstName: string }[];
 };
@@ -105,7 +109,13 @@ export default function PersonModal({
 
           {person && (
             <>
-              <h3 className="mb-2 text-xl font-bold text-[#14243d]">{person.treeDisplayName ?? person.firstName}</h3>
+              <h3 className="mb-2 text-xl font-bold text-[#14243d]">{person.firstName}</h3>
+              {person.fullName && (
+                <p className="mb-2 text-sm leading-relaxed text-[#3d3428]">{person.fullName}</p>
+              )}
+              {person.lineagePathKey && (
+                <p className="mb-2 text-xs text-[#6b5c4a]">تسلسل النسب: {person.lineagePathKey}</p>
+              )}
               <span
                 className={`mb-4 inline-block rounded-full px-2.5 py-0.5 text-xs ${
                   person.isDeceased

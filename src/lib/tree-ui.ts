@@ -50,6 +50,40 @@ export function maxDepth(node: D3TreeNode, depth = 0): number {
   return Math.max(...kids.map((c) => maxDepth(c, depth + 1)));
 }
 
+/** الطي الافتراضي: إظهار الجذر والفروع الرئيسية، وطي الأجيال الأعمق لتفادي التكدّس */
+export function defaultExplorationCollapsed(root: D3TreeNode): Set<string> {
+  const collapsed = new Set<string>();
+  const walk = (node: D3TreeNode, depth: number) => {
+    for (const child of node.children ?? []) {
+      if (depth >= 2 && (child.children?.length ?? 0) > 0) {
+        collapsed.add(child.id);
+      }
+      walk(child, depth + 1);
+    }
+  };
+  walk(root, 0);
+  return collapsed;
+}
+
+export function ancestorIdsToReveal(
+  root: D3TreeNode,
+  targetId: string,
+): string[] | null {
+  const trail: string[] = [];
+  const dfs = (node: D3TreeNode, stack: string[]): boolean => {
+    if (node.id === targetId) {
+      trail.push(...stack);
+      return true;
+    }
+    for (const child of node.children ?? []) {
+      if (dfs(child, [...stack, node.id])) return true;
+    }
+    return false;
+  };
+  if (!dfs(root, [])) return null;
+  return trail;
+}
+
 export function maxSiblingCount(node: D3TreeNode): number {
   let max = 0;
   const walk = (n: D3TreeNode) => {

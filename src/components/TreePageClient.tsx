@@ -15,7 +15,13 @@ import TreeToolbar from "@/components/TreeToolbar";
 import { THEME } from "@/lib/branch-colors";
 import { parseTreeLayoutStyle, type TreeLayoutStyle } from "@/lib/tree-layout-styles";
 import type { D3TreeNode } from "@/lib/tree";
-import { collapseOtherMainBranches, sliceForExport } from "@/lib/tree-ui";
+import {
+  ancestorIdsToReveal,
+  collapseOtherMainBranches,
+  defaultExplorationCollapsed,
+  sliceForExport,
+} from "@/lib/tree-ui";
+import { findFirstNodeByQuery } from "@/lib/tree-search";
 import { computeTreeStats } from "@/lib/tree-stats";
 import { useIsMobile } from "@/hooks/use-is-mobile";
 
@@ -50,28 +56,38 @@ export default function TreePageClient({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [person, setPerson] = useState<PersonDetailView | null>(null);
   const [personLoading, setPersonLoading] = useState(false);
-  const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
+  const [liveRoot, setLiveRoot] = useState(treeRoot);
+  const [autoFitOnLayout, setAutoFitOnLayout] = useState(true);
+  const [collapsed, setCollapsed] = useState(() => defaultExplorationCollapsed(treeRoot));
   const [branchView, setBranchView] = useState<"all" | "محمد" | "علي" | "خليفة">("all");
   const [exportScope, setExportScope] = useState<"all" | "محمد" | "علي" | "خليفة">("all");
   const viewportRef = useRef<HTMLDivElement>(null);
   const treeRef = useRef<FamilyTreeHandle>(null);
   const isMobile = useIsMobile();
   useEffect(() => {
-    const t = window.setTimeout(() => treeRef.current?.fitView(), 250);
-    return () => window.clearTimeout(t);
-  }, [treeRoot, branchView, showSidePanels]);
+    setLiveRoot(treeRoot);
+  }, [treeRoot]);
 
-  const stats = useMemo(() => computeTreeStats(treeRoot), [treeRoot]);
+  useEffect(() => {
+    if (!autoFitOnLayout) return;
+    const t = window.setTimeout(() => {
+      treeRef.current?.fitView();
+      setAutoFitOnLayout(false);
+    }, 280);
+    return () => window.clearTimeout(t);
+  }, [autoFitOnLayout]);
+
+  const stats = useMemo(() => computeTreeStats(liveRoot), [liveRoot]);
 
   const viewRoot = useMemo(() => {
-    if (branchView === "all") return treeRoot;
-    return sliceForExport(treeRoot, branchView);
-  }, [branchView, treeRoot]);
+    if (branchView === "all") return liveRoot;
+    return sliceForExport(liveRoot, branchView);
+  }, [branchView, liveRoot]);
 
   const mergedCollapsed = useMemo(() => {
-    const b = collapseOtherMainBranches(treeRoot, branchView);
+    const b = collapseOtherMainBranches(liveRoot, branchView);
     return new Set([...collapsed, ...b]);
-  }, [branchView, collapsed, treeRoot]);
+  }, [branchView, collapsed, liveRoot]);
 
   const applyBranchView = (name: "all" | "محمد" | "علي" | "خليفة") => {
     setBranchView(name);
@@ -102,9 +118,37 @@ export default function TreePageClient({
   }, []);
 
   const refreshTree = useCallback(async () => {
-    router.refresh();
+    try {
+      const res = await fetch("/api/tree");
+      if (res.ok) {
+        const data = (await res.json()) as { root: D3TreeNode };
+        if (data.root) setLiveRoot(data.root);
+      } else {
+        router.refresh();
+      }
+    } catch {
+      router.refresh();
+    }
     if (selectedId) await loadPerson(selectedId);
   }, [router, selectedId, loadPerson]);
+
+  useEffect(() => {
+    const q = search.trim();
+    if (q.length < 2) return;
+    const t = window.setTimeout(() => {
+      const hit = findFirstNodeByQuery(liveRoot, q);
+      if (!hit) return;
+      const ancestors = ancestorIdsToReveal(liveRoot, hit.id);
+      if (ancestors?.length) {
+        setCollapsed((prev) => {
+          const next = new Set(prev);
+          for (const id of ancestors) next.delete(id);
+          return next;
+        });
+      }
+    }, 400);
+    return () => window.clearTimeout(t);
+  }, [search, liveRoot]);
 
   const toggleCollapse = useCallback((id: string) => {
     setCollapsed((prev) => {
@@ -206,6 +250,7 @@ export default function TreePageClient({
           collapsed={mergedCollapsed}
           onToggleCollapse={toggleCollapse}
           layoutStyle={layoutStyle}
+          autoFitOnLayout={autoFitOnLayout}
           fitViewportInset={
             showSidePanels ? { horizontal: isMobile ? 20 : 200, vertical: 72 } : undefined
           }

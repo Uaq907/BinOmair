@@ -44,6 +44,7 @@ export type FamilyTreeHandle = {
   zoomIn: () => void;
   zoomOut: () => void;
   fitView: () => void;
+  focusRoot: () => void;
   getSvgElement: () => SVGSVGElement | null;
 };
 
@@ -58,6 +59,8 @@ type Props = {
   layoutStyle?: TreeLayoutStyle;
   /** هامش ملاءمة بين لوحات الإحصاء (للزائر العام) */
   fitViewportInset?: { horizontal: number; vertical: number };
+  /** عند false لا تُعاد ملاءمة الشاشة تلقائياً بعد تحديث البيانات */
+  autoFitOnLayout?: boolean;
 };
 
 const nodeWidth = layoutNodeWidth;
@@ -73,6 +76,7 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
     onToggleCollapse,
     layoutStyle = "cartesian",
     fitViewportInset,
+    autoFitOnLayout = true,
   },
   ref,
 ) {
@@ -150,10 +154,16 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
     d3.select(svg).transition().duration(280).call(zoom.scaleBy, factor, [w / 2, h / 2]);
   }, []);
 
+  const focusRoot = useCallback(() => {
+    userAdjustedZoomRef.current = false;
+    applyTransform(false);
+  }, [applyTransform]);
+
   useImperativeHandle(ref, () => ({
     zoomIn: () => zoomBy(1.28),
     zoomOut: () => zoomBy(1 / 1.28),
     fitView,
+    focusRoot,
     getSvgElement: () => svgRef.current,
   }));
 
@@ -584,9 +594,12 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
     });
 
     requestAnimationFrame(() => {
-      applyTransform(!userAdjustedZoomRef.current);
+      if (autoFitOnLayout && !userAdjustedZoomRef.current) {
+        applyTransform(true);
+      }
     });
   }, [
+    autoFitOnLayout,
     branchMap,
     collapsed,
     displayRoot,

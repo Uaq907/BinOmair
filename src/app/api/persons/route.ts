@@ -83,7 +83,8 @@ export async function POST(req: Request) {
         {
           code: "SIMILAR_EXISTS",
           candidates: similar,
-          message: "يوجد أشخاص بنفس الاسم — اختر الموجود أو أضف شخصاً جديداً",
+          message:
+            "يوجد سجل بنفس تسلسل النسب بالكامل — اختر الموجود أو أكّد إضافة شخص مستقل",
         },
         { status: 409 },
       );

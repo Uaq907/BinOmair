@@ -1,5 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import type { Gender, Prisma } from "@prisma/client";
+import { buildPathForPerson, type DbPersonRow } from "@/lib/person-paths";
+import { buildLineageForPerson } from "@/lib/person-lineage";
 
 export async function getPersonDetail(id: string, opts?: { publicOnly?: boolean }) {
   const person = await prisma.person.findUnique({
@@ -41,6 +43,41 @@ export async function getPersonDetail(id: string, opts?: { publicOnly?: boolean 
     ...person.marriagesAsWife.map((m) => m.husband),
   ];
 
+  const ancestryRows = await prisma.person.findMany({
+    select: {
+      id: true,
+      firstName: true,
+      fatherId: true,
+      motherId: true,
+      gender: true,
+      isTreeRoot: true,
+      treeDisplayName: true,
+      isDeceased: true,
+      phone: true,
+      photoUrl: true,
+      notes: true,
+      fatherNameText: true,
+    },
+  });
+  const byId = new Map(ancestryRows.map((p) => [p.id, p as DbPersonRow]));
+  const lineage = buildLineageForPerson(person as DbPersonRow, byId);
+
+  const siblings: { id: string; firstName: string; gender: string }[] = [];
+  if (person.fatherId) {
+    const sibs = ancestryRows.filter(
+      (p) =>
+        p.fatherId === person.fatherId &&
+        p.id !== person.id,
+    );
+    siblings.push(
+      ...sibs.map((s) => ({
+        id: s.id,
+        firstName: s.firstName,
+        gender: s.gender,
+      })),
+    );
+  }
+
   return {
     id: person.id,
     firstName: person.firstName,
@@ -66,6 +103,10 @@ export async function getPersonDetail(id: string, opts?: { publicOnly?: boolean 
     isTreeRoot: person.isTreeRoot,
     showPhonePublic: person.showPhonePublic,
     showPhotoPublic: person.showPhotoPublic,
+    lineagePath: lineage.path,
+    lineagePathKey: lineage.pathKey,
+    fullName: lineage.fullName,
+    siblings,
   };
 }
 

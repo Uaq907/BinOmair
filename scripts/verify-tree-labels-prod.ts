@@ -53,7 +53,30 @@ async function probe(name: string, launcher: BrowserType): Promise<Probe> {
 async function main() {
   const results: Probe[] = [];
   results.push(await probe("chromium", chromium));
-  results.push(await probe("webkit", webkit));
+  try {
+    const edge = await chromium.launch({ channel: "msedge" });
+    const page = await edge.newPage({ viewport: VIEWPORT });
+    await page.goto(`${BASE.replace(/\/$/, "")}/`, { waitUntil: "networkidle", timeout: 120_000 });
+    await page.locator("[data-tree-ready='true']").waitFor({ timeout: 120_000 });
+    await page.waitForTimeout(1200);
+    const stats = await page.evaluate(() => {
+      const labels = [...document.querySelectorAll(".tree-node-label")];
+      const named = labels.filter((t) => (t.textContent ?? "").trim().length > 1);
+      const ff = labels[0] ? getComputedStyle(labels[0]).fontFamily : "";
+      return { labelCount: labels.length, namedLabels: named.length, sampleNames: named.slice(0, 6).map((t) => (t.textContent ?? "").trim()), fontFamily: ff };
+    });
+    fs.mkdirSync(OUT, { recursive: true });
+    await page.screenshot({ path: path.join(OUT, "production-labels-edge-1440x900.png"), fullPage: false });
+    await edge.close();
+    results.push({ browser: "edge", ...stats, ok: stats.namedLabels >= 170 && /noto|arabic/i.test(stats.fontFamily) });
+  } catch (e) {
+    console.warn("تخطي Edge:", (e as Error).message);
+  }
+  try {
+    results.push(await probe("webkit", webkit));
+  } catch (e) {
+    console.warn("تخطي WebKit/Safari:", (e as Error).message);
+  }
 
   const report = {
     testedAt: new Date().toISOString(),
