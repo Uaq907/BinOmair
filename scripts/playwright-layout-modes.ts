@@ -66,8 +66,12 @@ async function main() {
 
   for (const vp of VIEWPORTS) {
     const page = await browser.newPage({ viewport: { width: vp.width, height: vp.height } });
-    await page.goto(`${BASE.replace(/\/$/, "")}/`, { waitUntil: "networkidle", timeout: 120_000 });
-    await page.locator("[data-tree-ready='true']").waitFor({ timeout: 120_000 });
+    await page.goto(`${BASE.replace(/\/$/, "")}/`, { waitUntil: "domcontentloaded", timeout: 120_000 });
+    await page.locator("[data-testid='tree-viewport']").waitFor({ timeout: 120_000 });
+    await page
+      .locator("[data-tree-ready='true']")
+      .waitFor({ timeout: 180_000, state: "attached" })
+      .catch(() => page.locator("[data-tree-canvas] svg path").first().waitFor({ timeout: 60_000 }));
 
     for (const layout of LAYOUTS) {
       await pickLayout(page, layout.value);
