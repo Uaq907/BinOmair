@@ -1,6 +1,7 @@
 "use client";
 
 import type { FamilyTreeHandle } from "@/components/FamilyTree";
+import GedcomExportButton from "@/components/GedcomExportButton";
 import TreeLayoutSwitcher from "@/components/TreeLayoutSwitcher";
 import type { TreeLayoutStyle } from "@/lib/tree-layout-styles";
 import type { ReactNode, RefObject } from "react";
@@ -13,6 +14,8 @@ type Props = {
   showAddWizard?: boolean;
   onOpenWizard?: () => void;
   showGedcomExport?: boolean;
+  /** تصدير عام للزوار (بدون جلسة مشرف) */
+  gedcomPublicExport?: boolean;
 };
 
 export default function TreeToolbar({
@@ -23,6 +26,7 @@ export default function TreeToolbar({
   showAddWizard,
   onOpenWizard,
   showGedcomExport,
+  gedcomPublicExport,
 }: Props) {
   return (
     <div
@@ -38,17 +42,7 @@ export default function TreeToolbar({
       {showAddWizard && onOpenWizard && (
         <ParchmentBtn label="إضافة" title="معالج الإضافة من الفروع" onClick={onOpenWizard} />
       )}
-      {showGedcomExport && (
-        <a
-          href="/api/gedcom/export"
-          className="flex shrink-0 items-center rounded-lg border border-[#c9baa8] px-2.5 py-2 text-xs font-semibold text-[#3d3428] md:text-sm"
-          style={{
-            background: "linear-gradient(180deg, #faf8f4 0%, #ebe4d8 55%, #e2d9cc 100%)",
-          }}
-        >
-          GEDCOM
-        </a>
-      )}
+      {showGedcomExport && <GedcomExportButton publicExport={gedcomPublicExport} />}
       <ParchmentBtn label="−" title="تصغير" onClick={() => treeRef.current?.zoomOut()} />
       <ParchmentBtn label="ملء" title="ملء الشاشة" onClick={onFullscreen} icon={<FullscreenIcon />} />
     </div>

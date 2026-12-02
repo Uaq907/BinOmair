@@ -46,6 +46,8 @@ type Props = {
   treeLayoutStyle?: string | null;
   /** حفظ التفضيل في حساب المستخدم (لوحة الإدارة) */
   persistLayoutPreference?: boolean;
+  showGedcomExport?: boolean;
+  gedcomPublicExport?: boolean;
 };
 
 export default function TreePageClient({
@@ -58,6 +60,8 @@ export default function TreePageClient({
   showSidePanels = false,
   treeLayoutStyle,
   persistLayoutPreference = false,
+  showGedcomExport = false,
+  gedcomPublicExport = false,
 }: Props) {
   const serverDefault = parseTreeLayoutStyle(treeLayoutStyle);
   const [layoutStyle, setLayoutStyle] = useState<TreeLayoutStyle>(serverDefault);
@@ -285,7 +289,8 @@ export default function TreePageClient({
         onLayoutStyleChange={onLayoutStyleChange}
         showAddWizard={canEdit}
         onOpenWizard={() => setWizardOpen(true)}
-        showGedcomExport
+        showGedcomExport={showGedcomExport}
+        gedcomPublicExport={gedcomPublicExport}
       />
       <BranchAddWizard
         treeRoot={liveRoot}
