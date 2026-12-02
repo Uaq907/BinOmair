@@ -33,10 +33,16 @@ async function waitTreeReady(page: import("playwright").Page) {
   await page.waitForTimeout(900);
 }
 
+const TREE_LAYOUT_STORAGE_KEY = "binomair.treeLayout.v1";
+
 async function pickLayout(page: import("playwright").Page, value: string) {
-  const sel = page.locator('select[aria-label="طريقة عرض الشجرة"]');
-  await sel.waitFor({ timeout: 60_000 });
-  await sel.selectOption(value);
+  await page.evaluate(
+    ({ key, v }) => {
+      window.localStorage.setItem(key, v);
+    },
+    { key: TREE_LAYOUT_STORAGE_KEY, v: value },
+  );
+  await page.reload({ waitUntil: "networkidle" });
   await waitTreeReady(page);
 }
 

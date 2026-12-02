@@ -45,7 +45,6 @@ export default async function HomePage() {
       showAdminLink={!!session}
       showSidePanels={false}
       treeLayoutStyle={initialLayout}
-      persistLayoutPreference={!!session}
     />
   );
 }

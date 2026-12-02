@@ -15,6 +15,9 @@ type Props = {
   showPhotos: boolean;
   onShowPhotos: (v: boolean) => void;
   onExport: (format: "png" | "jpeg" | "pdf") => void;
+  onFullscreen?: () => void;
+  showAddWizard?: boolean;
+  onOpenWizard?: () => void;
   showAdminLink?: boolean;
   backToAdmin?: boolean;
 };
@@ -28,6 +31,9 @@ export default function TreeTopBar({
   showPhotos,
   onShowPhotos,
   onExport,
+  onFullscreen,
+  showAddWizard,
+  onOpenWizard,
   showAdminLink = false,
   backToAdmin = false,
 }: Props) {
@@ -109,6 +115,27 @@ export default function TreeTopBar({
               <span className="sm:hidden">دخول</span>
               <span className="hidden sm:inline">تسجيل الدخول</span>
             </a>
+          )}
+          {showAddWizard && onOpenWizard && (
+            <button
+              type="button"
+              onClick={onOpenWizard}
+              className="flex items-center gap-1.5 rounded-md border border-[#d4af37]/70 px-2.5 py-1.5 text-xs font-semibold text-[#f5e6b8] hover:bg-white/10 md:text-sm"
+              title="معالج الإضافة من الفروع"
+            >
+              إضافة
+            </button>
+          )}
+          {onFullscreen && (
+            <button
+              type="button"
+              onClick={onFullscreen}
+              className="flex items-center gap-1 rounded-md border border-white/55 bg-transparent px-2 py-1.5 text-xs font-semibold text-white hover:bg-white/10 md:text-sm"
+              title="ملء الشاشة"
+              aria-label="ملء الشاشة"
+            >
+              <FullscreenIcon />
+            </button>
           )}
           <BranchSwitch value={branchView} onChange={onBranchView} showPhotos={showPhotos} onShowPhotos={onShowPhotos} />
           <ExportMenu onExport={onExport} className="md:hidden" />
@@ -302,6 +329,14 @@ function TreeSwitchIcon() {
       <circle cx="18" cy="6" r="2" />
       <circle cx="12" cy="18" r="2" />
       <path d="M8 6h8M7 8l4 8M17 8l-4 8" />
+    </svg>
+  );
+}
+
+function FullscreenIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
     </svg>
   );
 }
