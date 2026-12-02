@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { D3TreeNode } from "@/lib/tree";
 import RelationsGraphPanel, { type RelationsPayload } from "@/components/RelationsGraphPanel";
 import PersonSearchCombobox, { type PersonSearchHit } from "@/components/PersonSearchCombobox";
 import RelationsFatherChildPicker from "@/components/RelationsFatherChildPicker";
@@ -29,7 +28,6 @@ const REL_LABELS: Record<RelKind, string> = {
 
 type Props = {
   personId: string;
-  treeRoot: D3TreeNode;
   canEdit: boolean;
   onPersonChange: (id: string) => void;
   reloadKey: number;
@@ -38,7 +36,6 @@ type Props = {
 
 export default function RelationsPersonHub({
   personId,
-  treeRoot,
   canEdit,
   onPersonChange,
   reloadKey,
@@ -476,10 +473,7 @@ export default function RelationsPersonHub({
                   onPick={(h) => void linkParent(h.id, "mother")}
                 />
               ) : linkMode === "father_child" ? (
-                <RelationsFatherChildPicker
-                  treeRoot={treeRoot}
-                  onPickChild={(id) => void linkChild(id)}
-                />
+                <RelationsFatherChildPicker onPickChild={(id) => void linkChild(id)} />
               ) : (
                 <PersonSearchCombobox
                   gender={linkKind === "daughter" ? "FEMALE" : "MALE"}

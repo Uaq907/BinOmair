@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type { D3TreeNode } from "@/lib/tree";
-import RelationsDrilldownPicker from "@/components/RelationsDrilldownPicker";
+import RelationsCascadeSelect from "@/components/RelationsCascadeSelect";
 import RelationsPersonHub from "@/components/RelationsPersonHub";
 
 type Props = {
@@ -11,42 +11,45 @@ type Props = {
 };
 
 export default function RelationsPageClient({ treeRoot, canEdit }: Props) {
-  const [pathIds, setPathIds] = useState<string[]>([]);
-  const [activePersonId, setActivePersonId] = useState<string | null>(null);
+  const [chain, setChain] = useState<string[]>([treeRoot.id]);
   const [reloadKey, setReloadKey] = useState(0);
+  const [childrenReload, setChildrenReload] = useState(0);
 
-  const bumpReload = () => setReloadKey((k) => k + 1);
+  const activePersonId = useMemo(() => chain[chain.length - 1] ?? treeRoot.id, [chain, treeRoot.id]);
+
+  const bumpReload = () => {
+    setReloadKey((k) => k + 1);
+    setChildrenReload((c) => c + 1);
+  };
 
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
-      <RelationsDrilldownPicker
-        treeRoot={treeRoot}
-        pathIds={pathIds}
-        onPathChange={setPathIds}
-        onConfirmPerson={(id) => {
-          setActivePersonId(id);
-        }}
+    <div className="mx-auto max-w-4xl space-y-6">
+      <RelationsCascadeSelect
+        rootId={treeRoot.id}
+        rootName={treeRoot.name}
+        chain={chain}
+        onChainChange={setChain}
+        reloadSignal={childrenReload}
       />
 
-      <div>
-        {!activePersonId ? (
-          <p className="rounded-xl border bg-white p-6 text-center text-sm text-gray-600">
-            انزل بالتسلسل من الأب إلى الابن، ثم اضغط «اختيار هذا الشخص للعمل عليه».
-          </p>
-        ) : (
-          <RelationsPersonHub
-            personId={activePersonId}
-            treeRoot={treeRoot}
-            canEdit={canEdit}
-            reloadKey={reloadKey}
-            onReload={bumpReload}
-            onPersonChange={(id) => {
-              setActivePersonId(id);
-              bumpReload();
-            }}
-          />
-        )}
-      </div>
+      <RelationsPersonHub
+        personId={activePersonId}
+        canEdit={canEdit}
+        reloadKey={reloadKey}
+        onReload={bumpReload}
+        onPersonChange={(id) => {
+          if (id === treeRoot.id) {
+            setChain([treeRoot.id]);
+          } else {
+            setChain((prev) => {
+              const i = prev.indexOf(id);
+              if (i >= 0) return prev.slice(0, i + 1);
+              return [...prev, id];
+            });
+          }
+          bumpReload();
+        }}
+      />
     </div>
   );
 }

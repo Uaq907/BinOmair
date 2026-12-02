@@ -13,7 +13,8 @@ export default async function RelationsAdminPage() {
     <div className="p-4">
       <h1 className="mb-4 text-2xl font-bold">شجرة العلاقات العائلية</h1>
       <p className="mb-4 text-sm text-gray-600">
-        اختر الشخص بالتسلسل (أب ← ابن). الزواج والأمومة منفصلان عن شجرة النسب — الإضافة والتعديل خطوة بخطوة.
+        قوائم منسدلة متسلسلة — كل قائمة تعرض أبناء الأب المختار (حسب المعرف). الزواج والأمومة منفصلان
+        عن شجرة النسب.
       </p>
       <RelationsPageClient treeRoot={treeRoot} canEdit={canEditFamily(session.role)} />
     </div>
