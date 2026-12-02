@@ -25,6 +25,7 @@
     "tree:final-qa": "tsx scripts/final-prod-tree-qa.ts",
     "tree:audit-poster": "tsx scripts/audit-poster-vs-database.ts",
     "tree:add-missing-poster": "tsx scripts/add-missing-poster-persons.ts",
+    "tree:reimport-poster": "tsx scripts/reimport-poster-tree.ts",
     "visual:compare": "tsx scripts/visual-compare.ts",
     "db:setup": "prisma db push && npm run db:seed",
     "db:studio": "prisma studio"
