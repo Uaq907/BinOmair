@@ -1,6 +1,9 @@
+import * as d3 from "d3";
 import type { BranchKey } from "@/lib/branch-colors";
 import type { CartesianPoint } from "@/lib/ornate-cartesian-layout";
-import { boundsFromCartesian, type LayoutBounds } from "@/lib/layout-bounds";
+import { boundsFromCartesian, boundsFromPolar, type LayoutBounds } from "@/lib/layout-bounds";
+import type { LayoutMeasureContext } from "@/lib/layout-node-metrics";
+import { resolveLayoutCollisions } from "@/lib/layout-collision";
 import type { D3TreeNode } from "@/lib/tree";
 
 export type ViewportSpread = { w: number; h: number };
@@ -11,7 +14,7 @@ export function layoutSpanCap(viewport: ViewportSpread): number {
   const h = Math.max(viewport.h, 240);
   const minSide = Math.min(w, h);
   const maxSide = Math.max(w, h);
-  return minSide * 4.25 + maxSide * 0.55 + 180;
+  return minSide * 3.65 + maxSide * 0.48 + 150;
 }
 
 /** يضغط إحداثيات التخطيط الكبيرة قبل zoom حتى تظهر الشجرة ضمن الإطار */
@@ -54,14 +57,62 @@ export function scaleLayoutToViewport(
   const pad = 0.11;
   const sx = (viewport.w * (1 - pad * 2)) / Math.max(full.width, 1);
   const sy = (viewport.h * (1 - pad * 2)) / Math.max(full.height, 1);
-  /** لا نضغط الإحداثيات لأن ذلك يسبّب تداخلاً بصرياً — التكبير يتم عبر zoom فقط */
-  const scale = Math.min(Math.max(sx, sy, 1), 1.35);
-  if (scale <= 1.001) return 1;
+  const target = Math.min(sx, sy);
+  const scale = Math.min(Math.max(target, 0.07), 1.32);
+  if (Math.abs(scale - 1) < 0.001) return 1;
+  const cx = full.x + full.width / 2;
+  const cy = full.y + full.height / 2;
   for (const [id, p] of positions) {
-    if (id === rootId) continue;
-    positions.set(id, { x: p.x * scale, y: p.y * scale });
+    positions.set(id, {
+      x: cx + (p.x - cx) * scale,
+      y: cy + (p.y - cy) * scale,
+    });
   }
   return scale;
+}
+
+/** يضبط نصف القطر في التخطيط الدائري ليدخل ضمن الإطار */
+export function scalePolarHierarchyToViewport(
+  rootNode: d3.HierarchyPointNode<D3TreeNode>,
+  viewport: ViewportSpread,
+): number {
+  const bounds = boundsFromPolar(rootNode, 52);
+  const cap = layoutSpanCap(viewport) * 0.94;
+  const span = Math.max(bounds.width, bounds.height, 1);
+  if (span <= cap) return 1;
+  const scale = cap / span;
+  rootNode.each((n) => {
+    const pt = n as d3.HierarchyPointNode<D3TreeNode>;
+    pt.y *= scale;
+  });
+  return scale;
+}
+
+/** ضغط وتوسع وتفادي تداخل لكل أوضاع الإحداثيات على الشاشة */
+export function applyViewportLayoutPass(
+  style: "cartesian" | "classic",
+  displayRoot: D3TreeNode,
+  positions: Map<string, CartesianPoint>,
+  rootId: string,
+  viewport: ViewportSpread,
+  layoutCtx: LayoutMeasureContext | undefined,
+  branchMap: Map<string, BranchKey>,
+): void {
+  if (style === "cartesian") {
+    const factors = spreadFactorsForViewport(displayRoot, positions, viewport);
+    spreadDescendantsFromCenter(displayRoot, positions, rootId, branchMap, factors);
+  }
+  scaleLayoutToViewport(displayRoot, positions, rootId, viewport);
+  resolveLayoutCollisions(displayRoot, positions, layoutCtx, branchMap, {
+    maxIter: style === "cartesian" ? 24 : 32,
+    maxShift: 76,
+  });
+  compressLayoutToMaxExtent(displayRoot, positions, layoutSpanCap(viewport));
+  scaleLayoutToViewport(displayRoot, positions, rootId, viewport);
+  resolveLayoutCollisions(displayRoot, positions, layoutCtx, branchMap, {
+    maxIter: 14,
+    maxShift: 52,
+  });
 }
 
 function depthMap(root: D3TreeNode): Map<string, number> {

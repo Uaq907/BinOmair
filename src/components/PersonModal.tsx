@@ -25,8 +25,23 @@ export type PersonDetailView = {
   spouses: { id: string; firstName: string }[];
   showPhonePublic?: boolean;
   showPhotoPublic?: boolean;
+  showMotherPublic?: boolean;
+  showSpousePublic?: boolean;
+  showChildrenPublic?: boolean;
+  showMaritalStatusPublic?: boolean;
+  showDeceasedStatusPublic?: boolean;
+  showDeathDatePublic?: boolean;
+  showGraveNumberPublic?: boolean;
   maritalStatus?: string;
 };
+
+function personTitle(p: PersonDetailView): string {
+  const full = p.fullName?.trim();
+  if (full) return full;
+  const legacy = p.treeDisplayName?.trim();
+  if (legacy) return legacy;
+  return p.firstName;
+}
 
 type Props = {
   person: PersonDetailView | null;
@@ -86,7 +101,7 @@ export default function PersonModal({
         <header className="shrink-0 border-b border-[#d4af37]/30 bg-gradient-to-l from-[#1a2f4d] to-[#14243d] px-4 py-3 text-[#f5e6b8]">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-base font-bold md:text-lg">
-              {loading && !person ? "جاري التحميل…" : person ? person.treeDisplayName ?? person.firstName : "بطاقة الفرد"}
+              {loading && !person ? "جاري التحميل…" : person ? personTitle(person) : "بطاقة الفرد"}
             </h2>
             <button
               type="button"
@@ -112,11 +127,8 @@ export default function PersonModal({
 
           {person && (
             <>
-              <h3 className="mb-2 text-xl font-bold text-[#14243d]">{person.firstName}</h3>
-              {person.fullName && (
-                <p className="mb-2 text-sm leading-relaxed text-[#3d3428]">{person.fullName}</p>
-              )}
-              {person.lineagePathKey && (
+              <p className="mb-2 text-xl font-bold leading-relaxed text-[#14243d]">{personTitle(person)}</p>
+              {person.lineagePathKey && !person.fullName?.trim() && (
                 <p className="mb-2 text-xs text-[#6b5c4a]">تسلسل النسب: {person.lineagePathKey}</p>
               )}
               <span

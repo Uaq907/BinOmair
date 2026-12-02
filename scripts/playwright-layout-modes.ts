@@ -1,5 +1,5 @@
 /**
- * لقطات واختبار تداخل لأوضاع العرض الثلاثة — كمبيوتر / آيباد / هاتف.
+ * لقطات واختبار ظهور الأسماء لأوضاع العرض الثلاثة — كمبيوتر / آيباد / هاتف.
  */
 import { chromium } from "playwright";
 import fs from "node:fs";
@@ -11,6 +11,7 @@ const BASE =
   "https://binomair-production.up.railway.app";
 
 const OUT = path.join(process.cwd(), "artifacts", "visual", "layout-modes");
+const AUDIT_SHOTS = path.join(process.cwd(), "docs", "audit", "screenshots");
 const LAYOUTS = [
   { value: "cartesian", label: "horizontal" },
   { value: "classic", label: "vertical" },
@@ -18,9 +19,9 @@ const LAYOUTS = [
 ] as const;
 
 const VIEWPORTS = [
-  { name: "desktop", width: 1440, height: 900 },
-  { name: "ipad", width: 820, height: 1180 },
-  { name: "phone", width: 390, height: 844 },
+  { name: "desktop", width: 1440, height: 900, minVisibleLabels: 150, maxOverlap: 28 },
+  { name: "ipad", width: 820, height: 1180, minVisibleLabels: 130, maxOverlap: 36 },
+  { name: "phone", width: 390, height: 844, minVisibleLabels: 95, maxOverlap: 48 },
 ] as const;
 
 async function waitTreeReady(page: import("playwright").Page) {
@@ -28,7 +29,7 @@ async function waitTreeReady(page: import("playwright").Page) {
   await page
     .locator("[data-tree-ready='true']")
     .waitFor({ timeout: 180_000, state: "attached" });
-  await page.waitForTimeout(600);
+  await page.waitForTimeout(900);
 }
 
 async function pickLayout(page: import("playwright").Page, value: string) {
@@ -36,23 +37,6 @@ async function pickLayout(page: import("playwright").Page, value: string) {
   await sel.waitFor({ timeout: 60_000 });
   await sel.selectOption(value);
   await waitTreeReady(page);
-}
-
-async function expandAllBranches(page: import("playwright").Page) {
-  for (let round = 0; round < 220; round++) {
-    const plus = page.locator('[data-collapse-btn]').filter({ hasText: "+" });
-    const count = await plus.count();
-    if (count === 0) break;
-    await plus.first().dispatchEvent("click");
-    await page.waitForTimeout(220);
-    try {
-      await page.waitForResponse((r) => r.url().includes("/api/tree/children/"), { timeout: 2500 });
-    } catch {
-      /* لا تحميل كسول */
-    }
-  }
-  await waitTreeReady(page);
-  await page.waitForTimeout(800);
 }
 
 async function centeringCheck(page: import("playwright").Page) {
@@ -75,12 +59,20 @@ async function centeringCheck(page: import("playwright").Page) {
 
 async function metrics(page: import("playwright").Page) {
   return page.evaluate(() => {
-    const labels = [...document.querySelectorAll(".tree-node-label")].filter(
-      (t) => (t.textContent ?? "").trim().length > 1,
-    );
-    const rects = labels.map((el) => {
+    const vp = document.querySelector("[data-testid='tree-viewport']")?.getBoundingClientRect();
+    const labels = [...document.querySelectorAll(".tree-node-label")].filter((t) => {
+      const text = (t.textContent ?? "").trim();
+      return text.length > 1 && text !== "◆ ─── ◆" && text !== "رحمه الله";
+    });
+  const rects = labels.map((el) => {
       const r = el.getBoundingClientRect();
-      return { x: r.x, y: r.y, w: r.width, h: r.height };
+      const inView =
+        vp &&
+        r.right > vp.left + 2 &&
+        r.left < vp.right - 2 &&
+        r.bottom > vp.top + 2 &&
+        r.top < vp.bottom - 2;
+      return { x: r.x, y: r.y, w: r.width, h: r.height, inView: Boolean(inView) };
     });
     let overlapPairs = 0;
     for (let i = 0; i < rects.length; i++) {
@@ -92,38 +84,67 @@ async function metrics(page: import("playwright").Page) {
         if (sepX < 2 && sepY < 2) overlapPairs++;
       }
     }
-    return { namedLabels: labels.length, overlapPairs };
+    const visibleInViewport = rects.filter((r) => r.inView).length;
+    return { namedLabels: labels.length, visibleInViewport, overlapPairs };
   });
 }
 
 async function main() {
   fs.mkdirSync(OUT, { recursive: true });
+  fs.mkdirSync(AUDIT_SHOTS, { recursive: true });
   const browser = await chromium.launch();
   const report: Record<string, unknown> = {
     testedAt: new Date().toISOString(),
     baseUrl: BASE,
     runs: [] as unknown[],
+    failures: [] as string[],
   };
 
   for (const vp of VIEWPORTS) {
     const page = await browser.newPage({ viewport: { width: vp.width, height: vp.height } });
-    await page.goto(`${BASE.replace(/\/$/, "")}/`, { waitUntil: "domcontentloaded", timeout: 120_000 });
+    await page.goto(`${BASE.replace(/\/$/, "")}/?v=layout-qa`, {
+      waitUntil: "domcontentloaded",
+      timeout: 120_000,
+    });
     await waitTreeReady(page);
 
     for (const layout of LAYOUTS) {
       await pickLayout(page, layout.value);
-      await expandAllBranches(page);
       const m = await metrics(page);
       const center = await centeringCheck(page);
       const shot = path.join(OUT, `${layout.label}-expanded-${vp.name}-${vp.width}x${vp.height}.png`);
       await page.screenshot({ path: shot, fullPage: false });
-      (report.runs as object[]).push({
+      const auditShot = path.join(
+        AUDIT_SHOTS,
+        `tree-${layout.label}-${vp.name}-${vp.width}x${vp.height}.png`,
+      );
+      fs.copyFileSync(shot, auditShot);
+
+      const run = {
         viewport: vp,
         layout,
         metrics: m,
         centering: center,
         screenshot: shot,
-      });
+        auditCopy: auditShot,
+      };
+      (report.runs as object[]).push(run);
+
+      if (m.visibleInViewport < vp.minVisibleLabels) {
+        (report.failures as string[]).push(
+          `${layout.label}/${vp.name}: visible labels ${m.visibleInViewport} < ${vp.minVisibleLabels}`,
+        );
+      }
+      if (m.overlapPairs > vp.maxOverlap) {
+        (report.failures as string[]).push(
+          `${layout.label}/${vp.name}: overlaps ${m.overlapPairs} > ${vp.maxOverlap}`,
+        );
+      }
+      if (!center.ok) {
+        (report.failures as string[]).push(
+          `${layout.label}/${vp.name}: root not centered (${JSON.stringify(center)})`,
+        );
+      }
     }
     await page.close();
   }
@@ -131,7 +152,20 @@ async function main() {
   await browser.close();
   const reportPath = path.join(OUT, "layout-modes-report.json");
   fs.writeFileSync(reportPath, JSON.stringify(report, null, 2));
-  console.log(JSON.stringify({ ok: true, reportPath, runCount: (report.runs as unknown[]).length }, null, 2));
+  const failures = report.failures as string[];
+  console.log(
+    JSON.stringify(
+      {
+        ok: failures.length === 0,
+        failures,
+        reportPath,
+        runCount: (report.runs as unknown[]).length,
+      },
+      null,
+      2,
+    ),
+  );
+  if (failures.length) process.exit(1);
 }
 
 main().catch((e) => {

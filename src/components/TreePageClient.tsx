@@ -86,19 +86,10 @@ export default function TreePageClient({
     if (embedded) return;
     setCollapsed(new Set());
     setAutoFitOnLayout(true);
-    const fit = () => treeRef.current?.fitView();
-    const t1 = window.setTimeout(fit, 400);
-    const t2 = window.setTimeout(fit, 1400);
-    const t3 = window.setTimeout(fit, 3800);
-    return () => {
-      window.clearTimeout(t1);
-      window.clearTimeout(t2);
-      window.clearTimeout(t3);
-    };
   }, [embedded, layoutStyle, liveRoot.id]);
 
   useEffect(() => {
-    if (!embedded && !persistLayoutPreference) return;
+    if (embedded) return;
     try {
       const raw = window.localStorage.getItem(TREE_LAYOUT_STORAGE_KEY);
       if (raw === "cartesian" || raw === "classic" || raw === "radial") {
@@ -107,7 +98,7 @@ export default function TreePageClient({
     } catch {
       /* ignore */
     }
-  }, [embedded, persistLayoutPreference]);
+  }, [embedded]);
 
   const onLayoutStyleChange = useCallback(
     (next: TreeLayoutStyle) => {

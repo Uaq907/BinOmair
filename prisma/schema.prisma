@@ -81,6 +81,13 @@ model Person {
 
   showPhonePublic Boolean   @default(false)
   showPhotoPublic Boolean   @default(true)
+  showMotherPublic Boolean @default(false)
+  showSpousePublic Boolean @default(false)
+  showChildrenPublic Boolean @default(false)
+  showMaritalStatusPublic Boolean @default(false)
+  showDeceasedStatusPublic Boolean @default(true)
+  showDeathDatePublic Boolean @default(false)
+  showGraveNumberPublic Boolean @default(false)
   /// ترتيب الظهور بين الإخوة (حسب الشجرة المرجعية)
   siblingOrder    Int       @default(0)
 

@@ -20,11 +20,8 @@ import type { LayoutMeasureContext } from "@/lib/layout-node-metrics";
 import type { BranchKey } from "@/lib/branch-colors";
 import { resolveLayoutCollisions } from "@/lib/layout-collision";
 import {
-  compressLayoutToMaxExtent,
-  layoutSpanCap,
-  scaleLayoutToViewport,
-  spreadDescendantsFromCenter,
-  spreadFactorsForViewport,
+  applyViewportLayoutPass,
+  scalePolarHierarchyToViewport,
   type ViewportSpread,
 } from "@/lib/layout-canvas-spread";
 
@@ -106,13 +103,17 @@ export function computeLayout(
 
   if (style === "radial") {
     const rootNode = layoutOrnateThreeBranches(hierarchy, levelGap);
+    if (viewportSpread) {
+      scalePolarHierarchyToViewport(rootNode, viewportSpread);
+    }
+    const layoutBounds = boundsFromPolar(rootNode);
     return {
       mode: "radial",
       hierarchy,
       rootNode,
       extent: ornateLayoutMaxRadius(depthMax, levelGap),
-      bounds: boundsFromPolar(rootNode),
-      layoutBounds: boundsFromPolar(rootNode),
+      bounds: layoutBounds,
+      layoutBounds,
     };
   }
 
@@ -122,20 +123,18 @@ export function computeLayout(
       : layoutOrnateCartesian(displayRoot, levelGap, 0, layoutCtx, branchMap);
 
   if ((style === "cartesian" || style === "classic") && branchMap) {
-    if (style === "classic" && !viewportSpread) {
-      resolveLayoutCollisions(displayRoot, positions, layoutCtx, branchMap);
-    }
     if (viewportSpread) {
-      if (style === "cartesian") {
-        const factors = spreadFactorsForViewport(displayRoot, positions, viewportSpread);
-        spreadDescendantsFromCenter(displayRoot, positions, displayRoot.id, branchMap, factors);
-      }
-      scaleLayoutToViewport(displayRoot, positions, displayRoot.id, viewportSpread);
-      resolveLayoutCollisions(displayRoot, positions, layoutCtx, branchMap, {
-        maxIter: style === "cartesian" ? 22 : 30,
-        maxShift: 72,
-      });
-      compressLayoutToMaxExtent(displayRoot, positions, layoutSpanCap(viewportSpread));
+      applyViewportLayoutPass(
+        style,
+        displayRoot,
+        positions,
+        displayRoot.id,
+        viewportSpread,
+        layoutCtx,
+        branchMap,
+      );
+    } else if (style === "classic") {
+      resolveLayoutCollisions(displayRoot, positions, layoutCtx, branchMap);
     }
   }
 

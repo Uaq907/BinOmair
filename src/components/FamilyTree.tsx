@@ -232,7 +232,7 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
     const isPhone = width < 640;
     const depthMax = maxDepth(displayRoot);
     const density = isPhone ? 0.82 : isCompact ? 0.9 : 1;
-    const fullCanvas = layoutStyle === "cartesian" && !fitViewportInset;
+    const fullCanvas = !fitViewportInset;
     const posterBoost = layoutStyle === "cartesian" && !isPhone ? (fullCanvas ? 1.22 : 1.12) : 1;
     let gapMul = dynamicLevelGapMultiplier(siblingMax, depthMax, size, layoutStyle === "cartesian");
     if (fullCanvas && !collapsed.size && depthMax >= 5) gapMul *= 0.88;
@@ -258,12 +258,18 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
       layoutStyle === "cartesian"
         ? 98 + depthMax * 2.8 + siblingMax * 1.15
         : 88 + depthMax * 3.6 + siblingMax * 1.25;
-    const levelGap = Math.round(
+    let levelGap = Math.round(
       Math.max(layoutStyle === "cartesian" ? 92 : 98, Math.min(levelCap, levelBase)) *
         density *
         posterBoost *
         gapMul,
     );
+    if (fullCanvas && layoutStyle === "radial" && depthMax >= 5) {
+      levelGap = Math.round(levelGap * (depthMax >= 7 ? 0.76 : 0.84));
+    }
+    if (fullCanvas && layoutStyle === "classic" && !collapsed.size && depthMax >= 5) {
+      levelGap = Math.round(levelGap * 0.9);
+    }
     const layoutCtx = filteredRoot
       ? { filteredRoot, collapsed }
       : undefined;
@@ -651,11 +657,13 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
     const finishView = () => {
       if (shouldFit) {
         savedTransformRef.current = null;
-        applyTransform(true);
-        if (layoutStyle === "cartesian" && fullCanvas) {
-          window.setTimeout(() => applyTransform(true), 350);
-          window.setTimeout(() => applyTransform(true), 1800);
-        }
+        let pass = 0;
+        const runFit = () => {
+          applyTransform(true);
+          pass += 1;
+          if (pass < 6) requestAnimationFrame(runFit);
+        };
+        runFit();
         return;
       }
       if (savedTransformRef.current && restoreSavedTransform(true)) return;

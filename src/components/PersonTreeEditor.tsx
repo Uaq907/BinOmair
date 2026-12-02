@@ -17,8 +17,32 @@ type EditForm = {
   notes: string;
   showPhonePublic: boolean;
   showPhotoPublic: boolean;
+  showMotherPublic: boolean;
+  showSpousePublic: boolean;
+  showChildrenPublic: boolean;
+  showMaritalStatusPublic: boolean;
+  showDeceasedStatusPublic: boolean;
+  showDeathDatePublic: boolean;
+  showGraveNumberPublic: boolean;
   maritalStatus: string;
 };
+
+function PublicToggle({
+  label,
+  checked,
+  onChange,
+}: {
+  label: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  return (
+    <label className="flex items-center justify-between gap-2 rounded border border-[#d4af37]/30 bg-[#fffef8] px-2 py-1.5 text-[11px] text-[#5c4f3e]">
+      <span>السماح بالعرض العام — {label}</span>
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+    </label>
+  );
+}
 
 const MARITAL_OPTIONS = [
   { value: "UNKNOWN", label: "غير محدد" },
@@ -68,6 +92,13 @@ export default function PersonTreeEditor({
     notes: "",
     showPhonePublic: false,
     showPhotoPublic: true,
+    showMotherPublic: false,
+    showSpousePublic: false,
+    showChildrenPublic: false,
+    showMaritalStatusPublic: false,
+    showDeceasedStatusPublic: true,
+    showDeathDatePublic: false,
+    showGraveNumberPublic: false,
     maritalStatus: "UNKNOWN",
   });
 
@@ -94,6 +125,13 @@ export default function PersonTreeEditor({
       notes: person.notes ?? "",
       showPhonePublic: person.showPhonePublic ?? false,
       showPhotoPublic: person.showPhotoPublic ?? true,
+      showMotherPublic: person.showMotherPublic ?? false,
+      showSpousePublic: person.showSpousePublic ?? false,
+      showChildrenPublic: person.showChildrenPublic ?? false,
+      showMaritalStatusPublic: person.showMaritalStatusPublic ?? false,
+      showDeceasedStatusPublic: person.showDeceasedStatusPublic ?? true,
+      showDeathDatePublic: person.showDeathDatePublic ?? false,
+      showGraveNumberPublic: person.showGraveNumberPublic ?? false,
       maritalStatus: person.maritalStatus ?? "UNKNOWN",
     });
     setTab("view");
@@ -126,6 +164,13 @@ export default function PersonTreeEditor({
         notes: edit.notes || null,
         showPhonePublic: edit.showPhonePublic,
         showPhotoPublic: edit.showPhotoPublic,
+        showMotherPublic: edit.showMotherPublic,
+        showSpousePublic: edit.showSpousePublic,
+        showChildrenPublic: edit.showChildrenPublic,
+        showMaritalStatusPublic: edit.showMaritalStatusPublic,
+        showDeceasedStatusPublic: edit.showDeceasedStatusPublic,
+        showDeathDatePublic: edit.showDeathDatePublic,
+        showGraveNumberPublic: edit.showGraveNumberPublic,
         maritalStatus: edit.maritalStatus,
       }),
     });
@@ -482,7 +527,7 @@ function PersonViewForm({
         <div className="rounded-lg border border-[#d4af37]/40 bg-[#fff8eb] p-2.5 text-xs text-[#3d3428]">
           <p className="font-semibold text-[#14243d]">الاسم الكامل (تلقائي)</p>
           <p className="mt-1 leading-relaxed">{person.fullName}</p>
-          {person.lineagePathKey && (
+          {person.lineagePathKey && !person.fullName?.trim() && (
             <p className="mt-1 text-[10px] text-[#6b5c4a]">المسار: {person.lineagePathKey}</p>
           )}
         </div>
@@ -517,18 +562,58 @@ function PersonViewForm({
         الهاتف
         <input className="mt-1 w-full rounded border px-2 py-2" dir="ltr" value={edit.phone} onChange={(e) => setEdit({ ...edit, phone: e.target.value })} />
       </label>
+      <PublicToggle
+        label="رقم الهاتف"
+        checked={edit.showPhonePublic}
+        onChange={(showPhonePublic) => setEdit({ ...edit, showPhonePublic })}
+      />
+      <PublicToggle
+        label="الصورة الشخصية"
+        checked={edit.showPhotoPublic}
+        onChange={(showPhotoPublic) => setEdit({ ...edit, showPhotoPublic })}
+      />
+      <PublicToggle
+        label="اسم الأم"
+        checked={edit.showMotherPublic}
+        onChange={(showMotherPublic) => setEdit({ ...edit, showMotherPublic })}
+      />
+      <PublicToggle
+        label="الزوج / الزوجة"
+        checked={edit.showSpousePublic}
+        onChange={(showSpousePublic) => setEdit({ ...edit, showSpousePublic })}
+      />
+      <PublicToggle
+        label="الأبناء والبنات"
+        checked={edit.showChildrenPublic}
+        onChange={(showChildrenPublic) => setEdit({ ...edit, showChildrenPublic })}
+      />
       <label className="flex items-center gap-2">
         <input type="checkbox" checked={edit.isDeceased} onChange={(e) => setEdit({ ...edit, isDeceased: e.target.checked })} />
         متوفى
       </label>
+      <PublicToggle
+        label="حالة الشخص (حي / متوفى)"
+        checked={edit.showDeceasedStatusPublic}
+        onChange={(showDeceasedStatusPublic) => setEdit({ ...edit, showDeceasedStatusPublic })}
+      />
       {edit.isDeceased && (
         <>
           <input type="date" className="w-full rounded border px-2 py-2" value={edit.deathDate} onChange={(e) => setEdit({ ...edit, deathDate: e.target.value })} />
+          <PublicToggle
+            label="تاريخ الوفاة"
+            checked={edit.showDeathDatePublic}
+            onChange={(showDeathDatePublic) => setEdit({ ...edit, showDeathDatePublic })}
+          />
           <input
             className="w-full rounded border px-2 py-2"
             placeholder="رقم القبر"
             value={edit.graveNumber}
             onChange={(e) => setEdit({ ...edit, graveNumber: e.target.value })}
+          />
+          <PublicToggle
+            label="رقم القبر"
+            checked={edit.showGraveNumberPublic}
+            onChange={(showGraveNumberPublic) => setEdit({ ...edit, showGraveNumberPublic })}
           />
         </>
       )}
@@ -550,14 +635,11 @@ function PersonViewForm({
           ))}
         </select>
       </label>
-      <label className="flex items-center gap-2">
-        <input type="checkbox" checked={edit.showPhonePublic} onChange={(e) => setEdit({ ...edit, showPhonePublic: e.target.checked })} />
-        إظهار الهاتف في الموقع العام
-      </label>
-      <label className="flex items-center gap-2">
-        <input type="checkbox" checked={edit.showPhotoPublic} onChange={(e) => setEdit({ ...edit, showPhotoPublic: e.target.checked })} />
-        إظهار الصورة في الموقع العام
-      </label>
+      <PublicToggle
+        label="الحالة الاجتماعية"
+        checked={edit.showMaritalStatusPublic}
+        onChange={(showMaritalStatusPublic) => setEdit({ ...edit, showMaritalStatusPublic })}
+      />
       {person.siblings && person.siblings.length > 0 && (
         <div>
           <p className="mb-1 font-semibold">الإخوة</p>

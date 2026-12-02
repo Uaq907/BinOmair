@@ -78,36 +78,63 @@ export async function getPersonDetail(id: string, opts?: { publicOnly?: boolean 
     );
   }
 
+  const publicOnly = Boolean(opts?.publicOnly);
+
+  const mother =
+    publicOnly && !person.showMotherPublic ? null : person.mother;
+  const spousesFiltered =
+    publicOnly && !person.showSpousePublic ? [] : spouses;
+  const childrenFiltered =
+    publicOnly && !person.showChildrenPublic ? [] : children;
+  const showDeceased =
+    !publicOnly || person.showDeceasedStatusPublic;
+  const deathDate =
+    publicOnly && (!person.showDeathDatePublic || !showDeceased)
+      ? null
+      : person.deathDate;
+  const graveNumber =
+    publicOnly && !person.showGraveNumberPublic ? null : person.graveNumber;
+  const maritalStatus =
+    publicOnly && !person.showMaritalStatusPublic
+      ? ("UNKNOWN" as const)
+      : person.maritalStatus;
+
   return {
     id: person.id,
     firstName: person.firstName,
     treeDisplayName: person.treeDisplayName,
     gender: person.gender,
-    isDeceased: person.isDeceased,
-    deathDate: person.deathDate,
-    graveNumber: opts?.publicOnly ? null : person.graveNumber,
-    phone:
-      opts?.publicOnly && !person.showPhonePublic ? null : person.phone,
+    isDeceased: showDeceased ? person.isDeceased : false,
+    deathDate,
+    graveNumber,
+    phone: publicOnly && !person.showPhonePublic ? null : person.phone,
     photoUrl:
-      opts?.publicOnly &&
+      publicOnly &&
       person.gender === "MALE" &&
       !person.showPhotoPublic
         ? null
         : person.photoUrl,
     father: person.father,
-    mother: person.mother,
-    fatherNameText: person.fatherNameText,
-    notes: person.notes,
-    maritalStatus: person.maritalStatus,
-    children,
-    spouses,
+    mother,
+    fatherNameText: publicOnly ? null : person.fatherNameText,
+    notes: publicOnly ? null : person.notes,
+    maritalStatus,
+    children: childrenFiltered,
+    spouses: spousesFiltered,
     isTreeRoot: person.isTreeRoot,
     showPhonePublic: person.showPhonePublic,
     showPhotoPublic: person.showPhotoPublic,
-    lineagePath: lineage.path,
-    lineagePathKey: lineage.pathKey,
+    showMotherPublic: person.showMotherPublic,
+    showSpousePublic: person.showSpousePublic,
+    showChildrenPublic: person.showChildrenPublic,
+    showMaritalStatusPublic: person.showMaritalStatusPublic,
+    showDeceasedStatusPublic: person.showDeceasedStatusPublic,
+    showDeathDatePublic: person.showDeathDatePublic,
+    showGraveNumberPublic: person.showGraveNumberPublic,
+    lineagePath: publicOnly ? undefined : lineage.path,
+    lineagePathKey: publicOnly ? undefined : lineage.pathKey,
     fullName: lineage.fullName,
-    siblings,
+    siblings: publicOnly ? [] : siblings,
   };
 }
 
@@ -126,6 +153,13 @@ export type PersonInput = {
   maritalStatus?: MaritalStatus;
   showPhonePublic?: boolean;
   showPhotoPublic?: boolean;
+  showMotherPublic?: boolean;
+  showSpousePublic?: boolean;
+  showChildrenPublic?: boolean;
+  showMaritalStatusPublic?: boolean;
+  showDeceasedStatusPublic?: boolean;
+  showDeathDatePublic?: boolean;
+  showGraveNumberPublic?: boolean;
   wifeIds?: string[];
 };
 
@@ -148,6 +182,13 @@ export async function createPerson(data: PersonInput, _opts?: CreatePersonOption
       maritalStatus: data.maritalStatus ?? "UNKNOWN",
       showPhonePublic: data.showPhonePublic ?? false,
       showPhotoPublic: data.showPhotoPublic ?? true,
+      showMotherPublic: data.showMotherPublic ?? false,
+      showSpousePublic: data.showSpousePublic ?? false,
+      showChildrenPublic: data.showChildrenPublic ?? false,
+      showMaritalStatusPublic: data.showMaritalStatusPublic ?? false,
+      showDeceasedStatusPublic: data.showDeceasedStatusPublic ?? true,
+      showDeathDatePublic: data.showDeathDatePublic ?? false,
+      showGraveNumberPublic: data.showGraveNumberPublic ?? false,
     },
   });
 
@@ -190,6 +231,20 @@ export async function updatePerson(id: string, data: Partial<PersonInput>) {
     updateData.showPhonePublic = data.showPhonePublic;
   if (data.showPhotoPublic !== undefined)
     updateData.showPhotoPublic = data.showPhotoPublic;
+  if (data.showMotherPublic !== undefined)
+    updateData.showMotherPublic = data.showMotherPublic;
+  if (data.showSpousePublic !== undefined)
+    updateData.showSpousePublic = data.showSpousePublic;
+  if (data.showChildrenPublic !== undefined)
+    updateData.showChildrenPublic = data.showChildrenPublic;
+  if (data.showMaritalStatusPublic !== undefined)
+    updateData.showMaritalStatusPublic = data.showMaritalStatusPublic;
+  if (data.showDeceasedStatusPublic !== undefined)
+    updateData.showDeceasedStatusPublic = data.showDeceasedStatusPublic;
+  if (data.showDeathDatePublic !== undefined)
+    updateData.showDeathDatePublic = data.showDeathDatePublic;
+  if (data.showGraveNumberPublic !== undefined)
+    updateData.showGraveNumberPublic = data.showGraveNumberPublic;
   if (data.fatherNameText !== undefined) updateData.fatherNameText = data.fatherNameText;
   if (data.notes !== undefined) updateData.notes = data.notes;
   if (data.maritalStatus !== undefined) updateData.maritalStatus = data.maritalStatus;
