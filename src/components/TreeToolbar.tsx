@@ -6,9 +6,18 @@ import type { ReactNode, RefObject } from "react";
 type Props = {
   treeRef: RefObject<FamilyTreeHandle | null>;
   onFullscreen: () => void;
+  showAddWizard?: boolean;
+  onOpenWizard?: () => void;
+  showGedcomExport?: boolean;
 };
 
-export default function TreeToolbar({ treeRef, onFullscreen }: Props) {
+export default function TreeToolbar({
+  treeRef,
+  onFullscreen,
+  showAddWizard,
+  onOpenWizard,
+  showGedcomExport,
+}: Props) {
   return (
     <div
       className="z-20 flex shrink-0 items-center justify-start gap-1.5 overflow-x-auto border-b border-[#d4af37]/20 px-2 py-1.5 scrollbar-none md:flex-wrap md:gap-2 md:px-5 md:py-2"
@@ -17,6 +26,20 @@ export default function TreeToolbar({ treeRef, onFullscreen }: Props) {
       <ParchmentBtn label="+" title="تكبير" onClick={() => treeRef.current?.zoomIn()} />
       <ParchmentBtn label="ملاءمة" title="ملاءمة الشاشة" onClick={() => treeRef.current?.fitView()} />
       <ParchmentBtn label="الأساس" title="العودة لأساس العائلة" onClick={() => treeRef.current?.focusRoot()} />
+      {showAddWizard && onOpenWizard && (
+        <ParchmentBtn label="إضافة" title="معالج الإضافة من الفروع" onClick={onOpenWizard} />
+      )}
+      {showGedcomExport && (
+        <a
+          href="/api/gedcom/export"
+          className="flex shrink-0 items-center rounded-lg border border-[#c9baa8] px-2.5 py-2 text-xs font-semibold text-[#3d3428] md:text-sm"
+          style={{
+            background: "linear-gradient(180deg, #faf8f4 0%, #ebe4d8 55%, #e2d9cc 100%)",
+          }}
+        >
+          GEDCOM
+        </a>
+      )}
       <ParchmentBtn label="−" title="تصغير" onClick={() => treeRef.current?.zoomOut()} />
       <ParchmentBtn label="ملء" title="ملء الشاشة" onClick={onFullscreen} icon={<FullscreenIcon />} />
     </div>

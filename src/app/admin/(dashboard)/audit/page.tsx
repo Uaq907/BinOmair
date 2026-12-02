@@ -1,8 +1,11 @@
 import { prisma } from "@/lib/prisma";
+import { getSession, canManageAll } from "@/lib/auth";
+import AuditLogClient from "@/components/AuditLogClient";
 
 export const dynamic = "force-dynamic";
 
 export default async function AuditPage() {
+  const session = await getSession();
   const logs = await prisma.auditLog.findMany({
     orderBy: { createdAt: "desc" },
     take: 100,
@@ -11,18 +14,14 @@ export default async function AuditPage() {
 
   return (
     <div>
-      <h1 className="mb-6 text-2xl font-bold">سجل التعديلات</h1>
-      <div className="space-y-2 text-sm">
-        {logs.map((log) => (
-          <div key={log.id} className="rounded border bg-white p-3">
-            <strong>{log.action}</strong> — {log.entity} {log.entityId}
-            <br />
-            <span className="text-gray-500">
-              {log.user?.email ?? "—"} — {new Date(log.createdAt).toLocaleString("ar-AE")}
-            </span>
-          </div>
-        ))}
-      </div>
+      <h1 className="mb-6 text-2xl font-bold">سجل التعديلات والاسترجاع</h1>
+      <AuditLogClient
+        logs={logs.map((l) => ({
+          ...l,
+          createdAt: l.createdAt.toISOString(),
+        }))}
+        canRestore={Boolean(session && canManageAll(session.role))}
+      />
     </div>
   );
 }

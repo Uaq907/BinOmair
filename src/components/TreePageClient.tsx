@@ -22,6 +22,9 @@ import {
   sliceForExport,
 } from "@/lib/tree-ui";
 import { findFirstNodeByQuery } from "@/lib/tree-search";
+import BranchAddWizard from "@/components/BranchAddWizard";
+import { mergeChildrenIntoTree, findNodeInTree } from "@/lib/tree-lazy";
+import { applyTreePatch, type TreePatchCreateChild } from "@/lib/tree-patch";
 import { computeTreeStats } from "@/lib/tree-stats";
 import { useIsMobile } from "@/hooks/use-is-mobile";
 
@@ -61,6 +64,7 @@ export default function TreePageClient({
   const [collapsed, setCollapsed] = useState(() => defaultExplorationCollapsed(treeRoot));
   const [branchView, setBranchView] = useState<"all" | "محمد" | "علي" | "خليفة">("all");
   const [exportScope, setExportScope] = useState<"all" | "محمد" | "علي" | "خليفة">("all");
+  const [wizardOpen, setWizardOpen] = useState(false);
   const viewportRef = useRef<HTMLDivElement>(null);
   const treeRef = useRef<FamilyTreeHandle>(null);
   const isMobile = useIsMobile();
@@ -117,20 +121,15 @@ export default function TreePageClient({
     setPersonLoading(false);
   }, []);
 
-  const refreshTree = useCallback(async () => {
-    try {
-      const res = await fetch("/api/tree");
-      if (res.ok) {
-        const data = (await res.json()) as { root: D3TreeNode };
-        if (data.root) setLiveRoot(data.root);
-      } else {
-        router.refresh();
+  const refreshTree = useCallback(
+    async (patch?: TreePatchCreateChild) => {
+      if (patch) {
+        setLiveRoot((prev) => applyTreePatch(prev, patch));
       }
-    } catch {
-      router.refresh();
-    }
-    if (selectedId) await loadPerson(selectedId);
-  }, [router, selectedId, loadPerson]);
+      if (selectedId) await loadPerson(selectedId);
+    },
+    [selectedId, loadPerson],
+  );
 
   useEffect(() => {
     const q = search.trim();
@@ -150,14 +149,28 @@ export default function TreePageClient({
     return () => window.clearTimeout(t);
   }, [search, liveRoot]);
 
-  const toggleCollapse = useCallback((id: string) => {
-    setCollapsed((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  }, []);
+  const toggleCollapse = useCallback(
+    (id: string) => {
+      const node = findNodeInTree(liveRoot, id);
+      const expanding = collapsed.has(id);
+      if (expanding && node?.data.lazyUnloaded) {
+        void fetch(`/api/tree/children/${id}`)
+          .then((r) => r.json())
+          .then((data: { children?: D3TreeNode[] }) => {
+            if (data.children?.length) {
+              setLiveRoot((prev) => mergeChildrenIntoTree(prev, id, data.children!));
+            }
+          });
+      }
+      setCollapsed((prev) => {
+        const next = new Set(prev);
+        if (next.has(id)) next.delete(id);
+        else next.add(id);
+        return next;
+      });
+    },
+    [collapsed, liveRoot],
+  );
 
   const shareWhatsApp = () => {
     const url = typeof window !== "undefined" ? window.location.href : "";
@@ -231,7 +244,22 @@ export default function TreePageClient({
         showAdminLink={showAdminLink}
         backToAdmin={embedded}
       />
-      <TreeToolbar treeRef={treeRef} onFullscreen={toggleFullscreen} />
+      <TreeToolbar
+        treeRef={treeRef}
+        onFullscreen={toggleFullscreen}
+        showAddWizard={canEdit}
+        onOpenWizard={() => setWizardOpen(true)}
+        showGedcomExport
+      />
+      <BranchAddWizard
+        treeRoot={liveRoot}
+        open={wizardOpen && canEdit}
+        onClose={() => setWizardOpen(false)}
+        onSelectPerson={(id) => {
+          setWizardOpen(false);
+          void loadPerson(id);
+        }}
+      />
 
       <div className="relative min-h-0 flex-1" ref={viewportRef} data-testid="tree-viewport">
         <ParchmentBackground />

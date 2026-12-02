@@ -3,7 +3,7 @@ import type { BranchKey } from "@/lib/branch-colors";
 import type { CartesianPoint } from "@/lib/ornate-cartesian-layout";
 import { measureLayoutNode, type LayoutMeasureContext } from "@/lib/layout-node-metrics";
 
-const BOX_GAP = 18;
+const BOX_GAP = 28;
 const MAX_ITER = 120;
 
 type Box = {

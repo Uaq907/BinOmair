@@ -160,9 +160,38 @@ export async function POST(req: Request) {
     }
     const child = await createPerson(body);
     await prisma.auditLog.create({
-      data: { userId: session.id, action: "CREATE_CHILD", entity: "Person", entityId: child.id, details: body },
+      data: {
+        userId: session.id,
+        action: "CREATE_CHILD",
+        entity: "Person",
+        entityId: child.id,
+        details: { body, person: child },
+      },
     });
-    return NextResponse.json(child, { status: 201 });
+    return NextResponse.json(
+      {
+        ...child,
+        treePatch: {
+          type: "create_child",
+          parentId: body.fatherId,
+          person: {
+            id: child.id,
+            firstName: child.firstName,
+            gender: child.gender,
+            isDeceased: child.isDeceased,
+            isTreeRoot: child.isTreeRoot,
+            treeDisplayName: child.treeDisplayName,
+            photoUrl: child.photoUrl,
+            showPhotoPublic: child.showPhotoPublic,
+            fatherId: child.fatherId,
+            motherId: child.motherId,
+            siblingOrder: child.siblingOrder,
+            childCount: 0,
+          },
+        },
+      },
+      { status: 201 },
+    );
   }
 
   return NextResponse.json({ error: "إجراء غير معروف" }, { status: 400 });

@@ -23,6 +23,8 @@ export type PersonDetailView = {
   siblings?: { id: string; firstName: string; gender: string }[];
   children: { id: string; firstName: string; gender: string; isDeceased: boolean }[];
   spouses: { id: string; firstName: string }[];
+  showPhonePublic?: boolean;
+  showPhotoPublic?: boolean;
 };
 
 type Props = {
@@ -32,7 +34,7 @@ type Props = {
   onClose: () => void;
   onNavigate: (id: string) => void;
   canEdit?: boolean;
-  onRefresh?: () => void;
+  onRefresh?: (patch?: import("@/lib/tree-patch").TreePatchCreateChild) => void;
 };
 
 export default function PersonModal({

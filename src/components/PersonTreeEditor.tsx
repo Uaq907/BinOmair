@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { PersonDetailView } from "@/components/PersonModal";
+import type { TreePatchCreateChild } from "@/lib/tree-patch";
 import PersonSearchCombobox, { type PersonSearchHit } from "@/components/PersonSearchCombobox";
 
 type Tab = "view" | "child" | "spouse";
@@ -14,6 +15,8 @@ type EditForm = {
   graveNumber: string;
   fatherNameText: string;
   notes: string;
+  showPhonePublic: boolean;
+  showPhotoPublic: boolean;
 };
 
 function fatherIdForChild(person: PersonDetailView, personId: string): string | null {
@@ -29,7 +32,7 @@ type Props = {
   open: boolean;
   onClose: () => void;
   onNavigate: (id: string) => void;
-  onRefresh: () => void;
+  onRefresh: (patch?: TreePatchCreateChild) => void;
 };
 
 export default function PersonTreeEditor({
@@ -46,7 +49,7 @@ export default function PersonTreeEditor({
   const [err, setErr] = useState("");
   const [saving, setSaving] = useState(false);
 
-  const [edit, setEdit] = useState({
+  const [edit, setEdit] = useState<EditForm>({
     firstName: "",
     phone: "",
     isDeceased: false,
@@ -54,9 +57,15 @@ export default function PersonTreeEditor({
     graveNumber: "",
     fatherNameText: "",
     notes: "",
+    showPhonePublic: false,
+    showPhotoPublic: true,
   });
 
-  const [childForm, setChildForm] = useState({ firstName: "", gender: "MALE" as "MALE" | "FEMALE" });
+  const [childForm, setChildForm] = useState({
+    firstName: "",
+    gender: "MALE" as "MALE" | "FEMALE",
+    motherId: "",
+  });
   const [similarChild, setSimilarChild] = useState<
     { id: string; firstName: string; gender: string; pathLabel: string }[] | null
   >(null);
@@ -73,6 +82,8 @@ export default function PersonTreeEditor({
       graveNumber: person.graveNumber ?? "",
       fatherNameText: person.fatherNameText ?? "",
       notes: person.notes ?? "",
+      showPhonePublic: person.showPhonePublic ?? false,
+      showPhotoPublic: person.showPhotoPublic ?? true,
     });
     setTab("view");
     setMsg("");
@@ -102,6 +113,8 @@ export default function PersonTreeEditor({
         graveNumber: edit.graveNumber || null,
         fatherNameText: edit.fatherNameText || null,
         notes: edit.notes || null,
+        showPhonePublic: edit.showPhonePublic,
+        showPhotoPublic: edit.showPhotoPublic,
       }),
     });
     setSaving(false);
@@ -160,7 +173,10 @@ export default function PersonTreeEditor({
         firstName: childForm.firstName.trim(),
         gender: childForm.gender,
         fatherId,
-        motherId: person.gender === "FEMALE" ? personId : null,
+        motherId:
+          person.gender === "FEMALE"
+            ? personId
+            : childForm.motherId || null,
         confirmNewPerson,
       }),
     });
@@ -177,8 +193,8 @@ export default function PersonTreeEditor({
     }
     setSimilarChild(null);
     flash("تم إضافة الابن/البنت");
-    setChildForm({ firstName: "", gender: "MALE" });
-    onRefresh();
+    setChildForm({ firstName: "", gender: "MALE", motherId: "" });
+    onRefresh(data.treePatch as TreePatchCreateChild | undefined);
     if (data.id) onNavigate(data.id);
   };
 
@@ -313,6 +329,20 @@ export default function PersonTreeEditor({
                 <option value="MALE">ابن</option>
                 <option value="FEMALE">ابنة</option>
               </select>
+              {person.gender === "MALE" && person.spouses.length > 0 && (
+                <select
+                  className="w-full rounded border px-2 py-2"
+                  value={childForm.motherId}
+                  onChange={(e) => setChildForm({ ...childForm, motherId: e.target.value })}
+                >
+                  <option value="">الأم (اختياري)</option>
+                  {person.spouses.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.firstName}
+                    </option>
+                  ))}
+                </select>
+              )}
               {similarChild && similarChild.length > 0 && (
                 <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs">
                   <p className="mb-2 font-semibold text-amber-900">
@@ -493,6 +523,14 @@ function PersonViewForm({
       <label className="block">
         ملاحظات
         <textarea className="mt-1 w-full rounded border px-2 py-2" rows={2} value={edit.notes} onChange={(e) => setEdit({ ...edit, notes: e.target.value })} />
+      </label>
+      <label className="flex items-center gap-2">
+        <input type="checkbox" checked={edit.showPhonePublic} onChange={(e) => setEdit({ ...edit, showPhonePublic: e.target.checked })} />
+        إظهار الهاتف في الموقع العام
+      </label>
+      <label className="flex items-center gap-2">
+        <input type="checkbox" checked={edit.showPhotoPublic} onChange={(e) => setEdit({ ...edit, showPhotoPublic: e.target.checked })} />
+        إظهار الصورة في الموقع العام
       </label>
       {person.siblings && person.siblings.length > 0 && (
         <div>

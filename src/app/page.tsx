@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
   const [treeRoot, settings, session] = await Promise.all([
-    loadPublicTree(),
+    loadPublicTree({ lazy: true, maxDepth: 4 }),
     loadSiteSettings(),
     getSession(),
   ]);

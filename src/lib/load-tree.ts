@@ -1,21 +1,27 @@
 import { prisma } from "@/lib/prisma";
 import { buildForest, toD3Hierarchy, type D3TreeNode } from "@/lib/tree";
+import { buildLazyD3Tree } from "@/lib/tree-lazy";
 
-export async function loadPublicTree(): Promise<D3TreeNode | null> {
+const personSelect = {
+  id: true,
+  firstName: true,
+  gender: true,
+  isDeceased: true,
+  isTreeRoot: true,
+  treeDisplayName: true,
+  photoUrl: true,
+  showPhotoPublic: true,
+  fatherId: true,
+  motherId: true,
+  siblingOrder: true,
+} as const;
+
+export async function loadPublicTree(options?: {
+  lazy?: boolean;
+  maxDepth?: number;
+}): Promise<D3TreeNode | null> {
   const people = await prisma.person.findMany({
-    select: {
-      id: true,
-      firstName: true,
-      gender: true,
-      isDeceased: true,
-      isTreeRoot: true,
-      treeDisplayName: true,
-      photoUrl: true,
-      showPhotoPublic: true,
-      fatherId: true,
-      motherId: true,
-      siblingOrder: true,
-    },
+    select: personSelect,
   });
 
   if (!people.length) return null;
@@ -24,6 +30,10 @@ export async function loadPublicTree(): Promise<D3TreeNode | null> {
     ...p,
     displayName: p.treeDisplayName ?? p.firstName,
   }));
+
+  if (options?.lazy) {
+    return buildLazyD3Tree(enriched, options.maxDepth ?? 4);
+  }
 
   return toD3Hierarchy(buildForest(enriched));
 }

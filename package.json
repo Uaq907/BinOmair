@@ -28,6 +28,7 @@
     "tree:reimport-poster": "tsx scripts/reimport-poster-tree.ts",
     "tree:import-excel": "tsx scripts/import-excel-family.ts",
     "tree:test-lineage": "tsx scripts/test-lineage-duplicate.ts",
+    "tree:qa-requirements": "tsx scripts/qa-requirements-11.ts",
     "visual:compare": "tsx scripts/visual-compare.ts",
     "db:setup": "prisma db push && npm run db:seed",
     "db:studio": "prisma studio"

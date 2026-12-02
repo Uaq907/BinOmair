@@ -9,6 +9,7 @@ const links = [
   { href: "/admin/tree", label: "شجرة العائلة" },
   { href: "/admin/members", label: "أفراد العائلة" },
   { href: "/admin/bulk-upload", label: "رفع جماعي" },
+  { href: "/admin/relations", label: "شجرة العلاقات" },
   { href: "/admin/deceased", label: "المتوفون والقبور" },
   { href: "/admin/requests", label: "طلبات الإضافة" },
   { href: "/admin/users", label: "المستخدمون" },

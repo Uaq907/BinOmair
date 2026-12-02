@@ -11,6 +11,8 @@ export type TreePerson = {
   fatherId: string | null;
   motherId: string | null;
   siblingOrder?: number;
+  childCount?: number;
+  lazyUnloaded?: boolean;
 };
 
 export type TreeNode = TreePerson & {
