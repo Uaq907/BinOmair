@@ -5,6 +5,41 @@ import type { D3TreeNode } from "@/lib/tree";
 
 export type ViewportSpread = { w: number; h: number };
 
+/** حجم التخطيط المنطقي المرغوب لملاءمة الشاشة مع أسماء مقروءة */
+export function layoutSpanCap(viewport: ViewportSpread): number {
+  const base = Math.max(viewport.w, viewport.h, 360);
+  return base * 3.35 + 240;
+}
+
+/** يضغط إحداثيات التخطيط الكبيرة قبل zoom حتى تظهر الشجرة ضمن الإطار */
+export function compressLayoutToMaxExtent(
+  displayRoot: D3TreeNode,
+  positions: Map<string, CartesianPoint>,
+  maxSpan: number = 10_500,
+  pad = 44,
+): void {
+  const box = boundsFromCartesian(displayRoot, positions, pad);
+  const span = Math.max(box.width, box.height, 1);
+  if (span <= maxSpan) return;
+  const scale = maxSpan / span;
+  const cx = box.x + box.width / 2;
+  const cy = box.y + box.height / 2;
+  for (const [id, p] of positions) {
+    positions.set(id, {
+      x: cx + (p.x - cx) * scale,
+      y: cy + (p.y - cy) * scale,
+    });
+  }
+  const centered = boundsFromCartesian(displayRoot, positions, pad);
+  const shiftX = (centered.x + centered.width / 2);
+  const shiftY = (centered.y + centered.height / 2);
+  if (Math.abs(shiftX) > 8 || Math.abs(shiftY) > 8) {
+    for (const [id, p] of positions) {
+      positions.set(id, { x: p.x - shiftX, y: p.y - shiftY });
+    }
+  }
+}
+
 /** يضغط التخطيط الكامل ليدخل في مساحة العرض (كل الأسماء دون طي) */
 export function scaleLayoutToViewport(
   displayRoot: D3TreeNode,
@@ -49,8 +84,8 @@ export function spreadFactorsForViewport(
   const targetH = viewport.h * (1 - padY * 2);
   const sideNeed = targetW / Math.max(full.width, 280);
   const upNeed = targetH / Math.max(full.height, 240);
-  const side = Math.min(2.8, Math.max(1, sideNeed));
-  const up = Math.min(2.6, Math.max(1, upNeed));
+  const side = Math.min(1.65, Math.max(1, sideNeed));
+  const up = Math.min(1.55, Math.max(1, upNeed));
 
   return { side, up };
 }

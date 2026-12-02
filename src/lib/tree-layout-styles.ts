@@ -20,6 +20,8 @@ import type { LayoutMeasureContext } from "@/lib/layout-node-metrics";
 import type { BranchKey } from "@/lib/branch-colors";
 import { resolveLayoutCollisions } from "@/lib/layout-collision";
 import {
+  compressLayoutToMaxExtent,
+  layoutSpanCap,
   scaleLayoutToViewport,
   spreadDescendantsFromCenter,
   spreadFactorsForViewport,
@@ -120,13 +122,20 @@ export function computeLayout(
       : layoutOrnateCartesian(displayRoot, levelGap, 0, layoutCtx, branchMap);
 
   if ((style === "cartesian" || style === "classic") && branchMap) {
-    resolveLayoutCollisions(displayRoot, positions, layoutCtx, branchMap);
+    if (style === "classic" && !viewportSpread) {
+      resolveLayoutCollisions(displayRoot, positions, layoutCtx, branchMap);
+    }
     if (viewportSpread) {
       if (style === "cartesian") {
         const factors = spreadFactorsForViewport(displayRoot, positions, viewportSpread);
         spreadDescendantsFromCenter(displayRoot, positions, displayRoot.id, branchMap, factors);
       }
       scaleLayoutToViewport(displayRoot, positions, displayRoot.id, viewportSpread);
+      resolveLayoutCollisions(displayRoot, positions, layoutCtx, branchMap, {
+        maxIter: style === "cartesian" ? 22 : 30,
+        maxShift: 72,
+      });
+      compressLayoutToMaxExtent(displayRoot, positions, layoutSpanCap(viewportSpread));
     }
   }
 

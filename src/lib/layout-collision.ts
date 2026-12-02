@@ -81,7 +81,11 @@ function buildBoxes(
   return boxes;
 }
 
-function separatePair(a: Box, b: Box): { ax: number; ay: number; bx: number; by: number } | null {
+function separatePair(
+  a: Box,
+  b: Box,
+  maxShift = Number.POSITIVE_INFINITY,
+): { ax: number; ay: number; bx: number; by: number } | null {
   const overlapX = (a.w + b.w) / 2 + BOX_GAP - Math.abs(a.x - b.x);
   const overlapY = (a.h + b.h) / 2 + BOX_GAP - Math.abs(a.y - b.y);
   if (overlapX <= 0 || overlapY <= 0) return null;
@@ -92,11 +96,11 @@ function separatePair(a: Box, b: Box): { ax: number; ay: number; bx: number; by:
   const useHorizontal = bothMohammed || (!(bothAli || bothKhalifa) && overlapX < overlapY);
 
   if (useHorizontal) {
-    const push = overlapX / 2 + 0.35;
+    const push = Math.min(maxShift, overlapX / 2 + 0.35);
     const dir = a.x <= b.x ? -1 : 1;
     return { ax: a.x + push * dir, ay: a.y, bx: b.x - push * dir, by: b.y };
   }
-  const push = overlapY / 2 + 0.35;
+  const push = Math.min(maxShift, overlapY / 2 + 0.35);
   const dir = a.y <= b.y ? -1 : 1;
   return { ax: a.x, ay: a.y + push * dir, bx: b.x, by: b.y - push * dir };
 }
@@ -117,14 +121,19 @@ function shiftSubtree(
 }
 
 /** تفريق مربعات العقد المتداخلة — يُحرَّك الفرع الفرعي مع العقدة */
+export type CollisionResolveOpts = { maxIter?: number; maxShift?: number };
+
 export function resolveLayoutCollisions(
   displayRoot: D3TreeNode,
   positions: Map<string, CartesianPoint>,
   ctx: LayoutMeasureContext | undefined,
   branchMap: Map<string, BranchKey>,
+  opts?: CollisionResolveOpts,
 ): void {
+  const maxIter = Math.min(MAX_ITER, opts?.maxIter ?? MAX_ITER);
+  const maxShift = opts?.maxShift ?? Number.POSITIVE_INFINITY;
   let stale = 0;
-  for (let iter = 0; iter < MAX_ITER; iter++) {
+  for (let iter = 0; iter < maxIter; iter++) {
     const boxes = buildBoxes(displayRoot, positions, ctx, branchMap);
     let moved = false;
     for (let i = 0; i < boxes.length; i++) {
@@ -132,7 +141,7 @@ export function resolveLayoutCollisions(
         const a = boxes[i];
         const b = boxes[j];
         if (isAncestorOf(displayRoot, a.id, b.id) || isAncestorOf(displayRoot, b.id, a.id)) continue;
-        const sep = separatePair(a, b);
+        const sep = separatePair(a, b, maxShift);
         if (!sep) continue;
         const adx = sep.ax - a.x;
         const ady = sep.ay - a.y;

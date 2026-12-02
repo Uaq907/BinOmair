@@ -11,8 +11,8 @@ export function projectedLabelPx(bounds: LayoutBounds, viewport: ViewportSize, b
 
 function fitPaddingFor(viewport: ViewportSize, fullCanvas = false): number {
   if (fullCanvas) {
-    if (viewport.w < 640) return 0.92;
-    return 0.9;
+    if (viewport.w < 640) return 0.94;
+    return 0.92;
   }
   if (viewport.w < 640) return 0.9;
   if (viewport.w < 1024) return 0.82;
@@ -44,7 +44,8 @@ export function computeFitTransform(
       (viewport.w * pad) / Math.max(bounds.width, 1),
       (viewport.h * pad) / Math.max(bounds.height, 1),
     );
-    const k = Math.min(Math.max(kFit, 0.06), kMax);
+    /** لا نرفع k فوق ما يلزم لعرض الشجرة — سقف 0.06 كان يُبقي المحتوى خارج الإطار */
+    const k = Math.min(Math.max(kFit, 0.002), kMax);
     const midX = bounds.x + bounds.width / 2;
     const midY = bounds.y + bounds.height / 2;
     return {

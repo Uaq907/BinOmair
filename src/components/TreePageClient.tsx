@@ -69,7 +69,9 @@ export default function TreePageClient({
   const [personLoading, setPersonLoading] = useState(false);
   const [liveRoot, setLiveRoot] = useState(treeRoot);
   const [autoFitOnLayout, setAutoFitOnLayout] = useState(true);
-  const [collapsed, setCollapsed] = useState(() => defaultExplorationCollapsed(treeRoot));
+  const [collapsed, setCollapsed] = useState(() =>
+    embedded ? defaultExplorationCollapsed(treeRoot) : new Set<string>(),
+  );
   const [branchView, setBranchView] = useState<"all" | "محمد" | "علي" | "خليفة">("all");
   const [exportScope, setExportScope] = useState<"all" | "محمد" | "علي" | "خليفة">("all");
   const [wizardOpen, setWizardOpen] = useState(false);
@@ -79,6 +81,14 @@ export default function TreePageClient({
   useEffect(() => {
     setLiveRoot(treeRoot);
   }, [treeRoot]);
+
+  useEffect(() => {
+    if (embedded) return;
+    setCollapsed(new Set());
+    setAutoFitOnLayout(true);
+    const t = window.setTimeout(() => treeRef.current?.fitView(), 700);
+    return () => clearTimeout(t);
+  }, [embedded, layoutStyle, liveRoot.id]);
 
   useEffect(() => {
     try {
@@ -206,12 +216,6 @@ export default function TreePageClient({
     [collapsed, liveRoot],
   );
 
-  const shareWhatsApp = () => {
-    const url = typeof window !== "undefined" ? window.location.href : "";
-    const text = encodeURIComponent(`${siteTitle}\n${url}`);
-    window.open(`https://wa.me/?text=${text}`, "_blank", "noopener,noreferrer");
-  };
-
   const toggleFullscreen = async () => {
     const el = viewportRef.current;
     if (!el) return;
@@ -319,13 +323,6 @@ export default function TreePageClient({
             showSidePanels ? { horizontal: isMobile ? 20 : 200, vertical: 72 } : undefined
           }
         />
-        <button
-          type="button"
-          onClick={shareWhatsApp}
-          className="absolute bottom-[max(1rem,env(safe-area-inset-bottom))] left-3 z-10 rounded-full bg-emerald-600 px-3 py-2.5 text-xs text-white shadow-lg hover:bg-emerald-500 md:bottom-4 md:left-4 md:text-sm"
-        >
-          واتساب
-        </button>
       </div>
 
       <p className="shrink-0 bg-[#f4efe6] px-2 py-1.5 text-center text-[10px] leading-snug text-[#6b5c4a] md:text-xs">

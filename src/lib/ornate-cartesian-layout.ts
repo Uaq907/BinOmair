@@ -3,7 +3,6 @@ import type { D3TreeNode } from "@/lib/tree";
 import { branchForFirstName, type BranchKey } from "@/lib/branch-colors";
 import { nodeHeight, nodeWidth, tierForDepth } from "@/lib/tree-node-size";
 import { layoutBranchPosterTiers } from "@/lib/poster-tier-layout";
-import { resolveLayoutCollisions } from "@/lib/layout-collision";
 import type { LayoutMeasureContext } from "@/lib/layout-node-metrics";
 import { allocateMainBranchSectors } from "@/lib/branch-allocation";
 import { mainBranchStemLength } from "@/lib/layout-hub-stem";
@@ -119,12 +118,8 @@ export function layoutOrnateCartesian(
 
   allocateMainBranchSectors(treeRoot, branchMains, out);
 
-  if (branchMap) {
-    resolveLayoutCollisions(treeRoot, out, ctx, branchMap);
-  }
-
   if (branchMains.length > 1) {
-    for (let pass = 0; pass < 10; pass++) {
+    for (let pass = 0; pass < 6; pass++) {
       const boxes = branchMains.map((b) => ({
         ...b,
         box: subtreeBBox(b.node, out, 36),
@@ -150,13 +145,6 @@ export function layoutOrnateCartesian(
         }
       }
     }
-    if (branchMap) {
-      resolveLayoutCollisions(treeRoot, out, ctx, branchMap);
-      allocateMainBranchSectors(treeRoot, branchMains, out);
-      resolveLayoutCollisions(treeRoot, out, ctx, branchMap);
-    }
-  } else if (branchMap) {
-    resolveLayoutCollisions(treeRoot, out, ctx, branchMap);
   }
 
   return out;
