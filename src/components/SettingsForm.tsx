@@ -37,7 +37,9 @@ export default function SettingsForm({ initial }: { initial: Settings }) {
   const selectedLayout = TREE_LAYOUT_OPTIONS.find((o) => o.value === form.treeLayoutStyle);
 
   return (
-    <div className="max-w-lg space-y-4 rounded-xl border bg-white p-6">
+    <div className="max-w-lg space-y-6 rounded-xl border bg-white p-6">
+      <section id="general" className="scroll-mt-24 space-y-4">
+        <h2 className="text-base font-bold text-[#14243d]">الإعدادات العامة</h2>
       <label className="block text-sm">
         عنوان الموقع
         <input
@@ -46,7 +48,10 @@ export default function SettingsForm({ initial }: { initial: Settings }) {
           onChange={(e) => setForm({ ...form, siteTitle: e.target.value })}
         />
       </label>
+      </section>
 
+      <section id="tree" className="scroll-mt-24 space-y-4 border-t pt-4">
+      <h2 className="text-base font-bold text-[#14243d]">إعدادات الشجرة</h2>
       <fieldset className="block text-sm">
         <legend className="mb-2 font-semibold text-gray-800">شكل الشجرة — لوحة الإدارة (افتراضي)</legend>
         <select
@@ -79,7 +84,10 @@ export default function SettingsForm({ initial }: { initial: Settings }) {
           ))}
         </select>
       </fieldset>
+      </section>
 
+      <section id="privacy" className="scroll-mt-24 space-y-3 border-t pt-4">
+      <h2 className="text-base font-bold text-[#14243d]">إعدادات الخصوصية</h2>
       <label className="flex items-center gap-2 text-sm">
         <input
           type="checkbox"
@@ -96,12 +104,25 @@ export default function SettingsForm({ initial }: { initial: Settings }) {
         />
         إظهار أرقام الهواتف للزوار
       </label>
-      <div className="flex gap-2">
-        <button type="button" onClick={save} className="rounded bg-blue-600 px-4 py-2 text-white">
-          حفظ الإعدادات
-        </button>
-        <button type="button" onClick={backup} className="rounded border px-4 py-2">
+      </section>
+
+      <section id="backup" className="scroll-mt-24 space-y-3 border-t pt-4">
+        <h2 className="text-base font-bold text-[#14243d]">النسخ الاحتياطي</h2>
+        <p className="text-xs text-gray-600">
+          يصدّر JSON كامل. الاسترجاع الجزئي للسجلات يتم من{" "}
+          <a href="/admin/audit" className="text-blue-700 underline">
+            سجل التعديلات
+          </a>
+          .
+        </p>
+        <button type="button" onClick={backup} className="rounded border border-[#c9a227] px-4 py-2 text-[#14243d]">
           نسخ احتياطي JSON
+        </button>
+      </section>
+
+      <div className="flex gap-2 border-t pt-4">
+        <button type="button" onClick={save} className="rounded bg-[#1a2f4d] px-4 py-2 text-white">
+          حفظ الإعدادات
         </button>
       </div>
       {msg && <p className="text-sm text-green-700">{msg}</p>}

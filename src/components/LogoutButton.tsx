@@ -2,19 +2,25 @@
 
 import { useRouter } from "next/navigation";
 
-export default function LogoutButton() {
+type Props = {
+  className?: string;
+  compact?: boolean;
+};
+
+export default function LogoutButton({ className = "", compact }: Props) {
   const router = useRouter();
   return (
     <button
       type="button"
-      className="mt-2 w-full rounded px-2 py-1.5 text-right text-red-600 hover:bg-red-50"
+      title="تسجيل الخروج"
+      className={`mt-2 w-full rounded-lg px-2 py-1.5 text-sm text-red-300 hover:bg-red-950/40 ${compact ? "text-center" : "text-right"} ${className}`}
       onClick={async () => {
         await fetch("/api/auth/logout", { method: "POST" });
         router.push("/admin/login");
         router.refresh();
       }}
     >
-      خروج
+      {compact ? "⎋" : "تسجيل الخروج"}
     </button>
   );
 }

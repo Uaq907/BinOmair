@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import SettingsForm from "@/components/SettingsForm";
+import SettingsScrollAnchor from "@/components/SettingsScrollAnchor";
 import ChangePasswordForm from "@/components/ChangePasswordForm";
 import { getSession, canManageAll } from "@/lib/auth";
 
@@ -18,7 +19,8 @@ export default async function SettingsPage() {
 
   return (
     <div>
-      <h1 className="mb-6 text-2xl font-bold">الإعدادات والحساب</h1>
+      <SettingsScrollAnchor />
+      <h1 className="mb-6 text-2xl font-bold text-[#14243d]">الإعدادات والحساب</h1>
       <ChangePasswordForm />
       {isSuper && settings && (
         <SettingsForm
