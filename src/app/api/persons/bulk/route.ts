@@ -2,24 +2,55 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getSession, canEditFamily } from "@/lib/auth";
 import {
-  BULK_CSV_TEMPLATE,
   commitBulkImport,
   previewBulkImport,
   type BulkRowPreview,
 } from "@/lib/bulk-person-import";
 import { createPerson, type PersonInput } from "@/lib/person-service";
+import { prisma } from "@/lib/prisma";
+import { buildBulkTemplateXlsx, buildPersonsExportXlsx, xlsxBufferToCsvText } from "@/lib/xlsx-bulk";
 
-export async function GET() {
+export async function GET(req: Request) {
   const session = await getSession();
   if (!session || !canEditFamily(session.role)) {
     return NextResponse.json({ error: "غير مصرح" }, { status: 401 });
   }
 
-  return new NextResponse(BULK_CSV_TEMPLATE, {
+  const { searchParams } = new URL(req.url);
+  const mode = searchParams.get("mode");
+
+  if (mode === "export") {
+    const people = await prisma.person.findMany({
+      orderBy: { firstName: "asc" },
+      select: {
+        id: true,
+        firstName: true,
+        gender: true,
+        fatherId: true,
+        motherId: true,
+        fatherNameText: true,
+        phone: true,
+        notes: true,
+        isDeceased: true,
+        deathDate: true,
+        graveNumber: true,
+      },
+    });
+    const xlsx = buildPersonsExportXlsx(people);
+    return new NextResponse(new Uint8Array(xlsx), {
+      headers: {
+        "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "Content-Disposition": 'attachment; filename="binomair-family-export.xlsx"',
+        "Cache-Control": "no-store",
+      },
+    });
+  }
+
+  const xlsx = buildBulkTemplateXlsx();
+  return new NextResponse(new Uint8Array(xlsx), {
     headers: {
-      "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition":
-        'attachment; filename="binomair-bulk-template.csv"; filename*=UTF-8\'\'%D9%86%D9%85%D9%88%D8%B0%D8%AC-%D8%B1%D9%81%D8%B9-%D8%A7%D9%84%D8%A3%D9%81%D8%B1%D8%A7%D8%AF.csv',
+      "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "Content-Disposition": 'attachment; filename="binomair-import-template.xlsx"',
       "Cache-Control": "no-store",
     },
   });
@@ -62,7 +93,20 @@ export async function POST(req: Request) {
     if (!(file instanceof File)) {
       return NextResponse.json({ error: "لم يُرفع ملف" }, { status: 400 });
     }
-    csvText = await file.text();
+    const lower = file.name.toLowerCase();
+    if (lower.endsWith(".xlsx") || lower.endsWith(".xls")) {
+      const buf = await file.arrayBuffer();
+      try {
+        csvText = xlsxBufferToCsvText(buf);
+      } catch {
+        return NextResponse.json({ error: "تعذر قراءة ملف Excel — استخدم النموذج الرسمي .xlsx" }, { status: 400 });
+      }
+    } else {
+      return NextResponse.json(
+        { error: "يُقبل ملف Excel (.xlsx) فقط" },
+        { status: 400 },
+      );
+    }
   } else {
     const body = await req.json();
     if (body.action === "commit") {

@@ -31,6 +31,28 @@ export default function BulkPersonUpload() {
     return c;
   }, [previews]);
 
+  const saveBlobDownload = async (url: string, filename: string) => {
+    const res = await fetch(url, { credentials: "same-origin" });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      setResult((data as { error?: string }).error ?? "تعذر التنزيل");
+      return;
+    }
+    const blob = await res.blob();
+    const objectUrl = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = objectUrl;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(objectUrl);
+  };
+
+  const downloadTemplate = () =>
+    void saveBlobDownload("/api/persons/bulk", "binomair-import-template.xlsx");
+
+  const downloadExport = () =>
+    void saveBlobDownload("/api/persons/bulk?mode=export", "binomair-family-export.xlsx");
+
   const runPreview = async () => {
     if (!file) return;
     setLoading(true);
@@ -57,43 +79,6 @@ export default function BulkPersonUpload() {
       else next.add(line);
       return next;
     });
-  };
-
-  const saveBlobDownload = (blob: Blob, filename: string) => {
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = filename;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
-
-  const downloadTemplate = async () => {
-    try {
-      const res = await fetch("/api/persons/bulk", { method: "GET", credentials: "same-origin" });
-      if (res.ok) {
-        saveBlobDownload(await res.blob(), "binomair-bulk-template.csv");
-        return;
-      }
-      const fallback = await fetch("/api/templates/bulk-csv");
-      if (fallback.ok) {
-        saveBlobDownload(await fallback.blob(), "binomair-bulk-template.csv");
-        return;
-      }
-      const data = await res.json().catch(() => ({}));
-      setResult((data as { error?: string }).error ?? "تعذر تنزيل النموذج");
-    } catch {
-      setResult("تعذر التنزيل — جرّب زر «للإكسل»");
-    }
-  };
-
-  const downloadTemplateForExcel = async () => {
-    const res = await fetch("/api/templates/bulk-csv?format=excel");
-    if (!res.ok) {
-      setResult("تعذر تنزيل نموذج الإكسل");
-      return;
-    }
-    saveBlobDownload(await res.blob(), "binomair-bulk-template.csv");
   };
 
   const runCommit = async () => {
@@ -141,34 +126,34 @@ export default function BulkPersonUpload() {
   return (
     <div className="space-y-6">
       <section className="rounded-xl border bg-white p-4">
-        <h2 className="mb-2 text-lg font-bold">1) تحميل النموذج</h2>
+        <h2 className="mb-2 text-lg font-bold">1) نموذج وتصدير Excel</h2>
         <p className="mb-3 text-sm text-gray-600">
-          الأعمدة: الاسم، الجنس، معرف الأب/الأم أو اسم الأب/الأم، ملاحظات، وفاة، إلخ. إذا ظهرت
-          العربية مربعات في Excel استخدم زر «للإكسل (Unicode)».
+          الاستيراد والتصدير بصيغة <strong>.xlsx</strong> فقط. النموذج يحتوي الأعمدة: الاسم، الجنس،
+          معرفات الأب/الأم، وغيرها.
         </p>
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
-            onClick={() => void downloadTemplate()}
-            className="rounded-lg bg-blue-700 px-4 py-2 text-sm text-white hover:bg-blue-800"
+            onClick={downloadTemplate}
+            className="rounded-lg bg-[#1a2f4d] px-4 py-2 text-sm text-white hover:bg-[#14243d]"
           >
-            تنزيل نموذج CSV (UTF-8)
+            تنزيل نموذج الاستيراد (.xlsx)
           </button>
           <button
             type="button"
-            onClick={() => void downloadTemplateForExcel()}
-            className="rounded-lg border border-blue-700 px-4 py-2 text-sm text-blue-800 hover:bg-blue-50"
+            onClick={downloadExport}
+            className="rounded-lg border border-[#c9a227] px-4 py-2 text-sm text-[#1a2f4d] hover:bg-[#faf8f4]"
           >
-            تنزيل للإكسل (Unicode)
+            تصدير جميع الأفراد (.xlsx)
           </button>
         </div>
       </section>
 
       <section className="rounded-xl border bg-white p-4">
-        <h2 className="mb-2 text-lg font-bold">2) رفع الملف ومعاينة</h2>
+        <h2 className="mb-2 text-lg font-bold">2) استيراد من Excel</h2>
         <input
           type="file"
-          accept=".csv,text/csv"
+          accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
           className="mb-3 block w-full text-sm"
           onChange={(e) => setFile(e.target.files?.[0] ?? null)}
         />
@@ -177,7 +162,7 @@ export default function BulkPersonUpload() {
             type="button"
             disabled={!file || loading}
             onClick={runPreview}
-            className="rounded-lg border border-blue-700 px-4 py-2 text-sm text-blue-900 disabled:opacity-50"
+            className="rounded-lg border border-[#1a2f4d] px-4 py-2 text-sm text-[#1a2f4d] disabled:opacity-50"
           >
             معاينة
           </button>
@@ -185,9 +170,9 @@ export default function BulkPersonUpload() {
             type="button"
             disabled={!previews.length || loading}
             onClick={runCommit}
-            className="rounded-lg bg-green-700 px-4 py-2 text-sm text-white disabled:opacity-50"
+            className="rounded-lg bg-emerald-800 px-4 py-2 text-sm text-white disabled:opacity-50"
           >
-            تنفيذ الرفع
+            تنفيذ الاستيراد
           </button>
         </div>
       </section>

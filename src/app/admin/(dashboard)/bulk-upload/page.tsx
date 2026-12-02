@@ -1,7 +1,6 @@
 import { redirect } from "next/navigation";
 import { getSession, canEditFamily } from "@/lib/auth";
 import BulkPersonUpload from "@/components/BulkPersonUpload";
-import GedcomImportPanel from "@/components/GedcomImportPanel";
 
 export const dynamic = "force-dynamic";
 
@@ -10,18 +9,18 @@ export default async function BulkUploadPage() {
   if (!session) redirect("/admin/login");
   if (!canEditFamily(session.role)) {
     return (
-      <p className="text-red-600">ليس لديك صلاحية رفع جماعي. تواصل مع المشرف.</p>
+      <p className="text-red-600">ليس لديك صلاحية استيراد/تصدير. تواصل مع المشرف.</p>
     );
   }
 
   return (
     <div>
-      <h1 className="mb-2 text-2xl font-bold">رفع جماعي للأفراد</h1>
+      <h1 className="mb-2 text-2xl font-bold">الاستيراد والتصدير (Excel)</h1>
       <p className="mb-6 text-sm text-gray-600">
-        أضف عدة أفراد دفعة واحدة عبر ملف CSV. الصفوف خارج نطاق أسرتك تُرسل كطلبات مراجعة للمشرف.
+        استيراد وتصدير الأفراد بملفات <strong>Excel (.xlsx)</strong> فقط — إضافة آمنة دون حذف
+        البيانات الحالية.
       </p>
       <BulkPersonUpload />
-      <GedcomImportPanel />
     </div>
   );
 }

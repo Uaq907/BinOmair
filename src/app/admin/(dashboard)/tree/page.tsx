@@ -1,5 +1,5 @@
 import TreePageClient from "@/components/TreePageClient";
-import { getSession, canEditFamily } from "@/lib/auth";
+import { getSession } from "@/lib/auth";
 import { loadPublicTree, loadSiteSettings } from "@/lib/load-tree";
 import { resolveInitialTreeLayout } from "@/lib/user-tree-layout";
 import Link from "next/link";
@@ -51,7 +51,6 @@ export default async function AdminTreePage() {
       showSidePanels={false}
       treeLayoutStyle={initialLayout}
       persistLayoutPreference
-      showGedcomExport={canEditFamily(session.role)}
     />
   );
 }

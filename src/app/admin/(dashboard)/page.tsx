@@ -22,15 +22,15 @@ export default async function AdminDashboardPage() {
     <div>
       <h1 className="mb-6 text-2xl font-bold">الإحصائيات</h1>
       <div className="mb-6 rounded-xl border border-blue-100 bg-blue-50 p-4 text-sm">
-        <p className="font-medium text-blue-900">رفع جماعي للأفراد</p>
+        <p className="font-medium text-blue-900">الاستيراد والتصدير (Excel)</p>
         <p className="mt-1 text-blue-800">
-          حمّل نموذج CSV، املأه، ثم ارفعه للمعاينة والإضافة أو إرسال طلبات المراجعة.
+          حمّل نموذج .xlsx، املأه، ثم ارفعه للمعاينة والإضافة أو إرسال طلبات المراجعة.
         </p>
         <Link
           href="/admin/bulk-upload"
           className="mt-3 inline-block rounded-lg bg-blue-700 px-4 py-2 text-white hover:bg-blue-800"
         >
-          فتح صفحة الرفع الجماعي
+          فتح صفحة Excel
         </Link>
       </div>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

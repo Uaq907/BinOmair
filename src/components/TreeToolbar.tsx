@@ -1,7 +1,6 @@
 "use client";
 
 import type { FamilyTreeHandle } from "@/components/FamilyTree";
-import GedcomExportButton from "@/components/GedcomExportButton";
 import TreeLayoutSwitcher from "@/components/TreeLayoutSwitcher";
 import type { TreeLayoutStyle } from "@/lib/tree-layout-styles";
 import type { ReactNode, RefObject } from "react";
@@ -13,9 +12,6 @@ type Props = {
   onLayoutStyleChange?: (style: TreeLayoutStyle) => void;
   showAddWizard?: boolean;
   onOpenWizard?: () => void;
-  showGedcomExport?: boolean;
-  /** تصدير عام للزوار (بدون جلسة مشرف) */
-  gedcomPublicExport?: boolean;
 };
 
 export default function TreeToolbar({
@@ -25,8 +21,6 @@ export default function TreeToolbar({
   onLayoutStyleChange,
   showAddWizard,
   onOpenWizard,
-  showGedcomExport,
-  gedcomPublicExport,
 }: Props) {
   return (
     <div
@@ -42,7 +36,6 @@ export default function TreeToolbar({
       {showAddWizard && onOpenWizard && (
         <ParchmentBtn label="إضافة" title="معالج الإضافة من الفروع" onClick={onOpenWizard} />
       )}
-      {showGedcomExport && <GedcomExportButton publicExport={gedcomPublicExport} />}
       <ParchmentBtn label="−" title="تصغير" onClick={() => treeRef.current?.zoomOut()} />
       <ParchmentBtn label="ملء" title="ملء الشاشة" onClick={onFullscreen} icon={<FullscreenIcon />} />
     </div>

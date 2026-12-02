@@ -46,7 +46,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
       {
         href: "/admin/tree",
         label: "شجرة العائلة",
-        detail: "عرض تفاعلي، تخطيطات، إضافة من الفروع، تصدير GEDCOM",
+        detail: "عرض تفاعلي، تخطيطات، إضافة من الفروع",
         access: "session",
       },
       {
@@ -77,7 +77,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
       {
         href: "/admin/bulk-upload",
         label: "الاستيراد والتصدير",
-        detail: "رفع CSV جماعي واستيراد GEDCOM (إضافة فقط)",
+        detail: "استيراد وتصدير Excel (.xlsx) — إضافة آمنة",
         access: "editFamily",
       },
       {
