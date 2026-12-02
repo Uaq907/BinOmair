@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getPersonDetail, updatePerson, type PersonInput } from "@/lib/person-service";
 import { getSession, canEditFamily, canManageAll } from "@/lib/auth";
 import { canEditPerson } from "@/lib/permissions";
+import { revalidateTreePages } from "@/lib/revalidate-tree";
 import { prisma } from "@/lib/prisma";
 import { z } from "zod";
 
@@ -86,6 +87,7 @@ export async function PATCH(
     },
   });
 
+  revalidateTreePages();
   return NextResponse.json(person);
 }
 

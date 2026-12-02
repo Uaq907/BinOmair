@@ -5,6 +5,7 @@ import { findSimilarPersons } from "@/lib/person-similar";
 import { getSession, canEditFamily, canModerate } from "@/lib/auth";
 import { canCreateUnderParent } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
+import { revalidateTreePages } from "@/lib/revalidate-tree";
 
 const createSchema = z.object({
   firstName: z.string().min(1),
@@ -102,6 +103,7 @@ export async function POST(req: Request) {
         details: body,
       },
     });
+    revalidateTreePages();
     return NextResponse.json(person, { status: 201 });
   } catch (e) {
     const message = e instanceof Error ? e.message : "فشل الإنشاء";

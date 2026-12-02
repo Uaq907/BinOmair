@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import RelationsGraphPanel, { type RelationsPayload } from "@/components/RelationsGraphPanel";
+import RelationsRelatedPeople from "@/components/RelationsRelatedPeople";
+import RelationsPersonEditInline from "@/components/RelationsPersonEditInline";
 import PersonSearchCombobox, { type PersonSearchHit } from "@/components/PersonSearchCombobox";
 import RelationsFatherChildPicker from "@/components/RelationsFatherChildPicker";
 
@@ -56,9 +58,7 @@ export default function RelationsPersonHub({
 
   const [linkKind, setLinkKind] = useState<RelKind | null>(null);
   const [linkMode, setLinkMode] = useState<"search" | "father_child">("search");
-
-  const [editName, setEditName] = useState("");
-  const [editFatherText, setEditFatherText] = useState("");
+  const [linkManual, setLinkManual] = useState(false);
 
   const flash = (text: string, isErr = false) => {
     if (isErr) setErr(text);
@@ -69,27 +69,27 @@ export default function RelationsPersonHub({
     }, 4500);
   };
 
-  const load = () => {
-    setLoading(true);
+  const load = (soft = false) => {
+    if (!soft) setLoading(true);
     fetch(`/api/relations/${personId}`)
       .then((r) => r.json())
       .then((d) => setData(d as RelationsPayload))
-      .finally(() => setLoading(false));
+      .finally(() => {
+        if (!soft) setLoading(false);
+      });
   };
 
   useEffect(() => {
-    load();
-    setScreen("menu");
-    setAddKind(null);
-    setLinkKind(null);
+    load(reloadKey > 0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [personId, reloadKey]);
 
   useEffect(() => {
-    if (!data) return;
-    setEditName(data.firstName);
-    setEditFatherText(data.fatherNameText ?? "");
-  }, [data]);
+    setScreen("menu");
+    setAddKind(null);
+    setLinkKind(null);
+    setLinkManual(false);
+  }, [personId]);
 
   const resetAdd = () => {
     setAddKind(null);
@@ -102,7 +102,10 @@ export default function RelationsPersonHub({
   const resetLink = () => {
     setLinkKind(null);
     setLinkMode("search");
+    setLinkManual(false);
   };
+
+  const canEditThis = data?.canEditThisPerson ?? canEdit;
 
   const fatherIdForChild = (): string | null => {
     if (!data) return null;
@@ -111,9 +114,10 @@ export default function RelationsPersonHub({
     return spouse?.id ?? null;
   };
 
-  const runAdd = async () => {
-    if (!data || !addKind) return;
-    if (addKind === "son" || addKind === "daughter") {
+  const runAdd = async (kindOverride?: RelKind) => {
+    const kind = kindOverride ?? addKind;
+    if (!data || !kind) return;
+    if (kind === "son" || kind === "daughter") {
       const fatherId = fatherIdForChild();
       if (!fatherId) {
         flash("لا يمكن إضافة ابن/ابنة — اربط زوجاً أولاً أو اختر أباً (ذكر)", true);
@@ -125,7 +129,7 @@ export default function RelationsPersonHub({
         body: JSON.stringify({
           action: "create_child",
           firstName: newFirstName.trim(),
-          gender: addKind === "son" ? "MALE" : "FEMALE",
+          gender: kind === "son" ? "MALE" : "FEMALE",
           fatherId,
           motherId: data.gender === "FEMALE" ? personId : motherId || null,
           confirmNewPerson: true,
@@ -142,8 +146,70 @@ export default function RelationsPersonHub({
       onReload();
       return;
     }
-    if (addKind === "husband" || addKind === "wife" || addKind === "external") {
-      const gender = addKind === "husband" ? "MALE" : "FEMALE";
+    if (kind === "father" && !data.fatherId) {
+      const res = await fetch("/api/persons", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          firstName: newFirstName.trim(),
+          gender: "MALE",
+          fatherId: null,
+          confirmNewPerson: true,
+        }),
+      });
+      const created = await res.json();
+      if (!res.ok) {
+        flash(created.error ?? "فشل الإضافة", true);
+        return;
+      }
+      const link = await fetch(`/api/persons/${personId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ fatherId: created.id }),
+      });
+      if (!link.ok) {
+        flash((await link.json()).error ?? "فشل الربط", true);
+        return;
+      }
+      flash("تمت إضافة الأب وربطه");
+      resetAdd();
+      setScreen("menu");
+      onReload();
+      return;
+    }
+    if (kind === "mother") {
+      const res = await fetch("/api/persons", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          firstName: newFirstName.trim(),
+          gender: "FEMALE",
+          fatherId: null,
+          confirmNewPerson: true,
+        }),
+      });
+      const created = await res.json();
+      if (!res.ok) {
+        flash(created.error ?? "فشل الإضافة", true);
+        return;
+      }
+      const link = await fetch(`/api/persons/${personId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ motherId: created.id }),
+      });
+      if (!link.ok) {
+        flash((await link.json()).error ?? "فشل الربط", true);
+        return;
+      }
+      flash("تمت إضافة الأم وربطها");
+      resetAdd();
+      setScreen("menu");
+      onReload();
+      return;
+    }
+    if (kind === "husband" || kind === "wife" || kind === "external") {
+      const gender = kind === "husband" ? "MALE" : "FEMALE";
       const res = await fetch("/api/persons/relations", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -238,22 +304,10 @@ export default function RelationsPersonHub({
     onReload();
   };
 
-  const saveEdit = async () => {
-    const res = await fetch(`/api/persons/${personId}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        firstName: editName.trim(),
-        fatherNameText: editFatherText.trim() || null,
-      }),
-    });
-    if (!res.ok) {
-      flash((await res.json()).error ?? "فشل الحفظ", true);
-      return;
-    }
-    flash("تم الحفظ");
-    setScreen("menu");
-    onReload();
+  const openLinkManual = () => {
+    setLinkManual(true);
+    setNewFirstName("");
+    setNewFatherText("");
   };
 
   if (loading || !data) {
@@ -265,7 +319,22 @@ export default function RelationsPersonHub({
       <header className="rounded-xl border bg-white p-4">
         <h2 className="text-lg font-bold text-[#14243d]">{data.patronymicTree.fullName}</h2>
         <p className="text-xs text-gray-500">{data.patronymicTree.pathKey}</p>
+        {data.inLineageWarning && (
+          <p className="mt-2 rounded bg-amber-50 px-2 py-1 text-xs text-amber-900">{data.inLineageWarning}</p>
+        )}
       </header>
+
+      {screen === "menu" && (
+        <section className="rounded-xl border bg-white p-4">
+          <h3 className="mb-2 text-sm font-bold text-[#14243d]">الأشخاص المرتبطون</h3>
+          <RelationsRelatedPeople
+            people={data.relatedPeople ?? []}
+            canEditGlobal={canEdit}
+            onRefresh={() => onReload()}
+            onOpenPerson={onPersonChange}
+          />
+        </section>
+      )}
 
       {screen === "menu" && canEdit && (
         <div className="grid gap-2 sm:grid-cols-2">
@@ -273,7 +342,7 @@ export default function RelationsPersonHub({
             [
               ["add", "إضافة شخص جديد"],
               ["link", "ربط شخص موجود"],
-              ["edit", "تعديل البيانات"],
+              ["edit", "تعديل هذا الشخص"],
               ["view", "عرض العلاقات"],
             ] as const
           ).map(([id, label]) => (
@@ -318,31 +387,19 @@ export default function RelationsPersonHub({
       {screen === "edit" && (
         <div className="rounded-xl border bg-white p-4">
           <ScreenBack onBack={() => setScreen("menu")} />
-          <label className="block text-sm">
-            الاسم الأول
-            <input
-              className="mt-1 w-full rounded border px-2 py-2"
-              value={editName}
-              onChange={(e) => setEditName(e.target.value)}
-            />
-          </label>
-          {!data.fatherId && (
-            <label className="mt-3 block text-sm">
-              اسم الأب (نص — خارج الشجرة)
-              <input
-                className="mt-1 w-full rounded border px-2 py-2"
-                value={editFatherText}
-                onChange={(e) => setEditFatherText(e.target.value)}
-              />
-            </label>
-          )}
-          <button
-            type="button"
-            className="mt-4 rounded bg-[#1a2f4d] px-4 py-2 text-sm text-white"
-            onClick={() => void saveEdit()}
-          >
-            حفظ
-          </button>
+          <RelationsPersonEditInline
+            personId={personId}
+            initialFirstName={data.firstName}
+            initialFatherText={data.fatherNameText}
+            hasFatherInTree={Boolean(data.fatherId)}
+            canEdit={canEditThis}
+            onCancel={() => setScreen("menu")}
+            onSaved={() => {
+              flash("تم الحفظ — تُحدَّث أسماء الأحفاد في المسارات تلقائياً");
+              setScreen("menu");
+              onReload();
+            }}
+          />
         </div>
       )}
 
@@ -361,7 +418,7 @@ export default function RelationsPersonHub({
             <>
               <p className="mb-2 text-sm font-semibold">اختر نوع العلاقة</p>
               <div className="grid gap-2">
-                {(["son", "daughter", "wife", "husband", "external"] as RelKind[]).map((k) => (
+                {(["son", "daughter", "wife", "husband", "father", "mother", "external"] as RelKind[]).map((k) => (
                   <button
                     key={k}
                     type="button"
@@ -459,18 +516,21 @@ export default function RelationsPersonHub({
                   gender={linkKind === "wife" ? "FEMALE" : "MALE"}
                   placeholder="بحث بالاسم الأول أو النسب الكامل…"
                   onPick={(h) => void linkSpouse(h)}
+                  onManualCreate={openLinkManual}
                 />
               ) : linkKind === "father" ? (
                 <PersonSearchCombobox
                   gender="MALE"
                   placeholder="ابحث عن الأب بالاسم الكامل…"
                   onPick={(h) => void linkParent(h.id, "father")}
+                  onManualCreate={openLinkManual}
                 />
               ) : linkKind === "mother" ? (
                 <PersonSearchCombobox
                   gender="FEMALE"
                   placeholder="ابحث عن الأم…"
                   onPick={(h) => void linkParent(h.id, "mother")}
+                  onManualCreate={openLinkManual}
                 />
               ) : linkMode === "father_child" ? (
                 <RelationsFatherChildPicker onPickChild={(id) => void linkChild(id)} />
@@ -479,7 +539,43 @@ export default function RelationsPersonHub({
                   gender={linkKind === "daughter" ? "FEMALE" : "MALE"}
                   placeholder="بحث بالاسم أو النسب الكامل…"
                   onPick={(h) => void linkChild(h.id)}
+                  onManualCreate={openLinkManual}
                 />
+              )}
+              {linkManual && linkKind && (
+                <div className="mt-3 space-y-2 rounded-lg border border-dashed border-[#c9a227] bg-[#faf8f4] p-3">
+                  <p className="text-xs font-semibold">إضافة يدوية وربط كـ{REL_LABELS[linkKind]}</p>
+                  <input
+                    className="w-full rounded border px-2 py-2 text-sm"
+                    placeholder="الاسم الأول"
+                    value={newFirstName}
+                    onChange={(e) => setNewFirstName(e.target.value)}
+                  />
+                  {(linkKind === "wife" || linkKind === "husband") && (
+                    <input
+                      className="w-full rounded border px-2 py-2 text-sm"
+                      placeholder="اسم الأب (خارجية)"
+                      value={newFatherText}
+                      onChange={(e) => setNewFatherText(e.target.value)}
+                    />
+                  )}
+                  <button
+                    type="button"
+                    className="rounded bg-[#1a2f4d] px-3 py-2 text-sm text-white"
+                    disabled={
+                      !newFirstName.trim() ||
+                      ((linkKind === "wife" || linkKind === "husband") && !newFatherText.trim())
+                    }
+                    onClick={() => {
+                      void runAdd(linkKind).then(() => {
+                        resetLink();
+                        setScreen("menu");
+                      });
+                    }}
+                  >
+                    إنشاء وربط
+                  </button>
+                </div>
               )}
             </>
           )}

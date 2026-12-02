@@ -29,6 +29,8 @@ export default function RelationsCascadeSelect({
   const [childrenByParent, setChildrenByParent] = useState<Record<string, CascadeChild[]>>({});
   const [loading, setLoading] = useState<Record<string, boolean>>({});
   const [fetchErr, setFetchErr] = useState<string | null>(null);
+  const [activeFullName, setActiveFullName] = useState<string | null>(null);
+  const [activePathKey, setActivePathKey] = useState<string | null>(null);
 
   const fetchChildren = useCallback(async (parentId: string, bustCache = false) => {
     setLoading((m) => ({ ...m, [parentId]: true }));
@@ -60,11 +62,33 @@ export default function RelationsCascadeSelect({
 
   useEffect(() => {
     const bust = reloadSignal > 0;
+    const keepParents = new Set([rootId, ...chain.slice(0, -1), chain[chain.length - 1]!]);
+    setChildrenByParent((prev) => {
+      const next: Record<string, CascadeChild[]> = {};
+      for (const k of Object.keys(prev)) {
+        if (keepParents.has(k)) next[k] = prev[k]!;
+      }
+      return next;
+    });
     for (const pid of parentsToLoad) {
       void fetchChildren(pid, bust);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rootId, chain.join("|"), reloadSignal, fetchChildren]);
+
+  useEffect(() => {
+    const active = chain[chain.length - 1] ?? rootId;
+    fetch(`/api/relations/${active}`)
+      .then((r) => r.json())
+      .then((d: { patronymicTree?: { fullName: string; pathKey: string } }) => {
+        setActiveFullName(d.patronymicTree?.fullName ?? rootName);
+        setActivePathKey(d.patronymicTree?.pathKey ?? rootName);
+      })
+      .catch(() => {
+        setActiveFullName(rootName);
+        setActivePathKey(rootName);
+      });
+  }, [chain, rootId, rootName, reloadSignal]);
 
   const onSelectAtLevel = (level: number, childId: string) => {
     if (!childId) {
@@ -150,10 +174,13 @@ export default function RelationsCascadeSelect({
 
       {fetchErr && <p className="mt-2 text-sm text-red-700">{fetchErr}</p>}
 
-      <p className="mt-4 rounded-lg bg-[#f8f4ec] px-3 py-2 text-xs text-[#1a2f4d]">
-        الشخص المحدد حالياً:{" "}
-        <strong>{labelForId(activeId, rootId, rootName, childrenByParent, chain)}</strong>
-        <span className="text-gray-500"> · معرف: {activeId.slice(0, 8)}…</span>
+      <p className="mt-4 rounded-lg bg-[#f8f4ec] px-3 py-2 text-sm text-[#1a2f4d]">
+        <span className="text-xs text-gray-600">الاسم الكامل للمختار:</span>
+        <br />
+        <strong>{activeFullName ?? "…"}</strong>
+        {activePathKey && (
+          <span className="mt-1 block text-xs font-normal text-gray-500">{activePathKey}</span>
+        )}
       </p>
     </section>
   );
@@ -188,7 +215,7 @@ function CascadeSelectRow({
         {!disabled && <option value="">{loading ? "جاري التحميل…" : placeholder}</option>}
         {options.map((o) => (
           <option key={o.id} value={o.id} title={o.pathKey}>
-            {o.pathKey}
+            {o.label}
           </option>
         ))}
       </select>

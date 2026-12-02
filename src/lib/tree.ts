@@ -41,7 +41,11 @@ export function buildForest(people: TreePerson[]): TreeNode[] {
   for (const p of people) {
     if (p.id === rootPerson.id) continue;
     if (p.fatherId && byId.has(p.fatherId)) {
-      byId.get(p.fatherId)!.children.push(byId.get(p.id)!);
+      const fatherNode = byId.get(p.fatherId)!;
+      const childNode = byId.get(p.id)!;
+      if (!fatherNode.children.some((c) => c.id === p.id)) {
+        fatherNode.children.push(childNode);
+      }
     }
   }
 

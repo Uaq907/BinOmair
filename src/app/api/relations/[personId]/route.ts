@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { buildPathForPerson, type DbPersonRow } from "@/lib/person-paths";
 import { formatArabicPatronymic } from "@/lib/person-lineage";
 import { getSession, canEditFamily } from "@/lib/auth";
+import { canEditPerson } from "@/lib/permissions";
 
 export async function GET(
   _req: Request,
@@ -35,6 +36,10 @@ export async function GET(
 
   const session = await getSession();
   const canEdit = Boolean(session && canEditFamily(session.role));
+  const canEditThisPerson =
+    Boolean(session) &&
+    canEditFamily(session!.role) &&
+    (await canEditPerson(session!, personId));
 
   const all = await prisma.person.findMany({
     select: {
@@ -76,6 +81,71 @@ export async function GET(
     })),
   ];
 
+  type RelatedRow = {
+    id: string;
+    rel: string;
+    firstName: string;
+    fullName: string;
+    inLineageTree: boolean;
+    gender: string;
+  };
+
+  const relatedPeople: RelatedRow[] = [];
+
+  if (person.father) {
+    const fPath = buildPathForPerson(person.father as DbPersonRow, byId).path;
+    relatedPeople.push({
+      id: person.father.id,
+      rel: "أب",
+      firstName: person.father.firstName,
+      fullName: formatArabicPatronymic(fPath),
+      inLineageTree: true,
+      gender: "MALE",
+    });
+  }
+  if (person.mother) {
+    const mPath = buildPathForPerson(person.mother as DbPersonRow, byId).path;
+    relatedPeople.push({
+      id: person.mother.id,
+      rel: "أم",
+      firstName: person.mother.firstName,
+      fullName: formatArabicPatronymic(mPath),
+      inLineageTree: true,
+      gender: "FEMALE",
+    });
+  }
+  for (const s of spouses) {
+    const spouseRow = byId.get(s.id);
+    relatedPeople.push({
+      id: s.id,
+      rel: person.gender === "MALE" ? "زوجة" : "زوج",
+      firstName: s.firstName,
+      fullName: s.fullName,
+      inLineageTree: !s.external,
+      gender: spouseRow?.gender ?? (person.gender === "MALE" ? "FEMALE" : "MALE"),
+    });
+  }
+  const childIds = new Set<string>();
+  for (const c of [...person.childrenAsFather, ...person.childrenAsMother]) {
+    if (childIds.has(c.id)) continue;
+    childIds.add(c.id);
+    const full = byId.get(c.id);
+    const cPath = full ? buildPathForPerson(full, byId).path : [c.firstName];
+    relatedPeople.push({
+      id: c.id,
+      rel: c.gender === "MALE" ? "ابن" : "ابنة",
+      firstName: c.firstName,
+      fullName: formatArabicPatronymic(cPath),
+      inLineageTree: Boolean(full?.fatherId),
+      gender: c.gender,
+    });
+  }
+
+  const inLineageWarning =
+    !person.isTreeRoot && !person.fatherId
+      ? "هذا الشخص غير مربوط بأب في شجرة النسب — لن يظهر في الصفحة الرئيسية حتى يُربَط بأب."
+      : null;
+
   return NextResponse.json({
     personId,
     firstName: person.firstName,
@@ -83,6 +153,8 @@ export async function GET(
     fatherNameText: person.fatherNameText,
     fatherId: person.fatherId,
     canEdit,
+    canEditThisPerson,
+    inLineageWarning,
     patronymicTree: {
       pathKey: path.join(" > "),
       fullName: formatArabicPatronymic(path),
@@ -90,5 +162,6 @@ export async function GET(
     spouses,
     childrenAsFather: person.childrenAsFather,
     childrenAsMother: person.childrenAsMother,
+    relatedPeople,
   });
 }

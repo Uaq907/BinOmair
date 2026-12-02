@@ -8,6 +8,16 @@ export type RelationsPayload = {
   fatherNameText: string | null;
   fatherId: string | null;
   canEdit?: boolean;
+  canEditThisPerson?: boolean;
+  inLineageWarning?: string | null;
+  relatedPeople?: {
+    id: string;
+    rel: string;
+    firstName: string;
+    fullName: string;
+    inLineageTree: boolean;
+    gender: string;
+  }[];
   patronymicTree: { pathKey: string; fullName: string };
   spouses: {
     id: string;

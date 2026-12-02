@@ -5,6 +5,7 @@ import { canCreateUnderParent, canEditPerson } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import { createPerson } from "@/lib/person-service";
 import { findSimilarPersons } from "@/lib/person-similar";
+import { revalidateTreePages } from "@/lib/revalidate-tree";
 
 const linkChildSchema = z.object({
   action: z.literal("link_child"),
@@ -78,6 +79,7 @@ export async function POST(req: Request) {
     await prisma.auditLog.create({
       data: { userId: session.id, action: "LINK_CHILD", entity: "Person", entityId: updated.id, details: body },
     });
+    revalidateTreePages();
     return NextResponse.json(updated);
   }
 
@@ -97,6 +99,7 @@ export async function POST(req: Request) {
   await prisma.auditLog.create({
     data: { userId: session.id, action: "LINK_SPOUSE", entity: "Marriage", details: body },
   });
+    revalidateTreePages();
     return NextResponse.json({ ok: true });
   }
 
@@ -140,6 +143,7 @@ export async function POST(req: Request) {
     await prisma.auditLog.create({
       data: { userId: session.id, action: "CREATE_EXTERNAL_SPOUSE", entity: "Person", entityId: spouse.id, details: body },
     });
+    revalidateTreePages();
     return NextResponse.json(spouse, { status: 201 });
   }
 
@@ -168,6 +172,7 @@ export async function POST(req: Request) {
         details: { body, person: child },
       },
     });
+    revalidateTreePages();
     return NextResponse.json(
       {
         ...child,
