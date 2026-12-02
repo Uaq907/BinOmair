@@ -23,13 +23,47 @@ const VIEWPORTS = [
   { name: "phone", width: 390, height: 844 },
 ] as const;
 
+async function waitTreeReady(page: import("playwright").Page) {
+  await page.locator("[data-testid='tree-viewport']").waitFor({ timeout: 120_000 });
+  await page
+    .locator("[data-tree-ready='true']")
+    .waitFor({ timeout: 180_000, state: "attached" });
+  await page.waitForTimeout(600);
+}
+
 async function pickLayout(page: import("playwright").Page, value: string) {
   const sel = page.locator('select[aria-label="طريقة عرض الشجرة"]');
   await sel.waitFor({ timeout: 60_000 });
   await sel.selectOption(value);
-  await page.waitForTimeout(1200);
-  await page.getByRole("button", { name: "ملاءمة" }).click();
-  await page.waitForTimeout(900);
+  await waitTreeReady(page);
+}
+
+async function expandAllBranches(page: import("playwright").Page) {
+  for (let round = 0; round < 80; round++) {
+    const plus = page.locator('[data-collapse-btn]').filter({ hasText: "+" });
+    if ((await plus.count()) === 0) break;
+    await plus.first().click({ force: true });
+    await page.waitForTimeout(450);
+  }
+  await waitTreeReady(page);
+}
+
+async function centeringCheck(page: import("playwright").Page) {
+  return page.evaluate(() => {
+    const vp = document.querySelector("[data-testid='tree-viewport']")?.getBoundingClientRect();
+    const root = [...document.querySelectorAll(".tree-node-label")].find((el) =>
+      (el.textContent ?? "").includes("بن عمير"),
+    );
+    if (!vp || !root) return { ok: false, reason: "no-root" };
+    const r = root.getBoundingClientRect();
+    const cx = r.x + r.width / 2;
+    const cy = r.y + r.height / 2;
+    const vcx = vp.x + vp.width / 2;
+    const vcy = vp.y + vp.height / 2;
+    const dx = Math.abs(cx - vcx);
+    const dy = Math.abs(cy - vcy);
+    return { ok: dx < vp.width * 0.35 && dy < vp.height * 0.35, dx, dy, vpW: vp.width, vpH: vp.height };
+  });
 }
 
 async function metrics(page: import("playwright").Page) {
@@ -67,18 +101,22 @@ async function main() {
   for (const vp of VIEWPORTS) {
     const page = await browser.newPage({ viewport: { width: vp.width, height: vp.height } });
     await page.goto(`${BASE.replace(/\/$/, "")}/`, { waitUntil: "domcontentloaded", timeout: 120_000 });
-    await page.locator("[data-testid='tree-viewport']").waitFor({ timeout: 120_000 });
-    await page
-      .locator("[data-tree-ready='true']")
-      .waitFor({ timeout: 180_000, state: "attached" })
-      .catch(() => page.locator("[data-tree-canvas] svg path").first().waitFor({ timeout: 60_000 }));
+    await waitTreeReady(page);
 
     for (const layout of LAYOUTS) {
       await pickLayout(page, layout.value);
+      await expandAllBranches(page);
       const m = await metrics(page);
-      const shot = path.join(OUT, `${layout.label}-${vp.name}-${vp.width}x${vp.height}.png`);
+      const center = await centeringCheck(page);
+      const shot = path.join(OUT, `${layout.label}-expanded-${vp.name}-${vp.width}x${vp.height}.png`);
       await page.screenshot({ path: shot, fullPage: false });
-      (report.runs as object[]).push({ viewport: vp, layout, metrics: m, screenshot: shot });
+      (report.runs as object[]).push({
+        viewport: vp,
+        layout,
+        metrics: m,
+        centering: center,
+        screenshot: shot,
+      });
     }
     await page.close();
   }

@@ -12,10 +12,18 @@ const SECTOR_CENTER: Record<BranchKey, number> = {
 
 const SECTOR_WIDTH = (Math.PI * 2) / 3 - 0.08;
 
-function countLeaves(node: D3TreeNode): number {
-  const kids = node.children ?? [];
-  if (!kids.length) return 1;
-  return kids.reduce((sum, c) => sum + countLeaves(c), 0);
+function buildLeafCountMap(root: D3TreeNode): Map<string, number> {
+  const memo = new Map<string, number>();
+  const visit = (node: D3TreeNode): number => {
+    const hit = memo.get(node.id);
+    if (hit !== undefined) return hit;
+    const kids = node.children ?? [];
+    const n = kids.length ? kids.reduce((sum, c) => sum + visit(c), 0) : 1;
+    memo.set(node.id, n);
+    return n;
+  };
+  visit(root);
+  return memo;
 }
 
 function findNode(
@@ -49,6 +57,7 @@ function layoutWedgeSubtree(
   angleEnd: number,
   levelGap: number,
   hierarchyRoot: d3.HierarchyNode<D3TreeNode>,
+  leafCounts: Map<string, number>,
 ) {
   const angle = (angleStart + angleEnd) / 2;
   assignPoint(hierarchyRoot, node.id, angle, depth * levelGap);
@@ -57,7 +66,7 @@ function layoutWedgeSubtree(
   if (!children.length) return;
 
   const span = angleEnd - angleStart;
-  const weights = children.map(countLeaves);
+  const weights = children.map((c) => leafCounts.get(c.id) ?? 1);
   const totalWeight = weights.reduce((a, b) => a + b, 0) || 1;
   const minSlice = Math.min(span / (children.length * 1.5), (Math.PI / 180) * 4.5);
 
@@ -70,8 +79,8 @@ function layoutWedgeSubtree(
   let cursor = angleStart;
   for (let i = 0; i < children.length; i++) {
     const a0 = cursor;
-    const a1 = cursor + slices[i];
-    layoutWedgeSubtree(children[i], depth + 1, a0, a1, levelGap, hierarchyRoot);
+    const a1 = cursor + slices[i]!;
+    layoutWedgeSubtree(children[i]!, depth + 1, a0, a1, levelGap, hierarchyRoot, leafCounts);
     cursor = a1;
   }
 }
@@ -88,6 +97,9 @@ export function layoutOrnateThreeBranches(
   pointRoot.x = 0;
   pointRoot.y = 0;
 
+  const dataRoot = root.data;
+  const leafCounts = buildLeafCountMap(dataRoot);
+
   const mains = root.children ?? [];
   const singleBranch = mains.length === 1;
 
@@ -97,7 +109,7 @@ export function layoutOrnateThreeBranches(
     const wedge = singleBranch ? Math.PI * 1.12 : SECTOR_WIDTH;
     const a0 = center - wedge / 2;
     const a1 = center + wedge / 2;
-    layoutWedgeSubtree(main.data, 1, a0, a1, levelGap, root);
+    layoutWedgeSubtree(main.data, 1, a0, a1, levelGap, root, leafCounts);
   }
 
   return pointRoot;

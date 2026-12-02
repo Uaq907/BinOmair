@@ -31,6 +31,7 @@
     "tree:qa-requirements": "tsx scripts/qa-requirements-11.ts",
     "tree:layout-perf": "tsx scripts/layout-perf-bench.ts",
     "tree:layout-qa": "tsx scripts/playwright-layout-modes.ts",
+    "tree:remaining-qa": "tsx scripts/tree-remaining-qa.ts",
     "visual:compare": "tsx scripts/visual-compare.ts",
     "db:setup": "prisma db push && npm run db:seed",
     "db:studio": "prisma studio"

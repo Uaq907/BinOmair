@@ -111,14 +111,9 @@ export default function TreePageClient({
     [persistLayoutPreference],
   );
 
-  useEffect(() => {
-    if (!autoFitOnLayout) return;
-    const t = window.setTimeout(() => {
-      treeRef.current?.fitView();
-      setAutoFitOnLayout(false);
-    }, 280);
-    return () => window.clearTimeout(t);
-  }, [autoFitOnLayout]);
+  const onTreeViewReady = useCallback(() => {
+    setAutoFitOnLayout(false);
+  }, []);
 
   const stats = useMemo(() => computeTreeStats(liveRoot), [liveRoot]);
 
@@ -320,6 +315,7 @@ export default function TreePageClient({
           onToggleCollapse={toggleCollapse}
           layoutStyle={layoutStyle}
           autoFitOnLayout={autoFitOnLayout}
+          onViewReady={onTreeViewReady}
           fitViewportInset={
             showSidePanels ? { horizontal: isMobile ? 20 : 200, vertical: 72 } : undefined
           }

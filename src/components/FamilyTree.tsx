@@ -59,8 +59,9 @@ type Props = {
   layoutStyle?: TreeLayoutStyle;
   /** هامش ملاءمة بين لوحات الإحصاء (للزائر العام) */
   fitViewportInset?: { horizontal: number; vertical: number };
-  /** عند false لا تُعاد ملاءمة الشاشة تلقائياً بعد تحديث البيانات */
+  /** طلب ملاءمة واحدة بعد الرسم التالي (مثل تغيير شكل العرض) */
   autoFitOnLayout?: boolean;
+  onViewReady?: () => void;
 };
 
 const nodeWidth = layoutNodeWidth;
@@ -77,6 +78,7 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
     layoutStyle = "cartesian",
     fitViewportInset,
     autoFitOnLayout = true,
+    onViewReady,
   },
   ref,
 ) {
@@ -88,8 +90,12 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
   const layoutBoundsRef = useRef<LayoutBounds | null>(null);
   const fitBoundsRef = useRef<LayoutBounds | null>(null);
   const userAdjustedZoomRef = useRef(false);
-  const sizeRef = useRef({ w: 1200, h: 800 });
-  const [size, setSize] = useState({ w: 1200, h: 800 });
+  const savedTransformRef = useRef<d3.ZoomTransform | null>(null);
+  const hasInitialFitRef = useRef(false);
+  const onViewReadyRef = useRef(onViewReady);
+  onViewReadyRef.current = onViewReady;
+  const sizeRef = useRef({ w: 0, h: 0 });
+  const [size, setSize] = useState({ w: 0, h: 0 });
   sizeRef.current = size;
 
   const applyTransform = useCallback(
@@ -109,7 +115,13 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
       const cy = fitViewportInset ? fitViewportInset.vertical + fitVp.h / 2 : size.h / 2;
       const { x, y, k } = computeFitTransform(box, fitVp, cx, cy, !fitViewportInset);
       const transform = d3.zoomIdentity.translate(x, y).scale(k);
-      const markReady = () => containerRef.current?.setAttribute("data-tree-ready", "true");
+      const markReady = () => {
+        containerRef.current?.setAttribute("data-tree-ready", "true");
+        if (!hasInitialFitRef.current) {
+          hasInitialFitRef.current = true;
+          onViewReadyRef.current?.();
+        }
+      };
       if (immediate) {
         d3.select(svg).call(zoom.transform, transform);
         markReady();
@@ -119,6 +131,21 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
     },
     [fitViewportInset, size],
   );
+
+  const restoreSavedTransform = useCallback((immediate: boolean) => {
+    const svg = svgRef.current;
+    const zoom = zoomBehaviorRef.current;
+    const saved = savedTransformRef.current;
+    if (!svg || !zoom || !saved) return false;
+    const markReady = () => containerRef.current?.setAttribute("data-tree-ready", "true");
+    if (immediate) {
+      d3.select(svg).call(zoom.transform, saved);
+      markReady();
+    } else {
+      d3.select(svg).transition().duration(200).call(zoom.transform, saved).on("end", markReady);
+    }
+    return true;
+  }, []);
 
   const filteredRoot = useMemo(() => filterTreeBySearch(root, searchQuery), [root, searchQuery]);
   const displayRoot = useMemo(() => {
@@ -133,13 +160,24 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
-    const ro = new ResizeObserver((entries) => {
-      const cr = entries[0]?.contentRect;
-      if (cr) setSize({ w: cr.width, h: cr.height });
-    });
+    const measure = () => {
+      const cr = el.getBoundingClientRect();
+      if (cr.width >= 64 && cr.height >= 64) {
+        setSize({ w: cr.width, h: cr.height });
+      }
+    };
+    measure();
+    const ro = new ResizeObserver(() => measure());
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
+
+  useEffect(() => {
+    userAdjustedZoomRef.current = false;
+    savedTransformRef.current = null;
+    hasInitialFitRef.current = false;
+    containerRef.current?.removeAttribute("data-tree-ready");
+  }, [layoutStyle]);
 
   const fitView = useCallback(() => {
     applyTransform(false);
@@ -170,6 +208,19 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
   const draw = useCallback(() => {
     if (!svgRef.current || !displayRoot) return;
     if (size.w < 64 || size.h < 64) return;
+
+    const svgEl = svgRef.current;
+    const zoomPrev = zoomBehaviorRef.current;
+    if (svgEl && zoomPrev && hasInitialFitRef.current) {
+      const t = d3.zoomTransform(svgEl);
+      const hasView = t.k !== 1 || Math.abs(t.x) > 0.5 || Math.abs(t.y) > 0.5;
+      if (userAdjustedZoomRef.current || (hasView && !autoFitOnLayout)) {
+        savedTransformRef.current = t;
+      }
+    } else if (!autoFitOnLayout) {
+      savedTransformRef.current = null;
+    }
+
     containerRef.current?.removeAttribute("data-tree-ready");
     const svg = d3.select(svgRef.current);
     svg.selectAll("*").remove();
@@ -593,13 +644,26 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
       }
     });
 
-    requestAnimationFrame(() => {
-      if (autoFitOnLayout && !userAdjustedZoomRef.current) {
+    const shouldFit =
+      !userAdjustedZoomRef.current &&
+      (autoFitOnLayout || !hasInitialFitRef.current);
+
+    const finishView = () => {
+      if (shouldFit) {
+        savedTransformRef.current = null;
         applyTransform(true);
+        return;
       }
+      if (savedTransformRef.current && restoreSavedTransform(true)) return;
+      containerRef.current?.setAttribute("data-tree-ready", "true");
+    };
+
+    requestAnimationFrame(() => {
+      requestAnimationFrame(finishView);
     });
   }, [
     autoFitOnLayout,
+    restoreSavedTransform,
     branchMap,
     collapsed,
     displayRoot,
@@ -615,16 +679,12 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
   ]);
 
   useEffect(() => {
-    userAdjustedZoomRef.current = false;
-  }, [collapsed]);
-
-  useEffect(() => {
     draw();
   }, [draw]);
 
   useEffect(() => {
     const onResize = () => {
-      userAdjustedZoomRef.current = false;
+      if (userAdjustedZoomRef.current) return;
       window.requestAnimationFrame(() => applyTransform(true));
     };
     window.addEventListener("resize", onResize);
