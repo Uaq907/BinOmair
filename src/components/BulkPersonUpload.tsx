@@ -59,24 +59,41 @@ export default function BulkPersonUpload() {
     });
   };
 
+  const saveBlobDownload = (blob: Blob, filename: string) => {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   const downloadTemplate = async () => {
     try {
       const res = await fetch("/api/persons/bulk", { method: "GET", credentials: "same-origin" });
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        setResult((data as { error?: string }).error ?? "تعذر تنزيل النموذج — تأكد من تسجيل الدخول");
+      if (res.ok) {
+        saveBlobDownload(await res.blob(), "binomair-bulk-template.csv");
         return;
       }
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "binomair-bulk-template.csv";
-      a.click();
-      URL.revokeObjectURL(url);
+      const fallback = await fetch("/api/templates/bulk-csv");
+      if (fallback.ok) {
+        saveBlobDownload(await fallback.blob(), "binomair-bulk-template.csv");
+        return;
+      }
+      const data = await res.json().catch(() => ({}));
+      setResult((data as { error?: string }).error ?? "تعذر تنزيل النموذج");
     } catch {
-      window.location.href = "/downloads/bulk-person-template.csv";
+      setResult("تعذر التنزيل — جرّب زر «للإكسل»");
     }
+  };
+
+  const downloadTemplateForExcel = async () => {
+    const res = await fetch("/api/templates/bulk-csv?format=excel");
+    if (!res.ok) {
+      setResult("تعذر تنزيل نموذج الإكسل");
+      return;
+    }
+    saveBlobDownload(await res.blob(), "binomair-bulk-template.csv");
   };
 
   const runCommit = async () => {
@@ -126,8 +143,8 @@ export default function BulkPersonUpload() {
       <section className="rounded-xl border bg-white p-4">
         <h2 className="mb-2 text-lg font-bold">1) تحميل النموذج</h2>
         <p className="mb-3 text-sm text-gray-600">
-          ملف CSV بترميز UTF-8 (يفتح في Excel). الأعمدة: الاسم، الجنس، معرف الأب/الأم أو اسم
-          الأب/الأم، ملاحظات، وفاة، إلخ.
+          الأعمدة: الاسم، الجنس، معرف الأب/الأم أو اسم الأب/الأم، ملاحظات، وفاة، إلخ. إذا ظهرت
+          العربية مربعات في Excel استخدم زر «للإكسل (Unicode)».
         </p>
         <div className="flex flex-wrap gap-2">
           <button
@@ -135,15 +152,15 @@ export default function BulkPersonUpload() {
             onClick={() => void downloadTemplate()}
             className="rounded-lg bg-blue-700 px-4 py-2 text-sm text-white hover:bg-blue-800"
           >
-            تنزيل نموذج CSV
+            تنزيل نموذج CSV (UTF-8)
           </button>
-          <a
-            href="/downloads/bulk-person-template.csv"
-            download="binomair-bulk-template.csv"
+          <button
+            type="button"
+            onClick={() => void downloadTemplateForExcel()}
             className="rounded-lg border border-blue-700 px-4 py-2 text-sm text-blue-800 hover:bg-blue-50"
           >
-            نموذج بديل (ملف ثابت)
-          </a>
+            تنزيل للإكسل (Unicode)
+          </button>
         </div>
       </section>
 
