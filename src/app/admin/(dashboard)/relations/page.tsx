@@ -13,7 +13,7 @@ export default async function RelationsAdminPage() {
     <div className="p-4">
       <h1 className="mb-4 text-2xl font-bold">شجرة العلاقات العائلية</h1>
       <p className="mb-4 text-sm text-gray-600">
-        عرض الزواج والأمومة منفصل عن شجرة النسب الرئيسية — الأقارب من خارج العائلة يظهرون هنا فقط.
+        اختر الشخص بالتسلسل (أب ← ابن). الزواج والأمومة منفصلان عن شجرة النسب — الإضافة والتعديل خطوة بخطوة.
       </p>
       <RelationsPageClient treeRoot={treeRoot} canEdit={canEditFamily(session.role)} />
     </div>

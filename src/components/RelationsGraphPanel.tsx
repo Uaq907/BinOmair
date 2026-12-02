@@ -1,8 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import RelationsEditPanel from "@/components/RelationsEditPanel";
-
 export type RelationsPayload = {
   personId: string;
   firstName: string;
@@ -31,9 +29,16 @@ type Props = {
   personId: string;
   onNavigate: (id: string) => void;
   reloadKey?: number;
+  /** عرض فقط دون لوحة التعديل القديمة */
+  viewOnly?: boolean;
 };
 
-export default function RelationsGraphPanel({ personId, onNavigate, reloadKey = 0 }: Props) {
+export default function RelationsGraphPanel({
+  personId,
+  onNavigate,
+  reloadKey = 0,
+  viewOnly = false,
+}: Props) {
   const [data, setData] = useState<RelationsPayload | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -55,11 +60,13 @@ export default function RelationsGraphPanel({ personId, onNavigate, reloadKey = 
 
   return (
     <div className="space-y-4 text-sm" dir="rtl">
-      <section className="rounded-lg border bg-white p-3">
-        <h3 className="font-bold text-[#14243d]">شجرة النسب (الأباء)</h3>
-        <p className="mt-1 text-xs text-gray-600">{data.patronymicTree.fullName}</p>
-        <p className="text-[10px] text-gray-500">{data.patronymicTree.pathKey}</p>
-      </section>
+      {!viewOnly && (
+        <section className="rounded-lg border bg-white p-3">
+          <h3 className="font-bold text-[#14243d]">شجرة النسب (الأباء)</h3>
+          <p className="mt-1 text-xs text-gray-600">{data.patronymicTree.fullName}</p>
+          <p className="text-[10px] text-gray-500">{data.patronymicTree.pathKey}</p>
+        </section>
+      )}
 
       <section className="rounded-lg border bg-white p-3">
         <h3 className="font-bold">الزواج</h3>
@@ -92,14 +99,6 @@ export default function RelationsGraphPanel({ personId, onNavigate, reloadKey = 
         </ul>
       </section>
 
-      {data.canEdit && (
-        <RelationsEditPanel
-          personId={personId}
-          data={data}
-          onNavigate={onNavigate}
-          onRefresh={load}
-        />
-      )}
     </div>
   );
 }
