@@ -104,8 +104,8 @@ export function applyViewportLayoutPass(
   }
   scaleLayoutToViewport(displayRoot, positions, rootId, viewport);
   resolveLayoutCollisions(displayRoot, positions, layoutCtx, branchMap, {
-    maxIter: style === "cartesian" ? 24 : 32,
-    maxShift: 76,
+    maxIter: style === "cartesian" ? 32 : 36,
+    maxShift: 84,
   });
   compressLayoutToMaxExtent(displayRoot, positions, layoutSpanCap(viewport));
   scaleLayoutToViewport(displayRoot, positions, rootId, viewport);
