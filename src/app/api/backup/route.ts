@@ -1,12 +1,15 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSession, canManageAll } from "@/lib/auth";
+import { buildFullBackupXlsx } from "@/lib/xlsx-backup";
 
 export async function POST() {
   const session = await getSession();
   if (!session || !canManageAll(session.role)) {
     return NextResponse.json({ error: "غير مصرح" }, { status: 401 });
   }
+
+  const exportedAt = new Date();
 
   const [people, users, marriages, settings] = await Promise.all([
     prisma.person.findMany(),
@@ -26,19 +29,32 @@ export async function POST() {
 
   await prisma.systemSettings.update({
     where: { id: "default" },
-    data: { lastBackupAt: new Date() },
+    data: { lastBackupAt: exportedAt },
   });
 
-  const payload = JSON.stringify(
-    { exportedAt: new Date().toISOString(), people, users, marriages, settings },
-    null,
-    2,
-  );
+  const xlsx = buildFullBackupXlsx({
+    exportedAt: exportedAt.toISOString(),
+    people,
+    marriages,
+    users,
+    settings: settings
+      ? {
+          siteTitle: settings.siteTitle,
+          showMalePhotosPublic: settings.showMalePhotosPublic,
+          showPhonesPublic: settings.showPhonesPublic,
+          treeLayoutStyle: settings.treeLayoutStyle,
+          publicTreeLayout: settings.publicTreeLayout,
+          lastBackupAt: exportedAt,
+        }
+      : null,
+  });
 
-  return new NextResponse(payload, {
+  const stamp = exportedAt.toISOString().slice(0, 10);
+  return new NextResponse(new Uint8Array(xlsx), {
     headers: {
-      "Content-Type": "application/json",
-      "Content-Disposition": 'attachment; filename="binomair-backup.json"',
+      "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "Content-Disposition": `attachment; filename="binomair-backup-${stamp}.xlsx"`,
+      "Cache-Control": "no-store",
     },
   });
 }

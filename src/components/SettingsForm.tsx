@@ -25,13 +25,23 @@ export default function SettingsForm({ initial }: { initial: Settings }) {
   };
 
   const backup = async () => {
+    setMsg("");
     const res = await fetch("/api/backup", { method: "POST" });
-    if (res.ok) setMsg("تم تسجيل نسخة احتياطية (تصدير JSON).");
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      setMsg((data as { error?: string }).error ?? "فشل النسخ الاحتياطي");
+      return;
+    }
     const blob = await res.blob();
+    const cd = res.headers.get("Content-Disposition");
+    const match = cd?.match(/filename="?([^";]+)"?/i);
+    const filename = match?.[1] ?? "binomair-backup.xlsx";
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = "binomair-backup.json";
+    a.download = filename;
     a.click();
+    URL.revokeObjectURL(a.href);
+    setMsg("تم تنزيل النسخة الاحتياطية (Excel .xlsx) وتحديث تاريخ آخر نسخة.");
   };
 
   const selectedLayout = TREE_LAYOUT_OPTIONS.find((o) => o.value === form.treeLayoutStyle);
@@ -109,14 +119,15 @@ export default function SettingsForm({ initial }: { initial: Settings }) {
       <section id="backup" className="scroll-mt-24 space-y-3 border-t pt-4">
         <h2 className="text-base font-bold text-[#14243d]">النسخ الاحتياطي</h2>
         <p className="text-xs text-gray-600">
-          يصدّر JSON كامل. الاسترجاع الجزئي للسجلات يتم من{" "}
+          يصدّر ملف Excel متعدد الأوراق (الأفراد، الزواج، المستخدمون، الإعدادات). الاسترجاع
+          الجزئي للسجلات يتم من{" "}
           <a href="/admin/audit" className="text-blue-700 underline">
             سجل التعديلات
           </a>
           .
         </p>
-        <button type="button" onClick={backup} className="rounded border border-[#c9a227] px-4 py-2 text-[#14243d]">
-          نسخ احتياطي JSON
+        <button type="button" onClick={() => void backup()} className="rounded border border-[#c9a227] px-4 py-2 text-[#14243d]">
+          نسخ احتياطي Excel (.xlsx)
         </button>
       </section>
 
