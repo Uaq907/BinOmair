@@ -4,6 +4,7 @@ import type { CartesianPoint } from "@/lib/ornate-cartesian-layout";
 import { boundsFromCartesian, boundsFromPolar, type LayoutBounds } from "@/lib/layout-bounds";
 import type { LayoutMeasureContext } from "@/lib/layout-node-metrics";
 import { resolveLayoutCollisions } from "@/lib/layout-collision";
+import { repackCartesianSiblingLayers } from "@/lib/layout-repack-siblings";
 import type { D3TreeNode } from "@/lib/tree";
 
 export type ViewportSpread = { w: number; h: number };
@@ -58,7 +59,9 @@ export function scaleLayoutToViewport(
   const sx = (viewport.w * (1 - pad * 2)) / Math.max(full.width, 1);
   const sy = (viewport.h * (1 - pad * 2)) / Math.max(full.height, 1);
   const target = Math.min(sx, sy);
-  const scale = Math.min(Math.max(target, 0.07), 1.32);
+  /** لا نضغط الإحداثيات دون 1 — التصغير يُكدّس الأسماء؛ الملاءمة تتم عبر compress + zoom */
+  if (target < 1.001) return 1;
+  const scale = Math.min(target, 1.32);
   if (Math.abs(scale - 1) < 0.001) return 1;
   const cx = full.x + full.width / 2;
   const cy = full.y + full.height / 2;
@@ -102,16 +105,19 @@ export function applyViewportLayoutPass(
     const factors = spreadFactorsForViewport(displayRoot, positions, viewport);
     spreadDescendantsFromCenter(displayRoot, positions, rootId, branchMap, factors);
   }
-  scaleLayoutToViewport(displayRoot, positions, rootId, viewport);
-  resolveLayoutCollisions(displayRoot, positions, layoutCtx, branchMap, {
-    maxIter: style === "cartesian" ? 32 : 36,
-    maxShift: 84,
-  });
   compressLayoutToMaxExtent(displayRoot, positions, layoutSpanCap(viewport));
-  scaleLayoutToViewport(displayRoot, positions, rootId, viewport);
+  if (style === "cartesian") {
+    repackCartesianSiblingLayers(displayRoot, positions, branchMap, layoutCtx);
+  }
   resolveLayoutCollisions(displayRoot, positions, layoutCtx, branchMap, {
-    maxIter: 14,
-    maxShift: 52,
+    maxIter: style === "cartesian" ? 72 : 48,
+  });
+  scaleLayoutToViewport(displayRoot, positions, rootId, viewport);
+  if (style === "cartesian") {
+    repackCartesianSiblingLayers(displayRoot, positions, branchMap, layoutCtx);
+  }
+  resolveLayoutCollisions(displayRoot, positions, layoutCtx, branchMap, {
+    maxIter: style === "cartesian" ? 40 : 28,
   });
 }
 

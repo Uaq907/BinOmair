@@ -14,10 +14,14 @@ function branchDirection(branch: Exclude<BranchKey, "center">): Direction {
   return "right";
 }
 
-function siblingGap(count: number, axis: "h" | "v") {
-  const base = axis === "h" ? 44 : 48;
+export function siblingGapForCount(count: number, axis: "h" | "v") {
+  const base = axis === "h" ? 52 : 56;
   if (count <= 3) return base;
-  return base + Math.min(72, (count - 3) * 5.2);
+  return base + Math.min(88, (count - 3) * 6);
+}
+
+function siblingGap(count: number, axis: "h" | "v") {
+  return siblingGapForCount(count, axis);
 }
 
 /** مسافة الجيل التالي تتكيف مع عدد الإخوة وعمق الفرع */
@@ -65,7 +69,7 @@ function placeColumnCentered(
 }
 
 /** تعبئة صف كامل بحيث لا يتداخل أي عقدان (حسب العرض الفعلي) */
-function packHorizontalLayer(
+export function packHorizontalLayer(
   nodes: D3TreeNode[],
   depthInBranch: number,
   fixedY: number,
@@ -101,7 +105,7 @@ function packHorizontalLayer(
 }
 
 /** تعبئة عمود كامل دون تداخل عمودي */
-function packVerticalLayer(
+export function packVerticalLayer(
   nodes: D3TreeNode[],
   depthInBranch: number,
   fixedX: number,
