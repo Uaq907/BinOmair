@@ -6,6 +6,7 @@ import { layoutBranchPosterTiers } from "@/lib/poster-tier-layout";
 import type { LayoutMeasureContext } from "@/lib/layout-node-metrics";
 import { allocateMainBranchSectors } from "@/lib/branch-allocation";
 import { mainBranchStemLength } from "@/lib/layout-hub-stem";
+import { repackCartesianSiblingLayers } from "@/lib/layout-repack-siblings";
 
 export type CartesianPoint = { x: number; y: number };
 
@@ -117,6 +118,10 @@ export function layoutOrnateCartesian(
   }
 
   allocateMainBranchSectors(treeRoot, branchMains, out);
+
+  if (branchMap) {
+    repackCartesianSiblingLayers(treeRoot, out, branchMap, ctx);
+  }
 
   if (branchMains.length > 1) {
     for (let pass = 0; pass < 6; pass++) {

@@ -3,8 +3,8 @@ import type { BranchKey } from "@/lib/branch-colors";
 import type { CartesianPoint } from "@/lib/ornate-cartesian-layout";
 import { nodeHeight, nodeWidth, tierForDepth } from "@/lib/tree-node-size";
 
-const BRANCH_GAP_BASE = 96;
-const BRANCH_GAP_PER_LEAF = 2.8;
+const BRANCH_GAP_BASE = 72;
+const BRANCH_GAP_PER_LEAF = 2.2;
 
 export function countDescendants(node: D3TreeNode): number {
   let n = 1;

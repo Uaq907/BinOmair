@@ -3,8 +3,8 @@ import type { BranchKey } from "@/lib/branch-colors";
 import type { CartesianPoint } from "@/lib/ornate-cartesian-layout";
 import { measureLayoutNode, type LayoutMeasureContext } from "@/lib/layout-node-metrics";
 
-const TIER_STEP = 1.14;
-const SIDEWAYS_STEP = 1.48;
+const TIER_STEP = 1.02;
+const SIDEWAYS_STEP = 1.22;
 
 type Direction = "up" | "left" | "right";
 
@@ -26,7 +26,7 @@ function siblingGap(count: number, axis: "h" | "v") {
 
 /** مسافة الجيل التالي تتكيف مع عدد الإخوة وعمق الفرع */
 function generationStep(levelGap: number, childCount: number, depthInBranch: number) {
-  const crowd = 1 + Math.min(0.38, childCount * 0.032 + depthInBranch * 0.045);
+  const crowd = 1 + Math.min(0.22, childCount * 0.018 + depthInBranch * 0.028);
   return levelGap * TIER_STEP * crowd;
 }
 

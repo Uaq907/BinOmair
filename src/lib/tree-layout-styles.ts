@@ -18,12 +18,12 @@ import {
 } from "@/lib/layout-bounds";
 import type { LayoutMeasureContext } from "@/lib/layout-node-metrics";
 import type { BranchKey } from "@/lib/branch-colors";
-import { resolveLayoutCollisions } from "@/lib/layout-collision";
+import { scalePolarHierarchyToViewport, type ViewportSpread } from "@/lib/layout-canvas-spread";
 import {
   applyViewportLayoutPass,
-  scalePolarHierarchyToViewport,
-  type ViewportSpread,
-} from "@/lib/layout-canvas-spread";
+  layoutRadialWithAutoSpacing,
+} from "@/lib/layout-overlap";
+import { layoutClassicByGenerations } from "@/lib/layout-classic-generations";
 
 export const TREE_LAYOUT_OPTIONS = [
   {
@@ -102,7 +102,12 @@ export function computeLayout(
   const hierarchy = d3.hierarchy(displayRoot, (d) => d.children);
 
   if (style === "radial") {
-    const rootNode = layoutOrnateThreeBranches(hierarchy, levelGap);
+    const rootNode = layoutRadialWithAutoSpacing(
+      hierarchy,
+      levelGap,
+      (h, gap) => layoutOrnateThreeBranches(h, gap, layoutCtx),
+      layoutCtx,
+    );
     if (viewportSpread) {
       scalePolarHierarchyToViewport(rootNode, viewportSpread);
     }
@@ -119,23 +124,19 @@ export function computeLayout(
 
   const positions =
     style === "classic"
-      ? layoutClassicVertical(displayRoot, levelGap)
+      ? layoutClassicByGenerations(displayRoot, levelGap, layoutCtx)
       : layoutOrnateCartesian(displayRoot, levelGap, 0, layoutCtx, branchMap);
 
   if ((style === "cartesian" || style === "classic") && branchMap) {
-    if (viewportSpread) {
-      applyViewportLayoutPass(
-        style,
-        displayRoot,
-        positions,
-        displayRoot.id,
-        viewportSpread,
-        layoutCtx,
-        branchMap,
-      );
-    } else if (style === "classic") {
-      resolveLayoutCollisions(displayRoot, positions, layoutCtx, branchMap);
-    }
+    applyViewportLayoutPass(
+      style,
+      displayRoot,
+      positions,
+      displayRoot.id,
+      viewportSpread ?? { w: 1280, h: 800 },
+      layoutCtx,
+      branchMap,
+    );
   }
 
   const rootNode = applyCartesianToHierarchy(hierarchy, positions);

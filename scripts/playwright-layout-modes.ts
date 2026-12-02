@@ -92,10 +92,7 @@ async function metrics(page: import("playwright").Page) {
         const top = Math.max(a.y, b.y);
         const right = Math.min(a.x + a.w, b.x + b.w);
         const bottom = Math.min(a.y + a.h, b.y + b.h);
-        if (right <= left || bottom <= top) continue;
-        const inter = (right - left) * (bottom - top);
-        const minArea = Math.min(a.w * a.h, b.w * b.h);
-        if (minArea > 0 && inter / minArea > 0.42) overlapPairs++;
+        if (right > left + 0.5 && bottom > top + 0.5) overlapPairs++;
       }
     }
     const visibleInViewport = rects.filter((r) => r.inView).length;
@@ -152,7 +149,12 @@ async function main() {
       }
       if (m.overlapPairs > 0) {
         (report.overlapWarnings as string[]).push(
-          `${layout.label}/${vp.name}: significant overlaps=${m.overlapPairs}`,
+          `${layout.label}/${vp.name}: overlaps=${m.overlapPairs}`,
+        );
+      }
+      if (vp.name === "desktop" && m.overlapPairs > 0) {
+        (report.failures as string[]).push(
+          `${layout.label}/desktop: overlapPairs=${m.overlapPairs} (required 0)`,
         );
       }
       if (!center.ok) {

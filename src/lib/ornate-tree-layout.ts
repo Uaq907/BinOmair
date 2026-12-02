@@ -1,6 +1,8 @@
 import * as d3 from "d3";
 import type { D3TreeNode } from "@/lib/tree";
 import { branchForFirstName, type BranchKey } from "@/lib/branch-colors";
+import { ROOT_HUB_RADIUS } from "@/lib/layout-hub-stem";
+import { measureLayoutNode, type LayoutMeasureContext } from "@/lib/layout-node-metrics";
 
 /** زاوية d3 (x): محمد أعلى، علي يسار، خليفة يمين */
 const SECTOR_CENTER: Record<BranchKey, number> = {
@@ -60,7 +62,15 @@ function layoutWedgeSubtree(
   leafCounts: Map<string, number>,
 ) {
   const angle = (angleStart + angleEnd) / 2;
-  assignPoint(hierarchyRoot, node.id, angle, depth * levelGap);
+  const childCount = (node.children ?? []).length;
+  const ringStep = levelGap * (0.68 + Math.min(childCount, 12) * 0.028);
+  const radius =
+    depth <= 0
+      ? 0
+      : depth === 1
+        ? ROOT_HUB_RADIUS + 48
+        : ROOT_HUB_RADIUS + 48 + (depth - 1) * ringStep;
+  assignPoint(hierarchyRoot, node.id, angle, radius);
 
   const children = node.children ?? [];
   if (!children.length) return;
@@ -68,7 +78,10 @@ function layoutWedgeSubtree(
   const span = angleEnd - angleStart;
   const weights = children.map((c) => leafCounts.get(c.id) ?? 1);
   const totalWeight = weights.reduce((a, b) => a + b, 0) || 1;
-  const minSlice = Math.min(span / (children.length * 1.5), (Math.PI / 180) * 4.5);
+  const minSlice = Math.max(
+    (Math.PI / 180) * 5.2,
+    Math.min(span / (children.length * 1.35), (Math.PI / 180) * 11),
+  );
 
   let slices = weights.map((w) => Math.max((span * w) / totalWeight, minSlice));
   const sum = slices.reduce((a, b) => a + b, 0);
@@ -89,9 +102,37 @@ function layoutWedgeSubtree(
  * تخطيط ثلاث قطاعات + حلقات متحدة المركز (مثل الإنفوجرافيك المرجعي).
  * يتكيّف تلقائياً عند إضافة أو حذف أفراد.
  */
+export function packPolarAngles(
+  root: d3.HierarchyPointNode<D3TreeNode>,
+  ctx?: LayoutMeasureContext,
+): void {
+  const layers = new Map<number, d3.HierarchyPointNode<D3TreeNode>[]>();
+  root.each((n) => {
+    const pt = n as d3.HierarchyPointNode<D3TreeNode>;
+    const hit = layers.get(pt.depth) ?? [];
+    hit.push(pt);
+    layers.set(pt.depth, hit);
+  });
+
+  for (const [depth, layer] of layers) {
+    if (depth < 2 || layer.length < 2) continue;
+    layer.sort((a, b) => a.x - b.x);
+    for (let i = 1; i < layer.length; i++) {
+      const prev = layer[i - 1]!;
+      const cur = layer[i]!;
+      const r = Math.max(80, (prev.y + cur.y) / 2);
+      const wPrev = measureLayoutNode(prev.data, Math.max(0, depth - 2), ctx).w;
+      const wCur = measureLayoutNode(cur.data, Math.max(0, depth - 2), ctx).w;
+      const minDelta = (wPrev + wCur) / (2 * r) + 0.11;
+      if (cur.x - prev.x < minDelta) cur.x = prev.x + minDelta;
+    }
+  }
+}
+
 export function layoutOrnateThreeBranches(
   root: d3.HierarchyNode<D3TreeNode>,
   levelGap: number,
+  ctx?: LayoutMeasureContext,
 ): d3.HierarchyPointNode<D3TreeNode> {
   const pointRoot = root as d3.HierarchyPointNode<D3TreeNode>;
   pointRoot.x = 0;
@@ -112,6 +153,7 @@ export function layoutOrnateThreeBranches(
     layoutWedgeSubtree(main.data, 1, a0, a1, levelGap, root, leafCounts);
   }
 
+  for (let pass = 0; pass < 3; pass++) packPolarAngles(pointRoot, ctx);
   return pointRoot;
 }
 
