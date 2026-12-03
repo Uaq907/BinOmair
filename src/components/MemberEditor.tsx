@@ -21,13 +21,18 @@ export default function MemberEditor({ people, editId }: Props) {
     gender: "MALE",
     fatherId: "",
     motherId: "",
+    fatherNameText: "",
     phone: "",
+    emirate: "",
     photoUrl: "",
     isDeceased: false,
     deathDate: "",
     graveNumber: "",
     showPhonePublic: false,
     showPhotoPublic: true,
+    showEmiratePublic: false,
+    showFullNamePublic: true,
+    showFatherNamePublic: true,
   });
   const [message, setMessage] = useState("");
   const [editing, setEditing] = useState<string | null>(editId ?? null);
@@ -46,13 +51,18 @@ export default function MemberEditor({ people, editId }: Props) {
           gender: p.gender,
           fatherId: p.father?.id ?? "",
           motherId: p.mother?.id ?? "",
+          fatherNameText: p.fatherNameText ?? "",
           phone: p.phone ?? "",
+          emirate: p.emirate ?? "",
           photoUrl: p.photoUrl ?? "",
           isDeceased: p.isDeceased,
           deathDate: p.deathDate ? p.deathDate.slice(0, 10) : "",
           graveNumber: p.graveNumber ?? "",
-          showPhonePublic: false,
-          showPhotoPublic: true,
+          showPhonePublic: p.showPhonePublic ?? false,
+          showPhotoPublic: p.showPhotoPublic ?? true,
+          showEmiratePublic: p.showEmiratePublic ?? false,
+          showFullNamePublic: p.showFullNamePublic ?? true,
+          showFatherNamePublic: p.showFatherNamePublic ?? true,
         });
       });
   }, [editing]);
@@ -61,7 +71,9 @@ export default function MemberEditor({ people, editId }: Props) {
     ...form,
     fatherId: form.fatherId || null,
     motherId: form.motherId || null,
+    fatherNameText: form.fatherNameText || null,
     phone: form.phone || null,
+    emirate: form.emirate || null,
     photoUrl: form.photoUrl || null,
     deathDate: form.deathDate || null,
     graveNumber: form.graveNumber || null,
@@ -88,13 +100,18 @@ export default function MemberEditor({ people, editId }: Props) {
         gender: "MALE",
         fatherId: "",
         motherId: "",
+        fatherNameText: "",
         phone: "",
+        emirate: "",
         photoUrl: "",
         isDeceased: false,
         deathDate: "",
         graveNumber: "",
         showPhonePublic: false,
         showPhotoPublic: true,
+        showEmiratePublic: false,
+        showFullNamePublic: true,
+        showFatherNamePublic: true,
       });
     }
     window.location.reload();
@@ -204,6 +221,33 @@ export default function MemberEditor({ people, editId }: Props) {
               ))}
           </select>
         </label>
+        {!form.fatherId && (
+          <label className="text-sm">
+            اسم الأب (نص — خارج الشجرة)
+            <input
+              className="mt-1 w-full rounded border px-2 py-2"
+              value={form.fatherNameText}
+              onChange={(e) => setForm({ ...form, fatherNameText: e.target.value })}
+            />
+          </label>
+        )}
+        <label className="text-sm">
+          الإمارة
+          <input
+            className="mt-1 w-full rounded border px-2 py-2"
+            value={form.emirate}
+            onChange={(e) => setForm({ ...form, emirate: e.target.value })}
+            placeholder="مثال: أبوظبي"
+          />
+        </label>
+        <label className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={form.showEmiratePublic}
+            onChange={(e) => setForm({ ...form, showEmiratePublic: e.target.checked })}
+          />
+          عرض الإمارة للعامة
+        </label>
         <label className="text-sm">
           الهاتف
           <input
@@ -212,6 +256,14 @@ export default function MemberEditor({ people, editId }: Props) {
             value={form.phone}
             onChange={(e) => setForm({ ...form, phone: e.target.value })}
           />
+        </label>
+        <label className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={form.showPhonePublic}
+            onChange={(e) => setForm({ ...form, showPhonePublic: e.target.checked })}
+          />
+          عرض الهاتف للعامة
         </label>
         <label className="text-sm">
           الصورة الشخصية

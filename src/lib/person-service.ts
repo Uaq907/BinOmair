@@ -156,9 +156,12 @@ export async function getPersonDetail(id: string, opts?: { publicOnly?: boolean 
   const toSpouseCard = (row: PersonLookupRow): SpouseHouseholdCard => ({
     ...toCard(row),
     emirate: emirateFor(row, publicOnly),
-    siblings: siblingsOf(row.id, row.fatherId, ancestryRows as PersonLookupRow[]).map((s) =>
-      toCard(s),
-    ),
+    siblings: siblingsOf(
+      row.id,
+      row.fatherId,
+      ancestryRows as PersonLookupRow[],
+      row.fatherNameText,
+    ).map((s) => toCard(s)),
   });
 
   let mother: { id: string; displayName: string } | null = null;

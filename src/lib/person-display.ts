@@ -39,7 +39,14 @@ export function siblingsOf(
   personId: string,
   fatherId: string | null,
   rows: PersonLookupRow[],
+  fatherNameText?: string | null,
 ): PersonLookupRow[] {
-  if (!fatherId) return [];
-  return rows.filter((p) => p.fatherId === fatherId && p.id !== personId);
+  if (fatherId) {
+    return rows.filter((p) => p.fatherId === fatherId && p.id !== personId);
+  }
+  const fnt = fatherNameText?.trim();
+  if (!fnt) return [];
+  return rows.filter(
+    (p) => p.id !== personId && !p.fatherId && p.fatherNameText?.trim() === fnt,
+  );
 }

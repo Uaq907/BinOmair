@@ -117,12 +117,29 @@ export default function PersonTreeEditor({
     firstName: "",
     gender: "MALE" as "MALE" | "FEMALE",
     motherId: "",
+    phone: "",
+    emirate: "",
   });
   const [similarChild, setSimilarChild] = useState<
     { id: string; firstName: string; gender: string; pathLabel: string }[] | null
   >(null);
   const [spouseMode, setSpouseMode] = useState<"family" | "external">("family");
-  const [extSpouse, setExtSpouse] = useState({ firstName: "", fatherNameText: "", siblingName: "" });
+  const [extSpouse, setExtSpouse] = useState({
+    firstName: "",
+    fatherNameText: "",
+    phone: "",
+    emirate: "",
+  });
+  const [extSpouseSiblings, setExtSpouseSiblings] = useState<
+    { id: string; firstName: string; gender: "MALE" | "FEMALE"; phone: string; emirate: string }[]
+  >([]);
+
+  const addSpouseSiblingRow = () => {
+    setExtSpouseSiblings((rows) => [
+      ...rows,
+      { id: crypto.randomUUID(), firstName: "", gender: "FEMALE", phone: "", emirate: "" },
+    ]);
+  };
 
   useEffect(() => {
     if (!person) return;
@@ -253,6 +270,8 @@ export default function PersonTreeEditor({
           person.gender === "FEMALE"
             ? personId
             : childForm.motherId || null,
+        phone: childForm.phone.trim() || null,
+        emirate: childForm.emirate.trim() || null,
         confirmNewPerson,
       }),
     });
@@ -269,7 +288,7 @@ export default function PersonTreeEditor({
     }
     setSimilarChild(null);
     flash("تم إضافة الابن/البنت");
-    setChildForm({ firstName: "", gender: "MALE", motherId: "" });
+    setChildForm({ firstName: "", gender: "MALE", motherId: "", phone: "", emirate: "" });
     onRefresh(data.treePatch as TreePatchCreateChild | undefined);
     if (data.id) onNavigate(data.id);
   };
@@ -301,9 +320,14 @@ export default function PersonTreeEditor({
 
   const createExternalSpouse = async () => {
     if (!personId || !extSpouse.firstName.trim() || !extSpouse.fatherNameText.trim()) return;
-    const siblings = extSpouse.siblingName.trim()
-      ? [{ firstName: extSpouse.siblingName.trim(), gender: "FEMALE" as const }]
-      : undefined;
+    const siblings = extSpouseSiblings
+      .filter((s) => s.firstName.trim())
+      .map((s) => ({
+        firstName: s.firstName.trim(),
+        gender: s.gender,
+        phone: s.phone.trim() || null,
+        emirate: s.emirate.trim() || null,
+      }));
     setSaving(true);
     const res = await fetch("/api/persons/relations", {
       method: "POST",
@@ -314,7 +338,9 @@ export default function PersonTreeEditor({
         firstName: extSpouse.firstName.trim(),
         fatherNameText: extSpouse.fatherNameText.trim(),
         gender: person?.gender === "MALE" ? "FEMALE" : "MALE",
-        siblings,
+        phone: extSpouse.phone.trim() || null,
+        emirate: extSpouse.emirate.trim() || null,
+        siblings: siblings.length ? siblings : undefined,
       }),
     });
     setSaving(false);
@@ -324,7 +350,8 @@ export default function PersonTreeEditor({
       return;
     }
     flash("تم إضافة الزوج/الزوجة من خارج العائلة");
-    setExtSpouse({ firstName: "", fatherNameText: "", siblingName: "" });
+    setExtSpouse({ firstName: "", fatherNameText: "", phone: "", emirate: "" });
+    setExtSpouseSiblings([]);
     onRefresh();
     if (data.id) onNavigate(data.id);
   };
@@ -419,6 +446,25 @@ export default function PersonTreeEditor({
                   ))}
                 </select>
               )}
+              <div className="grid gap-2 sm:grid-cols-2">
+                <label className="block text-xs">
+                  الإمارة (اختياري)
+                  <input
+                    className="mt-1 w-full rounded border px-2 py-2"
+                    value={childForm.emirate}
+                    onChange={(e) => setChildForm({ ...childForm, emirate: e.target.value })}
+                  />
+                </label>
+                <label className="block text-xs">
+                  الهاتف (اختياري)
+                  <input
+                    className="mt-1 w-full rounded border px-2 py-2"
+                    dir="ltr"
+                    value={childForm.phone}
+                    onChange={(e) => setChildForm({ ...childForm, phone: e.target.value })}
+                  />
+                </label>
+              </div>
               {similarChild && similarChild.length > 0 && (
                 <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs">
                   <p className="mb-2 font-semibold text-amber-900">
@@ -494,24 +540,126 @@ export default function PersonTreeEditor({
 
               {spouseMode === "external" && (
                 <>
-                  <input
-                    className="w-full rounded border px-2 py-2"
-                    placeholder="الاسم الأول"
-                    value={extSpouse.firstName}
-                    onChange={(e) => setExtSpouse({ ...extSpouse, firstName: e.target.value })}
-                  />
-                  <input
-                    className="w-full rounded border px-2 py-2"
-                    placeholder="اسم الأب (أو اسم العائلة)"
-                    value={extSpouse.fatherNameText}
-                    onChange={(e) => setExtSpouse({ ...extSpouse, fatherNameText: e.target.value })}
-                  />
-                  <input
-                    className="w-full rounded border px-2 py-2"
-                    placeholder="أخت/شقيق اختياري (اسم)"
-                    value={extSpouse.siblingName}
-                    onChange={(e) => setExtSpouse({ ...extSpouse, siblingName: e.target.value })}
-                  />
+                  <p className="rounded border border-[#d4af37]/30 bg-[#fffef8] px-2 py-2 text-xs leading-relaxed text-[#5c4f3e]">
+                    أدخل <strong>اسم الزوجة أو الزوج</strong>، أو اكتب <strong>اسم الأب بالكامل</strong> في الحقل
+                    الثاني لبناء الاسم الكامل (بن/بنت). الإمارة ورقم الهاتف اختياريان.
+                  </p>
+                  <label className="block text-xs font-medium text-[#14243d]">
+                    اسم الزوجة / الزوج
+                    <input
+                      className="mt-1 w-full rounded border px-2 py-2 text-sm"
+                      placeholder="مثال: فاطمة — أو الاسم الكامل إن وُجد"
+                      value={extSpouse.firstName}
+                      onChange={(e) => setExtSpouse({ ...extSpouse, firstName: e.target.value })}
+                    />
+                  </label>
+                  <label className="block text-xs font-medium text-[#14243d]">
+                    اسم الأب بالكامل
+                    <input
+                      className="mt-1 w-full rounded border px-2 py-2 text-sm"
+                      placeholder="للاسم الكامل: بن / بنت …"
+                      value={extSpouse.fatherNameText}
+                      onChange={(e) => setExtSpouse({ ...extSpouse, fatherNameText: e.target.value })}
+                    />
+                  </label>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    <label className="block text-xs font-medium text-[#14243d]">
+                      الإمارة (اختياري)
+                      <input
+                        className="mt-1 w-full rounded border px-2 py-2 text-sm"
+                        placeholder="مثال: أبوظبي"
+                        value={extSpouse.emirate}
+                        onChange={(e) => setExtSpouse({ ...extSpouse, emirate: e.target.value })}
+                      />
+                    </label>
+                    <label className="block text-xs font-medium text-[#14243d]">
+                      رقم الهاتف (اختياري)
+                      <input
+                        className="mt-1 w-full rounded border px-2 py-2 text-sm"
+                        dir="ltr"
+                        placeholder="+971…"
+                        value={extSpouse.phone}
+                        onChange={(e) => setExtSpouse({ ...extSpouse, phone: e.target.value })}
+                      />
+                    </label>
+                  </div>
+                  <div className="border-t border-[#d4af37]/20 pt-2">
+                    <div className="mb-2 flex items-center justify-between">
+                      <span className="text-xs font-semibold text-[#14243d]">إخوة الزوج / الزوجة (اختياري)</span>
+                      <button
+                        type="button"
+                        onClick={addSpouseSiblingRow}
+                        className="rounded border border-[#c9a227]/60 px-2 py-1 text-xs font-bold text-[#1a2f4d]"
+                        title="إضافة شقيق أو أخت"
+                      >
+                        + إضافة
+                      </button>
+                    </div>
+                    {extSpouseSiblings.length === 0 && (
+                      <p className="text-[11px] text-gray-500">اضغط + لإضافة اسم أخ أو أخت مع إمارة وهاتف إن رغبت.</p>
+                    )}
+                    {extSpouseSiblings.map((row, idx) => (
+                      <div key={row.id} className="mb-2 space-y-2 rounded border border-[#e8dfc8] bg-[#faf7f0] p-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[10px] text-[#6b5c4a]">#{idx + 1}</span>
+                          <button
+                            type="button"
+                            className="text-[10px] text-red-700"
+                            onClick={() => setExtSpouseSiblings((rows) => rows.filter((r) => r.id !== row.id))}
+                          >
+                            حذف
+                          </button>
+                        </div>
+                        <input
+                          className="w-full rounded border px-2 py-1.5 text-sm"
+                          placeholder="اسم الأخ / الأخت"
+                          value={row.firstName}
+                          onChange={(e) =>
+                            setExtSpouseSiblings((rows) =>
+                              rows.map((r) => (r.id === row.id ? { ...r, firstName: e.target.value } : r)),
+                            )
+                          }
+                        />
+                        <select
+                          className="w-full rounded border px-2 py-1.5 text-sm"
+                          value={row.gender}
+                          onChange={(e) =>
+                            setExtSpouseSiblings((rows) =>
+                              rows.map((r) =>
+                                r.id === row.id ? { ...r, gender: e.target.value as "MALE" | "FEMALE" } : r,
+                              ),
+                            )
+                          }
+                        >
+                          <option value="FEMALE">أخت</option>
+                          <option value="MALE">أخ</option>
+                        </select>
+                        <div className="grid gap-2 sm:grid-cols-2">
+                          <input
+                            className="rounded border px-2 py-1.5 text-sm"
+                            placeholder="الإمارة"
+                            value={row.emirate}
+                            onChange={(e) =>
+                              setExtSpouseSiblings((rows) =>
+                                rows.map((r) => (r.id === row.id ? { ...r, emirate: e.target.value } : r)),
+                              )
+                            }
+                          />
+                          <input
+                            className="rounded border px-2 py-1.5 text-sm"
+                            dir="ltr"
+                            placeholder="الهاتف"
+                            value={row.phone}
+                            onChange={(e) =>
+                              setExtSpouseSiblings((rows) =>
+                                rows.map((r) => (r.id === row.id ? { ...r, phone: e.target.value } : r)),
+                              )
+                            }
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
                   <button type="button" onClick={createExternalSpouse} className="w-full rounded-lg bg-[#1a2f4d] py-2 text-[#f5e6b8]">
                     حفظ وربط الزواج
                   </button>

@@ -26,11 +26,19 @@ const createSpouseExternalSchema = z.object({
   firstName: z.string().min(1),
   fatherNameText: z.string().min(1),
   gender: z.enum(["MALE", "FEMALE"]),
+  phone: z.string().nullable().optional(),
+  emirate: z.string().nullable().optional(),
+  showPhonePublic: z.boolean().optional(),
+  showEmiratePublic: z.boolean().optional(),
   siblings: z
     .array(
       z.object({
         firstName: z.string().min(1),
         gender: z.enum(["MALE", "FEMALE"]),
+        phone: z.string().nullable().optional(),
+        emirate: z.string().nullable().optional(),
+        showPhonePublic: z.boolean().optional(),
+        showEmiratePublic: z.boolean().optional(),
       }),
     )
     .optional(),
@@ -42,6 +50,8 @@ const createChildSchema = z.object({
   gender: z.enum(["MALE", "FEMALE"]),
   fatherId: z.string(),
   motherId: z.string().nullable().optional(),
+  phone: z.string().nullable().optional(),
+  emirate: z.string().nullable().optional(),
   confirmNewPerson: z.boolean().optional(),
 });
 
@@ -113,6 +123,10 @@ export async function POST(req: Request) {
       fatherId: null,
       motherId: null,
       fatherNameText: body.fatherNameText.trim(),
+      phone: body.phone ?? null,
+      emirate: body.emirate ?? null,
+      showPhonePublic: body.showPhonePublic ?? false,
+      showEmiratePublic: body.showEmiratePublic ?? false,
     });
 
     if (subject.gender === "MALE" && body.gender === "FEMALE") {
@@ -135,6 +149,10 @@ export async function POST(req: Request) {
           fatherId: null,
           motherId: null,
           fatherNameText: body.fatherNameText.trim(),
+          phone: sib.phone ?? null,
+          emirate: sib.emirate ?? null,
+          showPhonePublic: sib.showPhonePublic ?? false,
+          showEmiratePublic: sib.showEmiratePublic ?? false,
           notes: `شقيق/ة لـ ${body.firstName}`,
         });
       }
