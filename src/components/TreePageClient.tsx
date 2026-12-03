@@ -11,6 +11,7 @@ import ParchmentBackground from "@/components/ParchmentBackground";
 const FamilyTree = dynamic(() => import("@/components/FamilyTree"), { ssr: false });
 const HeritageBackdrop = dynamic(() => import("@/components/HeritageBackdrop"), { ssr: false });
 const GoldRibbons = dynamic(() => import("@/components/GoldRibbons"), { ssr: false });
+const PosterGoldFrame = dynamic(() => import("@/components/PosterGoldFrame"), { ssr: false });
 import TreeTopBar from "@/components/TreeTopBar";
 import TreeToolbar from "@/components/TreeToolbar";
 import { THEME } from "@/lib/branch-colors";
@@ -365,6 +366,7 @@ export default function TreePageClient({
 
       <div className="relative min-h-0 flex-1" ref={viewportRef} data-testid="tree-viewport">
         <ParchmentBackground />
+        {layoutStyle === "cartesian" && <PosterGoldFrame />}
         <GoldRibbons />
         <HeritageBackdrop />
         {showSidePanels && stats && (

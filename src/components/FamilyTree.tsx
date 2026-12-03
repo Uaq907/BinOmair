@@ -28,7 +28,11 @@ import {
   maxDepth,
   maxSiblingCount,
 } from "@/lib/tree-ui";
-import { ornateBranchLink, classicVerticalLink, ornateRadialLink } from "@/lib/ornate-links";
+import {
+  posterOrthogonalBranchLink,
+  classicVerticalLink,
+  ornateRadialLink,
+} from "@/lib/ornate-links";
 import {
   computeLayout,
   polarToScreen,
@@ -287,8 +291,8 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
     const posterBoost =
       layoutStyle === "cartesian" && !isPhone
         ? fullCanvas
-          ? 1.22
-          : 1.12
+          ? 1.28
+          : 1.16
         : radialLuxury && !isPhone
           ? 1.14
           : 1;
@@ -378,6 +382,14 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
     centerGrad.append("stop").attr("offset", "70%").attr("stop-color", THEME.navy);
     centerGrad.append("stop").attr("offset", "100%").attr("stop-color", "#0a1422");
 
+    const goldPipe = defs
+      .append("linearGradient")
+      .attr("id", "gold-pipe")
+      .attr("gradientUnits", "userSpaceOnUse");
+    goldPipe.append("stop").attr("offset", "0%").attr("stop-color", "#7a5c12");
+    goldPipe.append("stop").attr("offset", "42%").attr("stop-color", "#e8c96a");
+    goldPipe.append("stop").attr("offset", "100%").attr("stop-color", "#8b6914");
+
     defs
       .append("filter")
       .attr("id", "node-shadow")
@@ -443,17 +455,34 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
           .attr("stroke-dasharray", ring <= 2 ? "none" : "4 9");
       }
     } else if (posterStyle) {
-      const rings = g.append("g").attr("aria-hidden", "true");
-      const ringMax = Math.min(depthMax + 2, 9);
-      for (let ring = 1; ring <= ringMax; ring++) {
-        rings
-          .append("circle")
-          .attr("r", ring * levelGap * 0.92)
-          .attr("fill", "none")
-          .attr("stroke", THEME.gold)
-          .attr("stroke-opacity", 0.07)
-          .attr("stroke-width", 1.1);
-      }
+      const trunk = g.append("g").attr("aria-hidden", "true").attr("opacity", 0.92);
+      trunk
+        .append("path")
+        .attr(
+          "d",
+          "M0,118 C-6,148 4,178 0,208 C-3,228 2,248 0,268",
+        )
+        .attr("fill", "none")
+        .attr("stroke", "url(#gold-pipe)")
+        .attr("stroke-width", 7)
+        .attr("stroke-linecap", "round");
+      trunk
+        .append("path")
+        .attr("d", "M0,118 C-6,148 4,178 0,208 C-3,228 2,248 0,268")
+        .attr("fill", "none")
+        .attr("stroke", "#fff8e8")
+        .attr("stroke-width", 2)
+        .attr("stroke-opacity", 0.35)
+        .attr("stroke-linecap", "round");
+      trunk
+        .append("ellipse")
+        .attr("cx", 0)
+        .attr("cy", 276)
+        .attr("rx", 22)
+        .attr("ry", 22)
+        .attr("fill", THEME.gold)
+        .attr("stroke", "#8b6914")
+        .attr("stroke-width", 2);
     }
 
     const linkColor = (d: d3.HierarchyPointLink<D3TreeNode>) => {
@@ -463,29 +492,95 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
       return BRANCH_STYLES[key].link;
     };
 
-    g
-      .append("g")
-      .attr("fill", "none")
-      .selectAll("path")
-      .data(rootNode.links())
+    const linkPaths = (d: d3.HierarchyPointLink<D3TreeNode>) => {
+      if (useClassicLinks) return classicVerticalLink(d.source, d.target);
+      if (useRadial) return ornateRadialLink(d.source, d.target, polarToScreen);
+      const key: BranchKey = branchMap.get(d.target.data.id) ?? "center";
+      return posterOrthogonalBranchLink(d.source, d.target, key, d.source.depth);
+    };
+
+    const linkLayer = g.append("g").attr("fill", "none");
+    const links = rootNode.links();
+
+    if (posterStyle) {
+      linkLayer
+        .selectAll("path.pipe-shadow")
+        .data(links)
+        .join("path")
+        .attr("class", "pipe-shadow")
+        .attr("stroke", "#5c4510")
+        .attr("stroke-width", (d) => (d.source.depth === 0 ? 5.4 : d.source.depth === 1 ? 4.6 : 3.8))
+        .attr("stroke-opacity", 0.55)
+        .attr("stroke-linecap", "round")
+        .attr("stroke-linejoin", "round")
+        .attr("d", linkPaths);
+    }
+
+    linkLayer
+      .selectAll("path.pipe-main")
+      .data(links)
       .join("path")
-      .attr("stroke", (d) => linkColor(d))
+      .attr("class", "pipe-main")
+      .attr("stroke", (d) => (posterStyle ? "url(#gold-pipe)" : linkColor(d)))
       .attr("stroke-width", (d) =>
-        useRadial ? (d.source.depth === 0 ? 3.6 : d.source.depth === 1 ? 2.8 : 2.1) : d.source.depth === 0 ? 3.2 : d.source.depth === 1 ? 2.5 : 2,
+        useRadial
+          ? d.source.depth === 0
+            ? 3.6
+            : d.source.depth === 1
+              ? 2.8
+              : 2.1
+          : posterStyle
+            ? d.source.depth === 0
+              ? 4.2
+              : d.source.depth === 1
+                ? 3.5
+                : 2.8
+            : d.source.depth === 0
+              ? 3.2
+              : d.source.depth === 1
+                ? 2.5
+                : 2,
       )
-      .attr("stroke-opacity", (d) => (useRadial ? 0.92 : d.source.depth === 0 ? 0.95 : 0.88))
+      .attr("stroke-opacity", (d) =>
+        useRadial ? 0.92 : posterStyle ? 0.98 : d.source.depth === 0 ? 0.95 : 0.88,
+      )
       .attr("stroke-linecap", "round")
       .attr("stroke-linejoin", "round")
-      .attr("d", (d) => {
-        if (useClassicLinks) {
-          return classicVerticalLink(d.source, d.target);
+      .attr("d", linkPaths);
+
+    if (posterStyle) {
+      const joints = g.append("g").attr("aria-hidden", "true");
+      links.forEach((lnk) => {
+        if (lnk.source.depth > 2) return;
+        const pathD = linkPaths(lnk);
+        const elbowMatch = pathD.match(/[VH](-?[\d.]+)[\s,]+H(-?[\d.]+)/);
+        const joint = elbowMatch
+          ? { x: parseFloat(elbowMatch[2]), y: parseFloat(elbowMatch[1]) }
+          : { x: (lnk.source.x + lnk.target.x) / 2, y: (lnk.source.y + lnk.target.y) / 2 };
+        joints
+          .append("circle")
+          .attr("cx", joint.x)
+          .attr("cy", joint.y)
+          .attr("r", lnk.source.depth === 0 ? 5 : 3.5)
+          .attr("fill", THEME.gold)
+          .attr("stroke", "#fff8e8")
+          .attr("stroke-width", 0.9)
+          .attr("opacity", 0.9);
+        if (lnk.source.depth <= 1) {
+          joints
+            .append("path")
+            .attr(
+              "transform",
+              `translate(${joint.x - 6},${joint.y - 4})`,
+            )
+            .attr("d", "M2,6 Q6,0 10,6 Q6,10 2,6")
+            .attr("fill", THEME.gold)
+            .attr("fill-opacity", 0.45)
+            .attr("stroke", "#a67c15")
+            .attr("stroke-width", 0.6);
         }
-        if (useRadial) {
-          return ornateRadialLink(d.source, d.target, polarToScreen);
-        }
-        const key: BranchKey = branchMap.get(d.target.data.id) ?? "center";
-        return ornateBranchLink(d.source, d.target, key);
       });
+    }
 
     if (useRadial && rootNode.descendants().length < 140) {
       const joints = g.append("g").attr("aria-hidden", "true");
@@ -554,16 +649,20 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
           .attr("stroke-width", 1.5)
           .attr("stroke-dasharray", "4 6")
           .attr("opacity", 0.35);
+        const hubRx = posterStyle ? 162 : 136;
+        const hubRy = posterStyle ? 128 : 136;
         gNode
-          .append("circle")
-          .attr("r", 136)
+          .append("ellipse")
+          .attr("rx", hubRx)
+          .attr("ry", hubRy)
           .attr("fill", "url(#center-grad)")
           .attr("stroke", THEME.gold)
-          .attr("stroke-width", 4.5)
+          .attr("stroke-width", posterStyle ? 5 : 4.5)
           .attr("filter", "url(#node-shadow)");
         gNode
-          .append("circle")
-          .attr("r", 126)
+          .append("ellipse")
+          .attr("rx", hubRx - 10)
+          .attr("ry", hubRy - 10)
           .attr("fill", "none")
           .attr("stroke", "#fff")
           .attr("stroke-width", 0.6)
@@ -627,11 +726,13 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
                 ? "#3d9970"
                 : "#b87a52"
             : posterStyle && branch !== "center"
-              ? branch === "mohammed"
-                ? "#e8c96a"
-                : branch === "ali"
-                  ? "#5cb88a"
-                  : "#c9956a"
+              ? isMainTier
+                ? branch === "mohammed"
+                  ? "#e8c96a"
+                  : branch === "ali"
+                    ? "#5cb88a"
+                    : "#c9956a"
+                : "#fff9ed"
               : BRANCH_STYLES[branch].fill;
       const color = isRoot
         ? "#f5e6b8"
@@ -670,7 +771,7 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
       const heavyShadow =
         isMainTier || d.depth <= 2 || highlightId === d.data.id || isRoot;
       if (!isRoot) {
-        hit
+        const pill = hit
           .append("rect")
           .attr("x", -nw / 2)
           .attr("y", -nh / 2)
@@ -682,6 +783,20 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
           .attr("stroke-width", borderW)
           .attr("stroke-dasharray", deceased ? "5 3" : null)
           .attr("filter", heavyShadow ? "url(#node-shadow)" : null);
+        if (posterStyle && !isMainTier && !deceased) {
+          hit
+            .insert("rect", "text")
+            .attr("x", -nw / 2 + 3)
+            .attr("y", -nh / 2 + 3)
+            .attr("width", nw - 6)
+            .attr("height", nh - 6)
+            .attr("rx", Math.max(8, nh / 2 - 3))
+            .attr("fill", "none")
+            .attr("stroke", "#f5e6b8")
+            .attr("stroke-width", 1)
+            .attr("stroke-opacity", 0.5)
+            .attr("pointer-events", "none");
+        }
       }
 
       const labelY = isRoot ? 28 : deceased ? -6 : 0;

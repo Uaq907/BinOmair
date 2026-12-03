@@ -8,8 +8,13 @@ const ORIENT: Record<Exclude<BranchKey, "center">, "vertical" | "horizontal"> = 
   khalifa: "horizontal",
 };
 
-/** منحنيات ناعمة مثل المخطط المرجعي (بدل زوايا قائمة) */
-export function ornateBranchLink(source: XY, target: XY, branch: BranchKey): string {
+/** روابط متعامدة (أنبوب ذهبي) — أب→ابن مباشر فقط، بلا تقاطع منحنيات */
+export function posterOrthogonalBranchLink(
+  source: XY,
+  target: XY,
+  branch: BranchKey,
+  sourceDepth: number,
+): string {
   const sx = source.x;
   const sy = source.y;
   const tx = target.x;
@@ -17,22 +22,34 @@ export function ornateBranchLink(source: XY, target: XY, branch: BranchKey): str
   const dx = tx - sx;
   const dy = ty - sy;
 
-  if (branch === "center" || Math.hypot(dx, dy) < 2) {
-    const cx = sx + dx * 0.38;
-    const cy = sy + dy * 0.62;
-    return `M${sx},${sy} Q${cx},${cy} ${tx},${ty}`;
+  if (Math.hypot(dx, dy) < 1.5) {
+    return `M${sx},${sy} L${tx},${ty}`;
   }
 
-  const orient = ORIENT[branch];
-  if (orient === "vertical") {
-    const c1y = sy + dy * 0.42;
-    const c2y = sy + dy * 0.58;
-    return `M${sx},${sy} C${sx},${c1y} ${tx},${c2y} ${tx},${ty}`;
+  const verticalPrimary =
+    branch === "mohammed" ||
+    branch === "center" ||
+    (sourceDepth === 0 && Math.abs(dy) >= Math.abs(dx) * 0.85);
+
+  if (sourceDepth === 0) {
+    const elbowY = sy + dy * 0.32;
+    const elbowX = sx + dx * 0.68;
+    if (verticalPrimary) return `M${sx},${sy} V${elbowY} H${tx} V${ty}`;
+    return `M${sx},${sy} H${elbowX} V${ty} H${tx}`;
   }
 
-  const c1x = sx + dx * 0.42;
-  const c2x = sx + dx * 0.58;
-  return `M${sx},${sy} C${c1x},${sy} ${c2x},${ty} ${tx},${ty}`;
+  if (verticalPrimary) {
+    const midY = sy + dy * 0.5;
+    return `M${sx},${sy} V${midY} H${tx} V${ty}`;
+  }
+
+  const midX = sx + dx * 0.5;
+  return `M${sx},${sy} H${midX} V${ty}`;
+}
+
+/** منحنيات — للاستخدام خارج العرض الأفقى المرجعي */
+export function ornateBranchLink(source: XY, target: XY, branch: BranchKey): string {
+  return posterOrthogonalBranchLink(source, target, branch, 0);
 }
 
 export function classicVerticalLink(source: XY, target: XY): string {
