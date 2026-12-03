@@ -15,11 +15,7 @@ const PosterGoldFrame = dynamic(() => import("@/components/PosterGoldFrame"), { 
 import TreeTopBar from "@/components/TreeTopBar";
 import TreeToolbar from "@/components/TreeToolbar";
 import { THEME } from "@/lib/branch-colors";
-import {
-  parseTreeLayoutStyle,
-  type TreeLayoutStyle,
-} from "@/lib/tree-layout-styles";
-import { TREE_LAYOUT_STORAGE_KEY } from "@/lib/user-tree-layout";
+import { FIXED_TREE_LAYOUT } from "@/lib/user-tree-layout";
 import type { D3TreeNode } from "@/lib/tree";
 import {
   ancestorIdsToReveal,
@@ -52,21 +48,7 @@ type Props = {
   showAdminLink?: boolean;
   /** لوحات إحصائيات / فروع / دليل الرموز (افتراضي: ظاهرة للجميع) */
   showSidePanels?: boolean;
-  treeLayoutStyle?: string | null;
-  /** حفظ التفضيل في حساب المستخدم (لوحة الإدارة) */
-  persistLayoutPreference?: boolean;
 };
-
-function readStoredLayout(fallback: TreeLayoutStyle): TreeLayoutStyle {
-  if (typeof window === "undefined") return fallback;
-  try {
-    const raw = window.localStorage.getItem(TREE_LAYOUT_STORAGE_KEY);
-    if (raw === "cartesian" || raw === "classic" || raw === "radial") return raw;
-  } catch {
-    /* ignore */
-  }
-  return fallback;
-}
 
 export default function TreePageClient({
   treeRoot = null,
@@ -77,11 +59,8 @@ export default function TreePageClient({
   embedded = false,
   showAdminLink = false,
   showSidePanels = false,
-  treeLayoutStyle,
-  persistLayoutPreference = false,
 }: Props) {
-  const serverDefault = parseTreeLayoutStyle(treeLayoutStyle);
-  const [layoutStyle, setLayoutStyle] = useState<TreeLayoutStyle>(serverDefault);
+  const layoutStyle = FIXED_TREE_LAYOUT;
   const [search, setSearch] = useState("");
   const [showPhotos, setShowPhotos] = useState(showMalePhotosDefault);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -103,12 +82,6 @@ export default function TreePageClient({
   const viewportRef = useRef<HTMLDivElement>(null);
   const treeRef = useRef<FamilyTreeHandle>(null);
   const isMobile = useIsMobile();
-
-  useEffect(() => {
-    if (embedded) return;
-    const stored = readStoredLayout(serverDefault);
-    if (stored !== serverDefault) setLayoutStyle(stored);
-  }, [embedded, serverDefault]);
 
   useEffect(() => {
     if (!loadTreeOnClient) return;
@@ -168,7 +141,7 @@ export default function TreePageClient({
     if (!liveRoot) return;
     setCollapsed(new Set());
     setAutoFitOnLayout(true);
-  }, [embedded, layoutStyle, liveRoot?.id]);
+  }, [embedded, liveRoot?.id]);
 
   useEffect(() => {
     const onFs = () => setIsFullscreen(!!document.fullscreenElement);
@@ -176,26 +149,6 @@ export default function TreePageClient({
     onFs();
     return () => document.removeEventListener("fullscreenchange", onFs);
   }, []);
-
-  const onLayoutStyleChange = useCallback(
-    (next: TreeLayoutStyle) => {
-      setLayoutStyle(next);
-      try {
-        window.localStorage.setItem(TREE_LAYOUT_STORAGE_KEY, next);
-      } catch {
-        /* ignore */
-      }
-      if (persistLayoutPreference) {
-        void fetch("/api/users/me/preferences", {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ preferredTreeLayout: next }),
-        });
-      }
-      setAutoFitOnLayout(true);
-    },
-    [persistLayoutPreference],
-  );
 
   const onTreeViewReady = useCallback(() => {
     setAutoFitOnLayout(false);
@@ -208,7 +161,7 @@ export default function TreePageClient({
     setTreeLoadTimedOut(false);
     const t = window.setTimeout(() => setTreeLoadTimedOut(true), 45_000);
     return () => window.clearTimeout(t);
-  }, [layoutStyle, liveRoot?.id, branchView]);
+  }, [liveRoot?.id, branchView]);
 
   const stats = useMemo(() => (liveRoot ? computeTreeStats(liveRoot) : null), [liveRoot]);
 
@@ -382,8 +335,6 @@ export default function TreePageClient({
         treeRef={treeRef}
         isFullscreen={isFullscreen}
         onFullscreen={toggleFullscreen}
-        layoutStyle={layoutStyle}
-        onLayoutStyleChange={onLayoutStyleChange}
         showAddWizard={canEdit}
         onOpenWizard={() => setWizardOpen(true)}
       />
@@ -401,7 +352,7 @@ export default function TreePageClient({
 
       <div className="relative min-h-0 flex-1" ref={viewportRef} data-testid="tree-viewport">
         <ParchmentBackground />
-        {layoutStyle === "cartesian" && <PosterGoldFrame />}
+        <PosterGoldFrame />
         <GoldRibbons />
         <HeritageBackdrop />
         {showSidePanels && stats && (

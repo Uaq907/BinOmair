@@ -1,8 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { TREE_LAYOUT_OPTIONS } from "@/lib/tree-layout-styles";
-
 type Settings = {
   showMalePhotosPublic: boolean;
   showPhonesPublic: boolean;
@@ -19,7 +17,11 @@ export default function SettingsForm({ initial }: { initial: Settings }) {
     const res = await fetch("/api/settings", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(form),
+      body: JSON.stringify({
+        ...form,
+        treeLayoutStyle: "cartesian",
+        publicTreeLayout: "cartesian",
+      }),
     });
     setMsg(res.ok ? "تم الحفظ. حدّث صفحة الشجرة لرؤية الشكل الجديد." : "فشل الحفظ.");
   };
@@ -44,8 +46,6 @@ export default function SettingsForm({ initial }: { initial: Settings }) {
     setMsg("تم تنزيل النسخة الاحتياطية (Excel .xlsx) وتحديث تاريخ آخر نسخة.");
   };
 
-  const selectedLayout = TREE_LAYOUT_OPTIONS.find((o) => o.value === form.treeLayoutStyle);
-
   return (
     <div className="max-w-lg space-y-6 rounded-xl border bg-white p-6">
       <section id="general" className="scroll-mt-24 space-y-4">
@@ -60,40 +60,12 @@ export default function SettingsForm({ initial }: { initial: Settings }) {
       </label>
       </section>
 
-      <section id="tree" className="scroll-mt-24 space-y-4 border-t pt-4">
-      <h2 className="text-base font-bold text-[#14243d]">إعدادات الشجرة</h2>
-      <fieldset className="block text-sm">
-        <legend className="mb-2 font-semibold text-gray-800">شكل الشجرة — لوحة الإدارة (افتراضي)</legend>
-        <select
-          className="w-full rounded border px-2 py-2"
-          value={form.treeLayoutStyle}
-          onChange={(e) => setForm({ ...form, treeLayoutStyle: e.target.value })}
-        >
-          {TREE_LAYOUT_OPTIONS.map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
-        </select>
-        {selectedLayout && (
-          <p className="mt-2 text-xs leading-relaxed text-gray-600">{selectedLayout.description}</p>
-        )}
-      </fieldset>
-
-      <fieldset className="block text-sm">
-        <legend className="mb-2 font-semibold text-gray-800">شكل الشجرة — العرض العام والطباعة</legend>
-        <select
-          className="w-full rounded border px-2 py-2"
-          value={form.publicTreeLayout}
-          onChange={(e) => setForm({ ...form, publicTreeLayout: e.target.value })}
-        >
-          {TREE_LAYOUT_OPTIONS.map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
-        </select>
-      </fieldset>
+      <section id="tree" className="scroll-mt-24 space-y-2 border-t pt-4">
+        <h2 className="text-base font-bold text-[#14243d]">عرض الشجرة</h2>
+        <p className="text-sm leading-relaxed text-gray-600">
+          يُعرض للجميع الشكل الرسمي الأفقي (ملصق المرجع) — بن عمير في الوسط، محمد للأعلى، علي وخليفة
+          للجانبين. لا يتوفر تبديل بين العرض العمودي أو الدائري من الواجهة.
+        </p>
       </section>
 
       <section id="privacy" className="scroll-mt-24 space-y-3 border-t pt-4">
