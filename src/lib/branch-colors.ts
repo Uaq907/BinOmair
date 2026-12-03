@@ -98,3 +98,40 @@ export function nodePillTextPoster(branch: BranchKey, deceased: boolean, isMainT
   if (branch === "center") return BRANCH_STYLES.center.text;
   return BRANCH_STYLES[branch].text;
 }
+
+/** ألوان كبسولات العرض الدائري (مخطط كحلي/ذهبي/أخضر) */
+export function radialLuxuryPillFill(
+  branch: BranchKey,
+  depth: number,
+  isMainTier: boolean,
+  deceased: boolean,
+): string {
+  if (deceased) return "#e4e0da";
+  if (isMainTier && branch !== "center") {
+    if (branch === "mohammed") return "#e8c25a";
+    if (branch === "ali") return "#e8d4bc";
+    return "#e4c4a8";
+  }
+  if (depth >= 2) {
+    if (branch === "mohammed") return "#f0dfa0";
+    if (branch === "khalifa") return "#c9956a";
+    return "#5cb88a";
+  }
+  return BRANCH_STYLES[branch].fill;
+}
+
+export function radialLuxuryPillText(
+  branch: BranchKey,
+  depth: number,
+  isMainTier: boolean,
+  deceased: boolean,
+): string {
+  if (deceased) return "#4b5563";
+  if (isMainTier && branch !== "center") return BRANCH_PLAQUE[branch].text;
+  if (depth >= 2) {
+    if (branch === "mohammed") return "#5c4208";
+    if (branch === "khalifa") return "#4a2511";
+    return "#0d3d2c";
+  }
+  return BRANCH_STYLES[branch].text;
+}

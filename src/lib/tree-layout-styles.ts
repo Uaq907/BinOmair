@@ -39,7 +39,7 @@ export const TREE_LAYOUT_OPTIONS = [
   {
     value: "radial",
     label: "شجرة دائرية (كحلي وذهبي)",
-    description: "التوزيع الدائري حول الجذر مع الهوية البصرية الحالية.",
+    description: "حلقات ذهبية، جذر مركزي، كبسولات ذهبية/خضراء كالمخطط المرجعي.",
   },
 ] as const;
 

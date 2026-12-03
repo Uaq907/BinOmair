@@ -17,8 +17,11 @@ import {
   BRANCH_STYLES,
   THEME,
   nodePillTextPoster,
+  radialLuxuryPillFill,
+  radialLuxuryPillText,
   type BranchKey,
 } from "@/lib/branch-colors";
+import { ROOT_HUB_RADIUS } from "@/lib/layout-hub-stem";
 import {
   applyCollapsed,
   computeBranchMap,
@@ -274,7 +277,15 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
     const depthMax = maxDepth(displayRoot);
     const density = isPhone ? 0.82 : isCompact ? 0.9 : 1;
     const fullCanvas = !fitViewportInset;
-    const posterBoost = layoutStyle === "cartesian" && !isPhone ? (fullCanvas ? 1.22 : 1.12) : 1;
+    const radialLuxury = layoutStyle === "radial";
+    const posterBoost =
+      layoutStyle === "cartesian" && !isPhone
+        ? fullCanvas
+          ? 1.22
+          : 1.12
+        : radialLuxury && !isPhone
+          ? 1.14
+          : 1;
     let gapMul = dynamicLevelGapMultiplier(siblingMax, depthMax, size, layoutStyle === "cartesian");
     if (fullCanvas && layoutStyle === "cartesian" && !collapsed.size && depthMax >= 5) {
       gapMul *= 0.94;
@@ -307,7 +318,9 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
         posterBoost *
         gapMul,
     );
-    if (fullCanvas && layoutStyle === "radial" && depthMax >= 5) {
+    if (fullCanvas && radialLuxury) {
+      levelGap = Math.round(levelGap * 1.1);
+    } else if (fullCanvas && layoutStyle === "radial" && depthMax >= 5) {
       levelGap = Math.round(levelGap * (depthMax >= 7 ? 0.76 : 0.84));
     }
     if (fullCanvas && layoutStyle === "classic" && !collapsed.size && depthMax >= 5) {
@@ -343,6 +356,7 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
       rootLayoutPosRef.current = { x: rootNode.x ?? 0, y: rootNode.y ?? 0 };
     }
     const posterStyle = layoutStyle === "cartesian";
+    const heritagePoster = posterStyle || radialLuxury;
 
     const g = svg
       .attr("width", width)
@@ -406,34 +420,54 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
     svg.call(zoom as never);
     svg.call(zoom.transform as never, d3.zoomIdentity);
 
-    if (useRadial || posterStyle) {
+    if (useRadial) {
       const rings = g.append("g").attr("aria-hidden", "true");
-      const ringMax = posterStyle ? Math.min(depthMax + 2, 9) : Math.min(depthMax, 6);
+      const ringMax = Math.min(depthMax + 2, 11);
+      const innerRing = ROOT_HUB_RADIUS + 52;
+      for (let ring = 1; ring <= ringMax; ring++) {
+        const r =
+          ring === 1 ? innerRing : innerRing + (ring - 1) * levelGap * (ring === 2 ? 0.72 : 0.66);
+        rings
+          .append("circle")
+          .attr("r", r)
+          .attr("fill", "none")
+          .attr("stroke", THEME.gold)
+          .attr("stroke-opacity", ring === 1 ? 0.2 : 0.11)
+          .attr("stroke-width", ring === 1 ? 1.35 : 1)
+          .attr("stroke-dasharray", ring <= 2 ? "none" : "4 9");
+      }
+    } else if (posterStyle) {
+      const rings = g.append("g").attr("aria-hidden", "true");
+      const ringMax = Math.min(depthMax + 2, 9);
       for (let ring = 1; ring <= ringMax; ring++) {
         rings
           .append("circle")
-          .attr("r", ring * levelGap * (posterStyle ? 0.92 : 1))
+          .attr("r", ring * levelGap * 0.92)
           .attr("fill", "none")
           .attr("stroke", THEME.gold)
-          .attr("stroke-opacity", posterStyle ? 0.07 : 0.05)
-          .attr("stroke-width", posterStyle ? 1.1 : 0.85);
+          .attr("stroke-opacity", 0.07)
+          .attr("stroke-width", 1.1);
       }
     }
 
     const linkColor = (d: d3.HierarchyPointLink<D3TreeNode>) => {
+      if (useRadial) return THEME.gold;
       if (d.source.depth === 0) return THEME.gold;
       const key: BranchKey = branchMap.get(d.target.data.id) ?? "center";
       return BRANCH_STYLES[key].link;
     };
 
-    g.append("g")
+    g
+      .append("g")
       .attr("fill", "none")
       .selectAll("path")
       .data(rootNode.links())
       .join("path")
       .attr("stroke", (d) => linkColor(d))
-      .attr("stroke-width", (d) => (d.source.depth === 0 ? 3.2 : d.source.depth === 1 ? 2.5 : 2))
-      .attr("stroke-opacity", (d) => (d.source.depth === 0 ? 0.95 : 0.88))
+      .attr("stroke-width", (d) =>
+        useRadial ? (d.source.depth === 0 ? 3.6 : d.source.depth === 1 ? 2.8 : 2.1) : d.source.depth === 0 ? 3.2 : d.source.depth === 1 ? 2.5 : 2,
+      )
+      .attr("stroke-opacity", (d) => (useRadial ? 0.92 : d.source.depth === 0 ? 0.95 : 0.88))
       .attr("stroke-linecap", "round")
       .attr("stroke-linejoin", "round")
       .attr("d", (d) => {
@@ -446,6 +480,22 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
         const key: BranchKey = branchMap.get(d.target.data.id) ?? "center";
         return ornateBranchLink(d.source, d.target, key);
       });
+
+    if (useRadial) {
+      const joints = g.append("g").attr("aria-hidden", "true");
+      rootNode.links().forEach((lnk) => {
+        const pt = polarToScreen(lnk.source.x, lnk.source.y);
+        joints
+          .append("circle")
+          .attr("cx", pt.x)
+          .attr("cy", pt.y)
+          .attr("r", lnk.source.depth === 0 ? 5.5 : 3.8)
+          .attr("fill", THEME.gold)
+          .attr("stroke", "#fff8e8")
+          .attr("stroke-width", 0.8)
+          .attr("opacity", 0.88);
+      });
+    }
 
     const node = g
       .append("g")
@@ -514,7 +564,7 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
           .attr("opacity", 0.15);
       }
 
-      if (isMainTier) {
+      if (isMainTier && (heritagePoster || useRadial)) {
         const outer = 8;
         gNode
           .append("rect")
@@ -547,40 +597,56 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
           ? THEME.gold
           : deceased
             ? "#6b7280"
-            : isMainTier && posterStyle && branch !== "center"
+            : useRadial && isMainTier && branch !== "center"
               ? BRANCH_PLAQUE[branch].border
-              : isRoot
-                ? THEME.gold
-                : styles.stroke;
-      const pillFill = deceased
-        ? "#e4e0da"
-        : posterStyle && isMainTier && branch !== "center"
-          ? branch === "mohammed"
-            ? "#e8c25a"
-            : branch === "ali"
-              ? "#3d9970"
-              : "#b87a52"
-          : posterStyle && branch !== "center"
+              : useRadial && d.depth >= 2
+                ? branch === "mohammed"
+                  ? "#c9a227"
+                  : branch === "khalifa"
+                    ? "#8b4a2b"
+                    : "#1f6b4a"
+                : isMainTier && posterStyle && branch !== "center"
+                  ? BRANCH_PLAQUE[branch].border
+                  : isRoot
+                    ? THEME.gold
+                    : styles.stroke;
+      const pillFill = useRadial
+        ? radialLuxuryPillFill(branch, d.depth, isMainTier, deceased)
+        : deceased
+          ? "#e4e0da"
+          : posterStyle && isMainTier && branch !== "center"
             ? branch === "mohammed"
-              ? "#e8c96a"
+              ? "#e8c25a"
               : branch === "ali"
-                ? "#5cb88a"
-                : "#c9956a"
-            : BRANCH_STYLES[branch].fill;
+                ? "#3d9970"
+                : "#b87a52"
+            : posterStyle && branch !== "center"
+              ? branch === "mohammed"
+                ? "#e8c96a"
+                : branch === "ali"
+                  ? "#5cb88a"
+                  : "#c9956a"
+              : BRANCH_STYLES[branch].fill;
       const color = isRoot
         ? "#f5e6b8"
-        : posterStyle
-          ? nodePillTextPoster(branch, deceased, isMainTier)
-          : deceased
-            ? "#4b5563"
-            : styles.text;
+        : useRadial
+          ? radialLuxuryPillText(branch, d.depth, isMainTier, deceased)
+          : posterStyle
+            ? nodePillTextPoster(branch, deceased, isMainTier)
+            : deceased
+              ? "#4b5563"
+              : styles.text;
       const fs = isRoot
-        ? 22
+        ? useRadial
+          ? 20
+          : 22
         : isMainTier
-          ? 28
+          ? useRadial
+            ? 26
+            : 28
           : isCompact
             ? 19
-            : posterStyle
+            : heritagePoster
               ? fullCanvas
                 ? 23
                 : 21
