@@ -53,6 +53,7 @@ type Props = {
 };
 
 function readStoredLayout(fallback: TreeLayoutStyle): TreeLayoutStyle {
+  if (typeof window === "undefined") return fallback;
   try {
     const raw = window.localStorage.getItem(TREE_LAYOUT_STORAGE_KEY);
     if (raw === "cartesian" || raw === "classic" || raw === "radial") return raw;
@@ -75,9 +76,7 @@ export default function TreePageClient({
   persistLayoutPreference = false,
 }: Props) {
   const serverDefault = parseTreeLayoutStyle(treeLayoutStyle);
-  const [layoutStyle, setLayoutStyle] = useState<TreeLayoutStyle>(() =>
-    embedded ? serverDefault : readStoredLayout(serverDefault),
-  );
+  const [layoutStyle, setLayoutStyle] = useState<TreeLayoutStyle>(serverDefault);
   const [search, setSearch] = useState("");
   const [showPhotos, setShowPhotos] = useState(showMalePhotosDefault);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -99,6 +98,12 @@ export default function TreePageClient({
   const viewportRef = useRef<HTMLDivElement>(null);
   const treeRef = useRef<FamilyTreeHandle>(null);
   const isMobile = useIsMobile();
+
+  useEffect(() => {
+    if (embedded) return;
+    const stored = readStoredLayout(serverDefault);
+    if (stored !== serverDefault) setLayoutStyle(stored);
+  }, [embedded, serverDefault]);
 
   useEffect(() => {
     if (!loadTreeOnClient) {
