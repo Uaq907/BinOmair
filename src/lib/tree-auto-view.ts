@@ -64,7 +64,8 @@ export function computeFitTransform(
       (viewport.h * pad) / Math.max(bounds.height, 1),
     );
     /** لا نرفع k فوق ما يلزم لعرض الشجرة — سقف 0.06 كان يُبقي المحتوى خارج الإطار */
-    const k = Math.min(Math.max(kFit, 0.002), kMax);
+    const kFloor = viewport.w < 768 ? 0.012 : 0.02;
+    const k = Math.min(Math.max(kFit, kFloor), kMax);
     const midX = bounds.x + bounds.width / 2;
     const midY = bounds.y + bounds.height / 2;
     return {

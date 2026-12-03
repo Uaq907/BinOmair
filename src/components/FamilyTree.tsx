@@ -454,35 +454,6 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
           .attr("stroke-width", ring === 1 ? 1.35 : 1)
           .attr("stroke-dasharray", ring <= 2 ? "none" : "4 9");
       }
-    } else if (posterStyle) {
-      const trunk = g.append("g").attr("aria-hidden", "true").attr("opacity", 0.92);
-      trunk
-        .append("path")
-        .attr(
-          "d",
-          "M0,118 C-6,148 4,178 0,208 C-3,228 2,248 0,268",
-        )
-        .attr("fill", "none")
-        .attr("stroke", "url(#gold-pipe)")
-        .attr("stroke-width", 7)
-        .attr("stroke-linecap", "round");
-      trunk
-        .append("path")
-        .attr("d", "M0,118 C-6,148 4,178 0,208 C-3,228 2,248 0,268")
-        .attr("fill", "none")
-        .attr("stroke", "#fff8e8")
-        .attr("stroke-width", 2)
-        .attr("stroke-opacity", 0.35)
-        .attr("stroke-linecap", "round");
-      trunk
-        .append("ellipse")
-        .attr("cx", 0)
-        .attr("cy", 276)
-        .attr("rx", 22)
-        .attr("ry", 22)
-        .attr("fill", THEME.gold)
-        .attr("stroke", "#8b6914")
-        .attr("stroke-width", 2);
     }
 
     const linkColor = (d: d3.HierarchyPointLink<D3TreeNode>) => {
@@ -667,6 +638,16 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
           .attr("stroke", "#fff")
           .attr("stroke-width", 0.6)
           .attr("opacity", 0.15);
+        if (posterStyle) {
+          const trunk = gNode.append("g").attr("aria-hidden", "true").attr("opacity", 0.9);
+          trunk
+            .append("path")
+            .attr("d", "M0,132 C-5,168 4,198 0,228")
+            .attr("fill", "none")
+            .attr("stroke", "url(#gold-pipe)")
+            .attr("stroke-width", 6)
+            .attr("stroke-linecap", "round");
+        }
       }
 
       if (isMainTier && (heritagePoster || useRadial)) {
@@ -902,7 +883,11 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
     const finishView = () => {
       if (shouldFit) {
         savedTransformRef.current = null;
-        applyCenterRoot(true);
+        if (layoutStyle === "cartesian" || layoutStyle === "classic") {
+          applyFitAll(true);
+        } else {
+          applyCenterRoot(true);
+        }
         return;
       }
       if (savedTransformRef.current && restoreSavedTransform(true)) return;
@@ -927,6 +912,7 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
     size,
     layoutStyle,
     applyCenterRoot,
+    applyFitAll,
   ]);
 
   useEffect(() => {
@@ -936,11 +922,17 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
   useEffect(() => {
     const onResize = () => {
       if (userAdjustedZoomRef.current) return;
-      window.requestAnimationFrame(() => applyCenterRoot(true));
+      window.requestAnimationFrame(() => {
+        if (layoutStyle === "cartesian" || layoutStyle === "classic") {
+          applyFitAll(true);
+        } else {
+          applyCenterRoot(true);
+        }
+      });
     };
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
-  }, [applyCenterRoot]);
+  }, [applyCenterRoot, applyFitAll, layoutStyle]);
 
   if (!displayRoot) {
     return (
