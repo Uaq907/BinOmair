@@ -164,7 +164,7 @@ export function finalizeCartesianLayout(
 
   repack();
   let stale = 0;
-  for (let pass = 0; pass < 24; pass++) {
+  for (let pass = 0; pass < 28; pass++) {
     const before = countCartesianOverlapPairs(displayRoot, positions, layoutCtx, branchMap);
     if (before === 0) break;
     resolveLayoutCollisions(displayRoot, positions, layoutCtx, branchMap, { maxIter: 44 });
@@ -217,8 +217,8 @@ export function layoutRadialWithAutoSpacing(
   ctx?: LayoutMeasureContext,
 ): d3.HierarchyPointNode<D3TreeNode> {
   const root = layoutFn(hierarchy, baseGap * 1.16);
-  for (let pass = 0; pass < 12; pass++) {
-    inflatePolarRadii(root, 1.024);
+  for (let pass = 0; pass < 16; pass++) {
+    inflatePolarRadii(root, 1.026);
     packPolarAngles(root, ctx);
   }
   return root;

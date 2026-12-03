@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import * as htmlToImage from "html-to-image";
 import { jsPDF } from "jspdf";
 import FamilyTree, { type FamilyTreeHandle } from "@/components/FamilyTree";
 import PersonModal, { type PersonDetailView } from "@/components/PersonModal";
@@ -75,6 +74,8 @@ export default function TreePageClient({
   const [branchView, setBranchView] = useState<"all" | "محمد" | "علي" | "خليفة">("all");
   const [exportScope, setExportScope] = useState<"all" | "محمد" | "علي" | "خليفة">("all");
   const [wizardOpen, setWizardOpen] = useState(false);
+  const [exportPhase, setExportPhase] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const viewportRef = useRef<HTMLDivElement>(null);
   const treeRef = useRef<FamilyTreeHandle>(null);
   const isMobile = useIsMobile();
@@ -87,6 +88,13 @@ export default function TreePageClient({
     setCollapsed(new Set());
     setAutoFitOnLayout(true);
   }, [embedded, layoutStyle, liveRoot.id]);
+
+  useEffect(() => {
+    const onFs = () => setIsFullscreen(!!document.fullscreenElement);
+    document.addEventListener("fullscreenchange", onFs);
+    onFs();
+    return () => document.removeEventListener("fullscreenchange", onFs);
+  }, []);
 
   useEffect(() => {
     if (embedded) return;
@@ -132,9 +140,10 @@ export default function TreePageClient({
   }, [branchView, liveRoot]);
 
   const mergedCollapsed = useMemo(() => {
+    if (exportPhase) return new Set<string>();
     const b = collapseOtherMainBranches(liveRoot, branchView);
     return new Set([...collapsed, ...b]);
-  }, [branchView, collapsed, liveRoot]);
+  }, [branchView, collapsed, exportPhase, liveRoot]);
 
   const applyBranchView = (name: "all" | "محمد" | "علي" | "خليفة") => {
     setBranchView(name);
@@ -223,44 +232,41 @@ export default function TreePageClient({
   };
 
   const download = async (format: "png" | "jpeg" | "pdf") => {
-    const el = viewportRef.current;
-    if (!el) return;
+    const tree = treeRef.current;
+    if (!tree) return;
     const prevView = branchView;
-    if (exportScope !== branchView) {
-      setBranchView(exportScope);
-      await new Promise((r) => setTimeout(r, 550));
-    }
-    treeRef.current?.fitView();
-    await new Promise((r) => setTimeout(r, 650));
-
-    const dataUrl = await htmlToImage.toPng(el, {
-      cacheBust: true,
-      pixelRatio: 4,
-      backgroundColor: "#ebe4d8",
-    });
-
-    if (format === "pdf") {
-      const img = new Image();
-      img.src = dataUrl;
-      await new Promise((r) => {
-        img.onload = r;
-      });
-      const pdf = new jsPDF({
-        orientation: img.width > img.height ? "landscape" : "portrait",
-        unit: "px",
-        format: [img.width, img.height],
-      });
-      pdf.addImage(dataUrl, "PNG", 0, 0, img.width, img.height);
-      const suffix = exportScope === "all" ? "full" : exportScope;
-      pdf.save(`binomair-tree-${suffix}.pdf`);
-      if (exportScope !== prevView) setBranchView(prevView);
-      return;
-    }
-
-    const blob = await (await fetch(dataUrl)).blob();
+    const prevCollapsed = collapsed;
     const suffix = exportScope === "all" ? "full" : exportScope;
-    triggerDownload(blob, `binomair-tree-${suffix}.${format === "jpeg" ? "jpg" : "png"}`);
-    if (exportScope !== prevView) setBranchView(prevView);
+    try {
+      if (exportScope !== branchView) {
+        setBranchView(exportScope);
+        await new Promise((r) => setTimeout(r, 500));
+      }
+      setCollapsed(new Set());
+      setExportPhase(true);
+      await waitForTreeExportReady();
+      const rasterMime = format === "jpeg" ? "image/jpeg" : "image/png";
+      const pixelRatio = format === "pdf" ? 3 : 4;
+      const { dataUrl, width, height } = await tree.exportTreeImage(rasterMime, pixelRatio);
+
+      if (format === "pdf") {
+        const pdf = new jsPDF({
+          orientation: width > height ? "landscape" : "portrait",
+          unit: "px",
+          format: [width, height],
+        });
+        pdf.addImage(dataUrl, "PNG", 0, 0, width, height);
+        pdf.save(`binomair-tree-${suffix}.pdf`);
+        return;
+      }
+
+      const blob = await (await fetch(dataUrl)).blob();
+      triggerDownload(blob, `binomair-tree-${suffix}.${format === "jpeg" ? "jpg" : "png"}`);
+    } finally {
+      setExportPhase(false);
+      setCollapsed(prevCollapsed);
+      if (exportScope !== prevView) setBranchView(prevView);
+    }
   };
 
   return (
@@ -283,6 +289,7 @@ export default function TreePageClient({
       />
       <TreeToolbar
         treeRef={treeRef}
+        isFullscreen={isFullscreen}
         onFullscreen={toggleFullscreen}
         layoutStyle={layoutStyle}
         onLayoutStyleChange={onLayoutStyleChange}
@@ -339,6 +346,19 @@ export default function TreePageClient({
       />
     </div>
   );
+}
+
+function waitForTreeExportReady(timeoutMs = 120_000): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const t0 = Date.now();
+    const tick = () => {
+      const ready = document.querySelector('[data-tree-canvas][data-tree-ready="true"]');
+      if (ready) resolve();
+      else if (Date.now() - t0 > timeoutMs) reject(new Error("tree export timeout"));
+      else requestAnimationFrame(tick);
+    };
+    tick();
+  });
 }
 
 function triggerDownload(blob: Blob, filename: string) {

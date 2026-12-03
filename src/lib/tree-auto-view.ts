@@ -28,6 +28,25 @@ export function resolveInitialCollapsed(
   return new Set();
 }
 
+/** عند فتح الصفحة: جذر العائلة في وسط الشاشة مع تكبير معتدل لبقية الفروع خارج الإطار */
+export function computeRootCenterTransform(
+  rootX: number,
+  rootY: number,
+  viewport: ViewportSize,
+  centerX: number,
+  centerY: number,
+): { x: number; y: number; k: number } {
+  let k = 0.56;
+  if (viewport.w < 640) k = 0.46;
+  else if (viewport.w < 900) k = 0.5;
+  else if (viewport.w >= 1440) k = 0.6;
+  return {
+    k,
+    x: centerX - rootX * k,
+    y: centerY - rootY * k,
+  };
+}
+
 export function computeFitTransform(
   bounds: LayoutBounds,
   viewport: ViewportSize,
@@ -67,37 +86,28 @@ export function computeFitTransform(
   };
 }
 
-/** يمنع الانجراف إلى الفراغ حول الشجرة عند السحب أو التكبير */
+/** حدود مرنة — السماح بسحب الشجرة بحرية مع هامش كبير حول المحتوى */
 export function constrainPanTransform(
   transform: { x: number; y: number; k: number },
   viewport: ViewportSize,
   bounds: LayoutBounds,
 ): { x: number; y: number; k: number } {
   const k = transform.k;
-  const minX = bounds.x;
-  const maxX = bounds.x + bounds.width;
-  const minY = bounds.y;
-  const maxY = bounds.y + bounds.height;
-  const m = 20;
-
+  const span = Math.max(bounds.width, bounds.height, viewport.w, viewport.h);
+  const slack = span * 2.5;
+  const minX = bounds.x - slack;
+  const maxX = bounds.x + bounds.width + slack;
+  const minY = bounds.y - slack;
+  const maxY = bounds.y + bounds.height + slack;
   let { x, y } = transform;
 
-  const txMin = m - k * minX;
-  const txMax = viewport.w - m - k * maxX;
-  const tyMin = m - k * minY;
-  const tyMax = viewport.h - m - k * maxY;
+  const txMin = -k * maxX + 40;
+  const txMax = viewport.w - k * minX - 40;
+  const tyMin = -k * maxY + 40;
+  const tyMax = viewport.h - k * minY - 40;
 
-  if (txMin > txMax) {
-    x = viewport.w / 2 - ((minX + maxX) / 2) * k;
-  } else {
-    x = Math.max(txMin, Math.min(txMax, x));
-  }
-
-  if (tyMin > tyMax) {
-    y = viewport.h / 2 - ((minY + maxY) / 2) * k;
-  } else {
-    y = Math.max(tyMin, Math.min(tyMax, y));
-  }
+  x = Math.max(txMin, Math.min(txMax, x));
+  y = Math.max(tyMin, Math.min(tyMax, y));
 
   return { x, y, k };
 }

@@ -34,9 +34,11 @@ import {
 import type { LayoutBounds } from "@/lib/layout-bounds";
 import {
   computeFitTransform,
+  computeRootCenterTransform,
   constrainPanTransform,
   dynamicLevelGapMultiplier,
 } from "@/lib/tree-auto-view";
+import { rasterizeTreeSvg } from "@/lib/tree-svg-export";
 import { nodeHeight as layoutNodeHeight, nodeWidth as layoutNodeWidth } from "@/lib/tree-node-size";
 import { TREE_LABEL_FONT_FAMILY, treeLabelFont } from "@/lib/tree-label-font";
 
@@ -46,6 +48,10 @@ export type FamilyTreeHandle = {
   fitView: () => void;
   focusRoot: () => void;
   getSvgElement: () => SVGSVGElement | null;
+  exportTreeImage: (
+    mime: "image/png" | "image/jpeg",
+    pixelRatio?: number,
+  ) => Promise<{ dataUrl: string; width: number; height: number }>;
 };
 
 type Props = {
@@ -88,6 +94,7 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
   const zoomBehaviorRef = useRef<d3.ZoomBehavior<SVGSVGElement, unknown> | null>(null);
   const layoutRadiusRef = useRef(400);
   const layoutBoundsRef = useRef<LayoutBounds | null>(null);
+  const rootLayoutPosRef = useRef({ x: 0, y: 0 });
   const fitBoundsRef = useRef<LayoutBounds | null>(null);
   const userAdjustedZoomRef = useRef(false);
   const savedTransformRef = useRef<d3.ZoomTransform | null>(null);
@@ -98,38 +105,60 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
   const [size, setSize] = useState({ w: 0, h: 0 });
   sizeRef.current = size;
 
-  const applyTransform = useCallback(
-    (immediate: boolean) => {
+  const viewportForFit = useCallback(() => {
+    const fitVp = fitViewportInset
+      ? {
+          w: Math.max(280, size.w - fitViewportInset.horizontal * 2),
+          h: Math.max(240, size.h - fitViewportInset.vertical * 2),
+        }
+      : size;
+    const cx = fitViewportInset ? fitViewportInset.horizontal + fitVp.w / 2 : size.w / 2;
+    const cy = fitViewportInset ? fitViewportInset.vertical + fitVp.h / 2 : size.h / 2;
+    return { fitVp, cx, cy };
+  }, [fitViewportInset, size]);
+
+  const markViewReady = useCallback(() => {
+    containerRef.current?.setAttribute("data-tree-ready", "true");
+    if (!hasInitialFitRef.current) {
+      hasInitialFitRef.current = true;
+      onViewReadyRef.current?.();
+    }
+  }, []);
+
+  const applyTransformTo = useCallback(
+    (transform: d3.ZoomTransform, immediate: boolean) => {
       const svg = svgRef.current;
       const zoom = zoomBehaviorRef.current;
       if (!svg || !zoom) return;
-      const box = fitBoundsRef.current ?? layoutBoundsRef.current;
-      if (!box) return;
-      const fitVp = fitViewportInset
-        ? {
-            w: Math.max(280, size.w - fitViewportInset.horizontal * 2),
-            h: Math.max(240, size.h - fitViewportInset.vertical * 2),
-          }
-        : size;
-      const cx = fitViewportInset ? fitViewportInset.horizontal + fitVp.w / 2 : size.w / 2;
-      const cy = fitViewportInset ? fitViewportInset.vertical + fitVp.h / 2 : size.h / 2;
-      const { x, y, k } = computeFitTransform(box, fitVp, cx, cy, !fitViewportInset);
-      const transform = d3.zoomIdentity.translate(x, y).scale(k);
-      const markReady = () => {
-        containerRef.current?.setAttribute("data-tree-ready", "true");
-        if (!hasInitialFitRef.current) {
-          hasInitialFitRef.current = true;
-          onViewReadyRef.current?.();
-        }
-      };
       if (immediate) {
         d3.select(svg).call(zoom.transform, transform);
-        markReady();
+        markViewReady();
       } else {
-        d3.select(svg).transition().duration(400).call(zoom.transform, transform).on("end", markReady);
+        d3.select(svg).transition().duration(400).call(zoom.transform, transform).on("end", markViewReady);
       }
     },
-    [fitViewportInset, size],
+    [markViewReady],
+  );
+
+  const applyFitAll = useCallback(
+    (immediate: boolean) => {
+      const box = fitBoundsRef.current ?? layoutBoundsRef.current;
+      if (!box) return;
+      const { fitVp, cx, cy } = viewportForFit();
+      const { x, y, k } = computeFitTransform(box, fitVp, cx, cy, !fitViewportInset);
+      applyTransformTo(d3.zoomIdentity.translate(x, y).scale(k), immediate);
+    },
+    [applyTransformTo, fitViewportInset, viewportForFit],
+  );
+
+  const applyCenterRoot = useCallback(
+    (immediate: boolean) => {
+      const { fitVp, cx, cy } = viewportForFit();
+      const { x: rootX, y: rootY } = rootLayoutPosRef.current;
+      const { x, y, k } = computeRootCenterTransform(rootX, rootY, fitVp, cx, cy);
+      applyTransformTo(d3.zoomIdentity.translate(x, y).scale(k), immediate);
+    },
+    [applyTransformTo, viewportForFit],
   );
 
   const restoreSavedTransform = useCallback((immediate: boolean) => {
@@ -180,8 +209,9 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
   }, [layoutStyle]);
 
   const fitView = useCallback(() => {
-    applyTransform(false);
-  }, [applyTransform]);
+    userAdjustedZoomRef.current = false;
+    applyFitAll(false);
+  }, [applyFitAll]);
 
   const zoomBy = useCallback((factor: number) => {
     const svg = svgRef.current;
@@ -194,8 +224,18 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
 
   const focusRoot = useCallback(() => {
     userAdjustedZoomRef.current = false;
-    applyTransform(false);
-  }, [applyTransform]);
+    applyCenterRoot(false);
+  }, [applyCenterRoot]);
+
+  const exportTreeImage = useCallback(
+    async (mime: "image/png" | "image/jpeg", pixelRatio = 4) => {
+      const svg = svgRef.current;
+      const bounds = layoutBoundsRef.current;
+      if (!svg || !bounds) throw new Error("الشجرة غير جاهزة للتصدير");
+      return rasterizeTreeSvg(svg, bounds, pixelRatio, mime);
+    },
+    [],
+  );
 
   useImperativeHandle(ref, () => ({
     zoomIn: () => zoomBy(1.28),
@@ -203,6 +243,7 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
     fitView,
     focusRoot,
     getSvgElement: () => svgRef.current,
+    exportTreeImage,
   }));
 
   const draw = useCallback(() => {
@@ -295,6 +336,12 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
     layoutBoundsRef.current = layoutBounds;
     const useClassicLinks = layoutStyle === "classic";
     const useRadial = mode === "radial";
+    if (useRadial) {
+      const hub = polarToScreen(rootNode.x, rootNode.y);
+      rootLayoutPosRef.current = { x: hub.x, y: hub.y };
+    } else {
+      rootLayoutPosRef.current = { x: rootNode.x ?? 0, y: rootNode.y ?? 0 };
+    }
     const posterStyle = layoutStyle === "cartesian";
 
     const g = svg
@@ -659,13 +706,7 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
     const finishView = () => {
       if (shouldFit) {
         savedTransformRef.current = null;
-        let pass = 0;
-        const runFit = () => {
-          applyTransform(true);
-          pass += 1;
-          if (pass < 6) requestAnimationFrame(runFit);
-        };
-        runFit();
+        applyCenterRoot(true);
         return;
       }
       if (savedTransformRef.current && restoreSavedTransform(true)) return;
@@ -689,7 +730,7 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
     showMalePhotos,
     size,
     layoutStyle,
-    applyTransform,
+    applyCenterRoot,
   ]);
 
   useEffect(() => {
@@ -699,11 +740,11 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
   useEffect(() => {
     const onResize = () => {
       if (userAdjustedZoomRef.current) return;
-      window.requestAnimationFrame(() => applyTransform(true));
+      window.requestAnimationFrame(() => applyCenterRoot(true));
     };
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
-  }, [applyTransform]);
+  }, [applyCenterRoot]);
 
   if (!displayRoot) {
     return (

@@ -7,6 +7,7 @@ import type { ReactNode, RefObject } from "react";
 
 type Props = {
   treeRef: RefObject<FamilyTreeHandle | null>;
+  isFullscreen?: boolean;
   onFullscreen: () => void;
   layoutStyle?: TreeLayoutStyle;
   onLayoutStyleChange?: (style: TreeLayoutStyle) => void;
@@ -16,6 +17,7 @@ type Props = {
 
 export default function TreeToolbar({
   treeRef,
+  isFullscreen = false,
   onFullscreen,
   layoutStyle,
   onLayoutStyleChange,
@@ -37,7 +39,15 @@ export default function TreeToolbar({
         <ParchmentBtn label="إضافة" title="معالج الإضافة من الفروع" onClick={onOpenWizard} />
       )}
       <ParchmentBtn label="−" title="تصغير" onClick={() => treeRef.current?.zoomOut()} />
-      <ParchmentBtn label="ملء" title="ملء الشاشة" onClick={onFullscreen} icon={<FullscreenIcon />} />
+      {isFullscreen ? (
+        <ParchmentBtn
+          label="الخروج من ملء الشاشة"
+          title="الخروج من ملء الشاشة"
+          onClick={onFullscreen}
+        />
+      ) : (
+        <ParchmentBtn label="ملء" title="ملء الشاشة" onClick={onFullscreen} icon={<FullscreenIcon />} />
+      )}
     </div>
   );
 }
