@@ -1,5 +1,5 @@
 import { getSession } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
+import { getCachedSiteSettings } from "@/lib/tree-data-cache";
 import AdminShell from "@/components/AdminShell";
 
 export default async function AdminDashboardLayout({
@@ -7,13 +7,7 @@ export default async function AdminDashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const [session, settings] = await Promise.all([
-    getSession(),
-    prisma.systemSettings.findUnique({
-      where: { id: "default" },
-      select: { siteTitle: true },
-    }),
-  ]);
+  const [session, settings] = await Promise.all([getSession(), getCachedSiteSettings()]);
 
   return (
     <AdminShell

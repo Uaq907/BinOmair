@@ -5,8 +5,13 @@ import { randomUUID } from "crypto";
 const ALLOWED = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
 const MAX_BYTES = 5 * 1024 * 1024;
 
+/** مسار ثابت لـ Turbopack — يمنع تضمين المشروع كاملاً في حزمة الخادم */
+const UPLOAD_ROOT =
+  process.env.UPLOAD_DIR ??
+  path.join(/* turbopackIgnore: true */ process.cwd(), "data", "uploads");
+
 export function uploadDir() {
-  return process.env.UPLOAD_DIR ?? path.join(process.cwd(), "data", "uploads");
+  return UPLOAD_ROOT;
 }
 
 export async function ensureUploadDir() {
@@ -31,14 +36,17 @@ export async function saveUpload(file: File): Promise<string> {
           : "gif";
   const name = `${randomUUID()}.${ext}`;
   const buffer = Buffer.from(await file.arrayBuffer());
-  await writeFile(path.join(uploadDir(), name), buffer);
+  await writeFile(
+    path.join(/* turbopackIgnore: true */ UPLOAD_ROOT, name),
+    buffer,
+  );
   return `/api/uploads/${name}`;
 }
 
 export async function readUpload(filename: string) {
   const safe = path.basename(filename);
-  const full = path.join(uploadDir(), safe);
-  return readFile(full);
+  const full = path.join(/* turbopackIgnore: true */ UPLOAD_ROOT, safe);
+  return readFile(/* turbopackIgnore: true */ full);
 }
 
 export function contentTypeFor(filename: string) {
