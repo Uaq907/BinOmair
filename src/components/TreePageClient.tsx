@@ -11,6 +11,7 @@ import HeritageBackdrop from "@/components/HeritageBackdrop";
 import GoldRibbons from "@/components/GoldRibbons";
 import ParchmentBackground from "@/components/ParchmentBackground";
 import TreeTopBar from "@/components/TreeTopBar";
+import TreeToolbar from "@/components/TreeToolbar";
 import { THEME } from "@/lib/branch-colors";
 import {
   parseTreeLayoutStyle,
@@ -43,6 +44,8 @@ type Props = {
   /** لوحات إحصائيات / فروع / دليل الرموز (افتراضي: ظاهرة للجميع) */
   showSidePanels?: boolean;
   treeLayoutStyle?: string | null;
+  /** حفظ التفضيل في حساب المستخدم (لوحة الإدارة) */
+  persistLayoutPreference?: boolean;
 };
 
 export default function TreePageClient({
@@ -54,6 +57,7 @@ export default function TreePageClient({
   showAdminLink = false,
   showSidePanels = false,
   treeLayoutStyle,
+  persistLayoutPreference = false,
 }: Props) {
   const serverDefault = parseTreeLayoutStyle(treeLayoutStyle);
   const [layoutStyle, setLayoutStyle] = useState<TreeLayoutStyle>(serverDefault);
@@ -95,6 +99,26 @@ export default function TreePageClient({
       /* ignore */
     }
   }, [embedded]);
+
+  const onLayoutStyleChange = useCallback(
+    (next: TreeLayoutStyle) => {
+      setLayoutStyle(next);
+      try {
+        window.localStorage.setItem(TREE_LAYOUT_STORAGE_KEY, next);
+      } catch {
+        /* ignore */
+      }
+      if (persistLayoutPreference) {
+        void fetch("/api/users/me/preferences", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ preferredTreeLayout: next }),
+        });
+      }
+      setAutoFitOnLayout(true);
+    },
+    [persistLayoutPreference],
+  );
 
   const onTreeViewReady = useCallback(() => {
     setAutoFitOnLayout(false);
@@ -254,11 +278,16 @@ export default function TreePageClient({
         showPhotos={showPhotos}
         onShowPhotos={setShowPhotos}
         onExport={handleExport}
-        onFullscreen={toggleFullscreen}
-        showAddWizard={canEdit}
-        onOpenWizard={() => setWizardOpen(true)}
         showAdminLink={showAdminLink}
         backToAdmin={embedded}
+      />
+      <TreeToolbar
+        treeRef={treeRef}
+        onFullscreen={toggleFullscreen}
+        layoutStyle={layoutStyle}
+        onLayoutStyleChange={onLayoutStyleChange}
+        showAddWizard={canEdit}
+        onOpenWizard={() => setWizardOpen(true)}
       />
       <BranchAddWizard
         treeRoot={liveRoot}

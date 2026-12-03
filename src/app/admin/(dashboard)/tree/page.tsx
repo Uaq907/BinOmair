@@ -50,6 +50,7 @@ export default async function AdminTreePage() {
       showAdminLink
       showSidePanels={false}
       treeLayoutStyle={initialLayout}
+      persistLayoutPreference
     />
   );
 }

@@ -25,7 +25,9 @@ async function main() {
     const page = await browser.newPage({ viewport: { width: vp.width, height: vp.height } });
     await page.goto(`${BASE.replace(/\/$/, "")}/`, { waitUntil: "networkidle", timeout: 120_000 });
     await page.locator("[data-tree-ready='true']").waitFor({ timeout: 120_000 });
-    await page.waitForTimeout(4000);
+    await page.waitForTimeout(3200);
+    await page.getByRole("button", { name: "ملاءمة" }).click();
+    await page.waitForTimeout(800);
 
     const metrics = await page.evaluate(() => {
       const labels = [...document.querySelectorAll(".tree-node-label")].filter(
