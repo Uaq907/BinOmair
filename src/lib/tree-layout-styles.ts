@@ -4,10 +4,10 @@ import { nodeWidth, tierForDepth } from "@/lib/tree-node-size";
 import {
   applyCartesianToHierarchy,
   layoutExtent,
-  layoutOrnateCartesian,
   type CartesianPoint,
 } from "@/lib/ornate-cartesian-layout";
 import { layoutPosterHorizontal } from "@/lib/poster-horizontal/engine";
+import { computeBranchMap } from "@/lib/tree-ui";
 import {
   layoutOrnateThreeBranches,
   ornateLayoutMaxRadius,
@@ -126,9 +126,12 @@ export function computeLayout(
   const positions =
     style === "classic"
       ? layoutClassicByGenerations(displayRoot, levelGap, layoutCtx)
-      : style === "cartesian" && branchMap
-        ? layoutPosterHorizontal(displayRoot, levelGap, layoutCtx, branchMap)
-        : layoutOrnateCartesian(displayRoot, levelGap, 0, layoutCtx, branchMap);
+      : layoutPosterHorizontal(
+          displayRoot,
+          levelGap,
+          layoutCtx,
+          branchMap ?? computeBranchMap(displayRoot),
+        );
 
   if (style === "classic" && branchMap) {
     applyViewportLayoutPass(

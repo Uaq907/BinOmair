@@ -29,10 +29,12 @@ import {
   maxSiblingCount,
 } from "@/lib/tree-ui";
 import {
+  capsuleLinkAnchors,
   posterOrthogonalBranchLink,
   classicVerticalLink,
   ornateRadialLink,
 } from "@/lib/ornate-links";
+import { measureLayoutNode } from "@/lib/layout-node-metrics";
 import {
   computeLayout,
   polarToScreen,
@@ -484,6 +486,24 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
       if (useClassicLinks) return classicVerticalLink(d.source, d.target);
       if (useRadial) return ornateRadialLink(d.source, d.target, polarToScreen);
       const key: BranchKey = branchMap.get(d.target.data.id) ?? "center";
+      if (posterStyle && layoutCtx) {
+        const sDepth = Math.max(0, d.source.depth - 1);
+        const tDepth = Math.max(0, d.target.depth - 1);
+        const sSize = measureLayoutNode(d.source.data, sDepth, layoutCtx);
+        const tSize = measureLayoutNode(d.target.data, tDepth, layoutCtx);
+        const { sx, sy, tx, ty } = capsuleLinkAnchors(
+          d.source,
+          d.target,
+          sSize,
+          tSize,
+        );
+        return posterOrthogonalBranchLink(
+          { x: sx, y: sy },
+          { x: tx, y: ty },
+          key,
+          d.source.depth,
+        );
+      }
       return posterOrthogonalBranchLink(d.source, d.target, key, d.source.depth);
     };
 

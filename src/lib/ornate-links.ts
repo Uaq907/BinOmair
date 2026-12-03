@@ -8,6 +8,34 @@ const ORIENT: Record<Exclude<BranchKey, "center">, "vertical" | "horizontal"> = 
   khalifa: "horizontal",
 };
 
+/** نقاط على حافة الكبسولة — تقليل مرور الخط فوق الاسم */
+export function capsuleLinkAnchors(
+  source: XY,
+  target: XY,
+  sourceSize: { w: number; h: number },
+  targetSize: { w: number; h: number },
+): { sx: number; sy: number; tx: number; ty: number } {
+  const dy = target.y - source.y;
+  const dx = target.x - source.x;
+  const vertical = Math.abs(dy) >= Math.abs(dx) * 0.52;
+  if (vertical) {
+    const down = dy > 0;
+    return {
+      sx: source.x,
+      sy: source.y + (down ? sourceSize.h * 0.5 : -sourceSize.h * 0.5),
+      tx: target.x,
+      ty: target.y + (down ? -targetSize.h * 0.5 : targetSize.h * 0.5),
+    };
+  }
+  const right = dx > 0;
+  return {
+    sx: source.x + (right ? sourceSize.w * 0.5 : -sourceSize.w * 0.5),
+    sy: source.y,
+    tx: target.x + (right ? -targetSize.w * 0.5 : targetSize.w * 0.5),
+    ty: target.y,
+  };
+}
+
 /** روابط متعامدة (أنبوب ذهبي) — أب→ابن مباشر فقط، بلا تقاطع منحنيات */
 export function posterOrthogonalBranchLink(
   source: XY,

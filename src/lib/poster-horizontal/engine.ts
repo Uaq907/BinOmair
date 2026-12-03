@@ -1,5 +1,5 @@
 /**
- * نقطة دخول العرض الأفقي — التخطيط في reference-layout (v8).
+ * العرض الأفقي — محرك v9 Tidy Subtrees فقط.
  */
 import type { D3TreeNode } from "@/lib/tree";
 import type { BranchKey } from "@/lib/branch-colors";
@@ -9,19 +9,18 @@ import {
   layoutExtent,
   type CartesianPoint,
 } from "@/lib/ornate-cartesian-layout";
-import { layoutPosterReference } from "@/lib/poster-horizontal/reference-layout";
+import { layoutPosterTidyV9 } from "@/lib/poster-horizontal/tidy-subtrees";
 import * as d3 from "d3";
 
-export const POSTER_HORIZONTAL_LAYOUT_VERSION = 8;
+export const POSTER_HORIZONTAL_LAYOUT_VERSION = 9;
 
-/** تخطيط ملصق ثلاثة فروع — إحداثيات لكل شخص */
 export function layoutPosterHorizontal(
   treeRoot: D3TreeNode,
   levelGap: number,
   ctx: LayoutMeasureContext | undefined,
   branchMap: Map<string, BranchKey>,
 ): Map<string, CartesianPoint> {
-  return layoutPosterReference(treeRoot, levelGap, ctx, branchMap);
+  return layoutPosterTidyV9(treeRoot, levelGap, ctx, branchMap);
 }
 
 export function layoutPosterHorizontalHierarchy(
