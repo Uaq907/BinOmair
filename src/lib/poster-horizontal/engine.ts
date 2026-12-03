@@ -17,7 +17,7 @@ import { repackCartesianSiblingLayers } from "@/lib/layout-repack-siblings";
 import { layoutBranchPosterTiers } from "@/lib/poster-tier-layout";
 import * as d3 from "d3";
 
-export const POSTER_HORIZONTAL_LAYOUT_VERSION = 6;
+export const POSTER_HORIZONTAL_LAYOUT_VERSION = 7;
 
 /** حجم «قلب الملصق» ثابت — لا يُضغط مع الفروع البعيدة */
 const POSTER_HUB_CORE_RADIUS = 360;

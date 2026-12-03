@@ -68,6 +68,25 @@ function placeColumnCentered(
   }
 }
 
+/** عمود يبدأ أسفل الأب — يمنع تكدّس الابن الوحيد فوق نفس إحداثي الأب */
+function placeColumnBelow(
+  nodes: D3TreeNode[],
+  depthInBranch: number,
+  x: number,
+  topY: number,
+  gap: number,
+  ctx: LayoutMeasureContext | undefined,
+  out: Map<string, CartesianPoint>,
+) {
+  let y = topY;
+  for (const node of nodes) {
+    const { h } = measureLayoutNode(node, depthInBranch, ctx);
+    y += h / 2;
+    out.set(node.id, { x, y });
+    y += h / 2 + gap;
+  }
+}
+
 /** تعبئة صف كامل بحيث لا يتداخل أي عقدان (حسب العرض الفعلي) */
 export function packHorizontalLayer(
   nodes: D3TreeNode[],
@@ -183,9 +202,13 @@ function layoutSidewaysBranch(
     if (!children.length) return;
     const parentPos = out.get(parent.id) ?? anchor;
     const gap = siblingGap(children.length, "v");
-    const x = parentPos.x + sign * generationStep(levelGap, children.length, depthInBranch) * (SIDEWAYS_STEP / TIER_STEP);
-    const cy = parentPos.y;
-    placeColumnCentered(children, depthInBranch + 1, x, cy, gap, ctx, out);
+    const parentTier = Math.max(0, depthInBranch);
+    const { h: parentH } = measureLayoutNode(parent, parentTier, ctx);
+    const x =
+      parentPos.x +
+      sign * generationStep(levelGap, children.length, depthInBranch) * (SIDEWAYS_STEP / TIER_STEP);
+    const topY = parentPos.y + parentH / 2 + gap * 0.62;
+    placeColumnBelow(children, depthInBranch + 1, x, topY, gap, ctx, out);
     packVerticalLayer(children, depthInBranch + 1, x, gap, ctx, out);
     for (const c of children) placeChildrenOf(c, depthInBranch + 1);
   };

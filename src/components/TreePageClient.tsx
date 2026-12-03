@@ -335,8 +335,6 @@ export default function TreePageClient({
         treeRef={treeRef}
         isFullscreen={isFullscreen}
         onFullscreen={toggleFullscreen}
-        showAddWizard={canEdit}
-        onOpenWizard={() => setWizardOpen(true)}
       />
       {liveRoot && (
         <BranchAddWizard

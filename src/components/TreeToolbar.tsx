@@ -7,16 +7,12 @@ type Props = {
   treeRef: RefObject<FamilyTreeHandle | null>;
   isFullscreen?: boolean;
   onFullscreen: () => void;
-  showAddWizard?: boolean;
-  onOpenWizard?: () => void;
 };
 
 export default function TreeToolbar({
   treeRef,
   isFullscreen = false,
   onFullscreen,
-  showAddWizard,
-  onOpenWizard,
 }: Props) {
   return (
     <div
@@ -24,11 +20,6 @@ export default function TreeToolbar({
       style={{ background: "linear-gradient(180deg,#f7f2ea 0%,#efe8dc 100%)" }}
     >
       <ParchmentBtn label="+" title="تكبير" onClick={() => treeRef.current?.zoomIn()} />
-      <ParchmentBtn label="ملاءمة" title="ملاءمة الشاشة" onClick={() => treeRef.current?.fitView()} />
-      <ParchmentBtn label="الأساس" title="العودة لأساس العائلة" onClick={() => treeRef.current?.focusRoot()} />
-      {showAddWizard && onOpenWizard && (
-        <ParchmentBtn label="إضافة" title="معالج الإضافة من الفروع" onClick={onOpenWizard} />
-      )}
       <ParchmentBtn label="−" title="تصغير" onClick={() => treeRef.current?.zoomOut()} />
       {isFullscreen ? (
         <ParchmentBtn
