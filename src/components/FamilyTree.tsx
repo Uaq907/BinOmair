@@ -41,10 +41,12 @@ import {
 import type { LayoutBounds } from "@/lib/layout-bounds";
 import {
   computeFitTransform,
+  computePosterHubTransform,
   computeRootCenterTransform,
   constrainPanTransform,
   dynamicLevelGapMultiplier,
 } from "@/lib/tree-auto-view";
+import { appendPosterHubTrunk } from "@/lib/poster-hub-trunk";
 import { rasterizeTreeSvg } from "@/lib/tree-svg-export";
 import { nodeHeight as layoutNodeHeight, nodeWidth as layoutNodeWidth } from "@/lib/tree-node-size";
 import { TREE_LABEL_FONT_FAMILY, treeLabelFont } from "@/lib/tree-label-font";
@@ -174,6 +176,16 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
     [applyTransformTo, viewportForFit],
   );
 
+  const applyPosterHub = useCallback(
+    (immediate: boolean) => {
+      const { fitVp, cx, cy } = viewportForFit();
+      const { x: rootX, y: rootY } = rootLayoutPosRef.current;
+      const { x, y, k } = computePosterHubTransform(rootX, rootY, fitVp, cx, cy);
+      applyTransformTo(d3.zoomIdentity.translate(x, y).scale(k), immediate);
+    },
+    [applyTransformTo, viewportForFit],
+  );
+
   const restoreSavedTransform = useCallback((immediate: boolean) => {
     const svg = svgRef.current;
     const zoom = zoomBehaviorRef.current;
@@ -237,8 +249,9 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
 
   const focusRoot = useCallback(() => {
     userAdjustedZoomRef.current = false;
-    applyCenterRoot(false);
-  }, [applyCenterRoot]);
+    if (layoutStyle === "cartesian") applyPosterHub(false);
+    else applyCenterRoot(false);
+  }, [applyCenterRoot, applyPosterHub, layoutStyle]);
 
   const exportTreeImage = useCallback(
     async (mime: "image/png" | "image/jpeg", pixelRatio = 4) => {
@@ -291,8 +304,8 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
     const posterBoost =
       layoutStyle === "cartesian" && !isPhone
         ? fullCanvas
-          ? 1.28
-          : 1.16
+          ? 0.94
+          : 0.88
         : radialLuxury && !isPhone
           ? 1.14
           : 1;
@@ -304,15 +317,15 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
       layoutStyle === "cartesian"
         ? fullCanvas
           ? depthMax <= 4
-            ? 168
+            ? 138
             : depthMax <= 6
-              ? 188
-              : 208
+              ? 152
+              : 168
           : depthMax <= 4
-            ? 148
+            ? 124
             : depthMax <= 6
-              ? 168
-              : 186
+              ? 138
+              : 152
         : depthMax <= 3
           ? 148
           : depthMax <= 5
@@ -320,7 +333,7 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
             : 192;
     const levelBase =
       layoutStyle === "cartesian"
-        ? 98 + depthMax * 2.8 + siblingMax * 1.15
+        ? 82 + depthMax * 2.2 + siblingMax * 0.92
         : 88 + depthMax * 3.6 + siblingMax * 1.25;
     let levelGap = Math.round(
       Math.max(layoutStyle === "cartesian" ? 92 : 98, Math.min(levelCap, levelBase)) *
@@ -352,7 +365,7 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
       depthMax,
       layoutCtx,
       branchMap,
-      fullCanvas ? size : null,
+      layoutStyle === "cartesian" ? null : fullCanvas ? size : null,
     );
     layoutRadiusRef.current = extent;
     fitBoundsRef.current = fitBounds;
@@ -454,6 +467,10 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
           .attr("stroke-width", ring === 1 ? 1.35 : 1)
           .attr("stroke-dasharray", ring <= 2 ? "none" : "4 9");
       }
+    }
+
+    if (posterStyle) {
+      appendPosterHubTrunk(g, rootNode);
     }
 
     const linkColor = (d: d3.HierarchyPointLink<D3TreeNode>) => {
@@ -638,16 +655,6 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
           .attr("stroke", "#fff")
           .attr("stroke-width", 0.6)
           .attr("opacity", 0.15);
-        if (posterStyle) {
-          const trunk = gNode.append("g").attr("aria-hidden", "true").attr("opacity", 0.9);
-          trunk
-            .append("path")
-            .attr("d", "M0,132 C-5,168 4,198 0,228")
-            .attr("fill", "none")
-            .attr("stroke", "url(#gold-pipe)")
-            .attr("stroke-width", 6)
-            .attr("stroke-linecap", "round");
-        }
       }
 
       if (isMainTier && (heritagePoster || useRadial)) {
@@ -883,7 +890,9 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
     const finishView = () => {
       if (shouldFit) {
         savedTransformRef.current = null;
-        if (layoutStyle === "cartesian" || layoutStyle === "classic") {
+        if (layoutStyle === "cartesian") {
+          applyPosterHub(true);
+        } else if (layoutStyle === "classic") {
           applyFitAll(true);
         } else {
           applyCenterRoot(true);
@@ -913,6 +922,7 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
     layoutStyle,
     applyCenterRoot,
     applyFitAll,
+    applyPosterHub,
   ]);
 
   useEffect(() => {
@@ -923,16 +933,14 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
     const onResize = () => {
       if (userAdjustedZoomRef.current) return;
       window.requestAnimationFrame(() => {
-        if (layoutStyle === "cartesian" || layoutStyle === "classic") {
-          applyFitAll(true);
-        } else {
-          applyCenterRoot(true);
-        }
+        if (layoutStyle === "cartesian") applyPosterHub(true);
+        else if (layoutStyle === "classic") applyFitAll(true);
+        else applyCenterRoot(true);
       });
     };
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
-  }, [applyCenterRoot, applyFitAll, layoutStyle]);
+  }, [applyCenterRoot, applyFitAll, applyPosterHub, layoutStyle]);
 
   if (!displayRoot) {
     return (

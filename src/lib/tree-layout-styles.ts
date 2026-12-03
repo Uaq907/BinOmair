@@ -136,7 +136,7 @@ export function computeLayout(
       viewportSpread ?? { w: 1280, h: 800 },
       layoutCtx,
       branchMap,
-      { fast: true },
+      { fast: true, skipViewportCompress: style === "cartesian" && viewportSpread == null },
     );
   }
 

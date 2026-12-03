@@ -3,8 +3,8 @@ import type { BranchKey } from "@/lib/branch-colors";
 import type { CartesianPoint } from "@/lib/ornate-cartesian-layout";
 import { measureLayoutNode, type LayoutMeasureContext } from "@/lib/layout-node-metrics";
 
-const TIER_STEP = 1.02;
-const SIDEWAYS_STEP = 1.22;
+const TIER_STEP = 0.94;
+const SIDEWAYS_STEP = 1.06;
 
 type Direction = "up" | "left" | "right";
 
@@ -15,9 +15,9 @@ function branchDirection(branch: Exclude<BranchKey, "center">): Direction {
 }
 
 export function siblingGapForCount(count: number, axis: "h" | "v") {
-  const base = axis === "h" ? 58 : 62;
+  const base = axis === "h" ? 46 : 50;
   if (count <= 3) return base;
-  return base + Math.min(92, (count - 3) * 6.5);
+  return base + Math.min(78, (count - 3) * 5.5);
 }
 
 function siblingGap(count: number, axis: "h" | "v") {

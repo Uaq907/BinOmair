@@ -28,6 +28,27 @@ export function resolveInitialCollapsed(
   return new Set();
 }
 
+/** العرض الأفقي (ملصق): الجذر في وسط الشاشة وتكبير واضح للأسماء مع امتداد الفروع خارج الإطار */
+export function computePosterHubTransform(
+  rootX: number,
+  rootY: number,
+  viewport: ViewportSize,
+  centerX: number,
+  centerY: number,
+): { x: number; y: number; k: number } {
+  const hubY = centerY + Math.min(48, viewport.h * 0.06);
+  let k = 0.7;
+  if (viewport.w < 640) k = 0.54;
+  else if (viewport.w < 900) k = 0.62;
+  else if (viewport.w < 1200) k = 0.66;
+  else if (viewport.w >= 1440) k = 0.76;
+  return {
+    k,
+    x: centerX - rootX * k,
+    y: hubY - rootY * k,
+  };
+}
+
 /** عند فتح الصفحة: جذر العائلة في وسط الشاشة مع تكبير معتدل لبقية الفروع خارج الإطار */
 export function computeRootCenterTransform(
   rootX: number,
@@ -125,6 +146,6 @@ export function dynamicLevelGapMultiplier(
   if (siblingMax > 16) m *= cartesian ? 0.98 : 0.92;
   if (depthMax > 6) m *= cartesian ? 0.99 : 0.96;
   if (viewport.w < 768) m *= 0.94;
-  if (cartesian && viewport.w >= 768) m *= 1.06;
+  if (cartesian && viewport.w >= 768) m *= 0.9;
   return m;
 }

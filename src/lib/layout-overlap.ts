@@ -155,7 +155,7 @@ export function finalizeCartesianLayout(
   branchMap: Map<string, BranchKey>,
   layoutCtx: LayoutMeasureContext | undefined,
   viewport?: ViewportSpread | null,
-  opts?: { fast?: boolean },
+  opts?: { fast?: boolean; skipViewportCompress?: boolean },
 ): void {
   const maxOuterPass = opts?.fast ? 14 : 28;
   const maxInnerIter = opts?.fast ? 28 : 44;
@@ -183,7 +183,7 @@ export function finalizeCartesianLayout(
     } else stale = 0;
   }
 
-  if (viewport) {
+  if (viewport && !opts?.skipViewportCompress) {
     compressLayoutToMaxExtent(displayRoot, positions, layoutSpanCap(viewport) * 1.85);
     repack();
     for (let pass = 0; pass < 10; pass++) {
@@ -209,7 +209,7 @@ export function applyViewportLayoutPass(
   viewport: ViewportSpread,
   layoutCtx: LayoutMeasureContext | undefined,
   branchMap: Map<string, BranchKey>,
-  opts?: { fast?: boolean },
+  opts?: { fast?: boolean; skipViewportCompress?: boolean },
 ): void {
   finalizeCartesianLayout(style, displayRoot, positions, branchMap, layoutCtx, viewport, opts);
 }
