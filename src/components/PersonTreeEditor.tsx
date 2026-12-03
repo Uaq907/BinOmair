@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { PersonDetailView } from "@/components/PersonModal";
-import type { TreePatchCreateChild } from "@/lib/tree-patch";
+import type { OnTreeRefresh, TreePatchCreateChild } from "@/lib/tree-patch";
 import PersonSearchCombobox, { type PersonSearchHit } from "@/components/PersonSearchCombobox";
 import PersonProfilePanel from "@/components/PersonProfilePanel";
 
@@ -72,7 +72,7 @@ type Props = {
   open: boolean;
   onClose: () => void;
   onNavigate: (id: string) => void;
-  onRefresh: (patch?: TreePatchCreateChild) => void;
+  onRefresh: OnTreeRefresh;
 };
 
 export default function PersonTreeEditor({
@@ -216,8 +216,12 @@ export default function PersonTreeEditor({
       flash(data.error ?? "فشل الحفظ", true);
       return;
     }
-    flash("تم الحفظ — جاري تحديث الشجرة");
-    onRefresh();
+    flash("تم الحفظ");
+    onRefresh(undefined, {
+      id: personId,
+      firstName: edit.firstName,
+      isDeceased: edit.isDeceased,
+    });
   };
 
   const linkExistingChild = async (hit: PersonSearchHit) => {

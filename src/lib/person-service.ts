@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import type { Gender, MaritalStatus, Prisma } from "@prisma/client";
 import { buildPathForPerson, type DbPersonRow } from "@/lib/person-paths";
 import { buildLineageForPerson } from "@/lib/person-lineage";
+import { getCachedPersonIndex } from "@/lib/tree-data-cache";
 import {
   displayNameFor,
   emirateFor,
@@ -101,26 +102,7 @@ export async function getPersonDetail(id: string, opts?: { publicOnly?: boolean 
     ...person.marriagesAsWife.map((m) => m.husband),
   ];
 
-  const ancestryRows = await prisma.person.findMany({
-    select: {
-      id: true,
-      firstName: true,
-      fatherId: true,
-      motherId: true,
-      gender: true,
-      isTreeRoot: true,
-      treeDisplayName: true,
-      isDeceased: true,
-      phone: true,
-      photoUrl: true,
-      notes: true,
-      fatherNameText: true,
-      emirate: true,
-      showFullNamePublic: true,
-      showFatherNamePublic: true,
-      showEmiratePublic: true,
-    },
-  });
+  const ancestryRows = await getCachedPersonIndex();
   const byId = new Map(ancestryRows.map((p) => [p.id, p as DbPersonRow]));
   const lookupById = new Map(ancestryRows.map((p) => [p.id, p as PersonLookupRow]));
   const lineage = buildLineageForPerson(person as DbPersonRow, byId);

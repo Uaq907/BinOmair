@@ -107,6 +107,12 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
   const sizeRef = useRef({ w: 0, h: 0 });
   const [size, setSize] = useState({ w: 0, h: 0 });
   sizeRef.current = size;
+  const [debouncedSearch, setDebouncedSearch] = useState(searchQuery);
+
+  useEffect(() => {
+    const t = window.setTimeout(() => setDebouncedSearch(searchQuery), 280);
+    return () => window.clearTimeout(t);
+  }, [searchQuery]);
 
   const viewportForFit = useCallback(() => {
     const fitVp = fitViewportInset
@@ -179,7 +185,7 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
     return true;
   }, []);
 
-  const filteredRoot = useMemo(() => filterTreeBySearch(root, searchQuery), [root, searchQuery]);
+  const filteredRoot = useMemo(() => filterTreeBySearch(root, debouncedSearch), [root, debouncedSearch]);
   const displayRoot = useMemo(() => {
     if (!filteredRoot) return null;
     return applyCollapsed(filteredRoot, collapsed);
@@ -327,7 +333,7 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
       levelGap = Math.round(levelGap * 0.9);
     }
     const layoutCtx = filteredRoot
-      ? { filteredRoot, collapsed }
+      ? { filteredRoot, collapsed, fastRadial: true }
       : undefined;
     const {
       mode,
@@ -481,7 +487,7 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
         return ornateBranchLink(d.source, d.target, key);
       });
 
-    if (useRadial) {
+    if (useRadial && rootNode.descendants().length < 140) {
       const joints = g.append("g").attr("aria-hidden", "true");
       rootNode.links().forEach((lnk) => {
         const pt = polarToScreen(lnk.source.x, lnk.source.y);
@@ -661,6 +667,8 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
           onSelect(d.data.id);
         });
 
+      const heavyShadow =
+        isMainTier || d.depth <= 2 || highlightId === d.data.id || isRoot;
       if (!isRoot) {
         hit
           .append("rect")
@@ -673,7 +681,7 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
           .attr("stroke", strokeColor)
           .attr("stroke-width", borderW)
           .attr("stroke-dasharray", deceased ? "5 3" : null)
-          .attr("filter", "url(#node-shadow)");
+          .attr("filter", heavyShadow ? "url(#node-shadow)" : null);
       }
 
       const labelY = isRoot ? 28 : deceased ? -6 : 0;
@@ -753,7 +761,14 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
       }
 
       const p: TreePerson = d.data.data;
-      if (!isRoot && showMalePhotos && p.gender === "MALE" && p.photoUrl && p.showPhotoPublic) {
+      if (
+        !isRoot &&
+        showMalePhotos &&
+        p.gender === "MALE" &&
+        p.photoUrl &&
+        p.showPhotoPublic &&
+        d.depth <= 5
+      ) {
         gNode
           .append("image")
           .attr("href", p.photoUrl)

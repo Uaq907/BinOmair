@@ -155,7 +155,10 @@ export function finalizeCartesianLayout(
   branchMap: Map<string, BranchKey>,
   layoutCtx: LayoutMeasureContext | undefined,
   viewport?: ViewportSpread | null,
+  opts?: { fast?: boolean },
 ): void {
+  const maxOuterPass = opts?.fast ? 14 : 28;
+  const maxInnerIter = opts?.fast ? 28 : 44;
   const repack = () => {
     if (style === "cartesian") {
       repackCartesianSiblingLayers(displayRoot, positions, branchMap, layoutCtx);
@@ -164,10 +167,10 @@ export function finalizeCartesianLayout(
 
   repack();
   let stale = 0;
-  for (let pass = 0; pass < 28; pass++) {
+  for (let pass = 0; pass < maxOuterPass; pass++) {
     const before = countCartesianOverlapPairs(displayRoot, positions, layoutCtx, branchMap);
     if (before === 0) break;
-    resolveLayoutCollisions(displayRoot, positions, layoutCtx, branchMap, { maxIter: 44 });
+    resolveLayoutCollisions(displayRoot, positions, layoutCtx, branchMap, { maxIter: maxInnerIter });
     repack();
     const after = countCartesianOverlapPairs(displayRoot, positions, layoutCtx, branchMap);
     if (after >= before) {
@@ -206,8 +209,9 @@ export function applyViewportLayoutPass(
   viewport: ViewportSpread,
   layoutCtx: LayoutMeasureContext | undefined,
   branchMap: Map<string, BranchKey>,
+  opts?: { fast?: boolean },
 ): void {
-  finalizeCartesianLayout(style, displayRoot, positions, branchMap, layoutCtx, viewport);
+  finalizeCartesianLayout(style, displayRoot, positions, branchMap, layoutCtx, viewport, opts);
 }
 
 export function layoutRadialWithAutoSpacing(
@@ -217,8 +221,10 @@ export function layoutRadialWithAutoSpacing(
   ctx?: LayoutMeasureContext,
 ): d3.HierarchyPointNode<D3TreeNode> {
   const root = layoutFn(hierarchy, baseGap * 1.16);
-  for (let pass = 0; pass < 16; pass++) {
-    inflatePolarRadii(root, 1.026);
+  const radialPasses = ctx?.fastRadial ? 10 : 16;
+  const inflate = ctx?.fastRadial ? 1.022 : 1.026;
+  for (let pass = 0; pass < radialPasses; pass++) {
+    inflatePolarRadii(root, inflate);
     packPolarAngles(root, ctx);
   }
   return root;

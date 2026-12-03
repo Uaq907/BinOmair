@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
 import { getSession, canEditFamily } from "@/lib/auth";
 import { buildPathForPerson, type DbPersonRow } from "@/lib/person-paths";
 import { formatArabicPatronymic } from "@/lib/person-lineage";
+import { getCachedPersonIndex } from "@/lib/tree-data-cache";
 
 export async function GET(req: Request) {
   const session = await getSession();
@@ -15,20 +15,11 @@ export async function GET(req: Request) {
   const gender = searchParams.get("gender");
   if (q.length < 1) return NextResponse.json([]);
 
-  const allRows = await prisma.person.findMany({
-    where: gender === "MALE" || gender === "FEMALE" ? { gender } : undefined,
-    orderBy: { firstName: "asc" },
-    select: {
-      id: true,
-      firstName: true,
-      gender: true,
-      fatherId: true,
-      motherId: true,
-      isTreeRoot: true,
-      treeDisplayName: true,
-      fatherNameText: true,
-    },
-  });
+  const index = await getCachedPersonIndex();
+  const allRows =
+    gender === "MALE" || gender === "FEMALE"
+      ? index.filter((p) => p.gender === gender)
+      : index;
 
   const byId = new Map(allRows.map((p) => [p.id, p as DbPersonRow]));
   const qLower = q.toLowerCase().replace(/\s+/g, " ");

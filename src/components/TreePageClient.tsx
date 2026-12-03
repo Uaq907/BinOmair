@@ -27,7 +27,7 @@ import {
 import { findFirstNodeByQuery } from "@/lib/tree-search";
 import BranchAddWizard from "@/components/BranchAddWizard";
 import { mergeChildrenIntoTree, findNodeInTree } from "@/lib/tree-lazy";
-import { applyTreePatch, type TreePatchCreateChild } from "@/lib/tree-patch";
+import { applyTreePatch, patchPersonInTree, type TreePatchCreateChild } from "@/lib/tree-patch";
 import { computeTreeStats } from "@/lib/tree-stats";
 import { useIsMobile } from "@/hooks/use-is-mobile";
 
@@ -185,9 +185,14 @@ export default function TreePageClient({
   }, []);
 
   const refreshTree = useCallback(
-    async (patch?: TreePatchCreateChild) => {
+    async (
+      patch?: TreePatchCreateChild,
+      personPatch?: { id: string; firstName?: string; isDeceased?: boolean },
+    ) => {
       if (patch) {
         setLiveRoot((prev) => applyTreePatch(prev, patch));
+      } else if (personPatch?.id) {
+        setLiveRoot((prev) => patchPersonInTree(prev, personPatch.id, personPatch));
       }
       if (selectedId) await loadPerson(selectedId);
     },

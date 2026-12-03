@@ -5,6 +5,8 @@ export type LayoutMeasureContext = {
   /** الشجرة الكاملة قبل الطي — لمعرفة وجود أبناء */
   filteredRoot: D3TreeNode;
   collapsed: Set<string>;
+  /** تخطيط أسرع في المتصفح دون المساس بالدقة في سكربتات الاختبار */
+  fastRadial?: boolean;
 };
 
 function findNode(root: D3TreeNode, id: string): D3TreeNode | null {

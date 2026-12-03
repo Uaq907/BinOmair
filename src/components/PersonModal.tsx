@@ -57,7 +57,7 @@ type Props = {
   onClose: () => void;
   onNavigate: (id: string) => void;
   canEdit?: boolean;
-  onRefresh?: (patch?: import("@/lib/tree-patch").TreePatchCreateChild) => void;
+  onRefresh?: import("@/lib/tree-patch").OnTreeRefresh;
 };
 
 export default function PersonModal({
