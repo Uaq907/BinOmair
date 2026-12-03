@@ -62,7 +62,10 @@ function subtreeBBox(node: D3TreeNode, pos: Map<string, CartesianPoint>, pad = 2
   return { minX: minX - pad, minY: minY - pad, maxX: maxX + pad, maxY: maxY + pad };
 }
 
-/** توزيع هندسي ثلاثي الفروع — طبقات ملصق (محمد أفقي، علي/خليفة عمودي) */
+/**
+ * @deprecated للعرض الأفقي استخدم layoutPosterHorizontal — يبقى لأدوات التصدير القديمة فقط.
+ * توزيع هندسي ثلاثي الفروع — طبقات ملصق (محمد أفقي، علي/خليفة عمودي)
+ */
 export function layoutOrnateCartesian(
   treeRoot: D3TreeNode,
   levelGap: number,

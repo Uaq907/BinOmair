@@ -7,6 +7,7 @@ import {
   layoutOrnateCartesian,
   type CartesianPoint,
 } from "@/lib/ornate-cartesian-layout";
+import { layoutPosterHorizontal } from "@/lib/poster-horizontal/engine";
 import {
   layoutOrnateThreeBranches,
   ornateLayoutMaxRadius,
@@ -125,9 +126,11 @@ export function computeLayout(
   const positions =
     style === "classic"
       ? layoutClassicByGenerations(displayRoot, levelGap, layoutCtx)
-      : layoutOrnateCartesian(displayRoot, levelGap, 0, layoutCtx, branchMap);
+      : style === "cartesian" && branchMap
+        ? layoutPosterHorizontal(displayRoot, levelGap, layoutCtx, branchMap)
+        : layoutOrnateCartesian(displayRoot, levelGap, 0, layoutCtx, branchMap);
 
-  if ((style === "cartesian" || style === "classic") && branchMap) {
+  if (style === "classic" && branchMap) {
     applyViewportLayoutPass(
       style,
       displayRoot,
@@ -136,7 +139,7 @@ export function computeLayout(
       viewportSpread ?? { w: 1280, h: 800 },
       layoutCtx,
       branchMap,
-      { fast: true, skipViewportCompress: style === "cartesian" && viewportSpread == null },
+      { fast: true },
     );
   }
 

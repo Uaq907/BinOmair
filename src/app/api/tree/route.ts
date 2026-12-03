@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
 import { loadPublicTree } from "@/lib/load-tree";
 import { getCachedFullTree } from "@/lib/tree-data-cache";
+import { POSTER_HORIZONTAL_LAYOUT_VERSION } from "@/lib/poster-horizontal/engine";
 
 const TREE_CACHE_HEADERS = {
   "Cache-Control": "public, s-maxage=120, stale-while-revalidate=300",
+  "X-Poster-Layout": String(POSTER_HORIZONTAL_LAYOUT_VERSION),
 };
 
 export async function GET(req: Request) {

@@ -33,6 +33,11 @@ import { mergeChildrenIntoTree, findNodeInTree } from "@/lib/tree-lazy";
 import { applyTreePatch, patchPersonInTree, type TreePatchCreateChild } from "@/lib/tree-patch";
 import { computeTreeStats } from "@/lib/tree-stats";
 import { useIsMobile } from "@/hooks/use-is-mobile";
+import {
+  invalidateClientTreeCache,
+  readCachedTreeRoot,
+  writeCachedTreeRoot,
+} from "@/lib/client-tree-cache";
 
 type Props = {
   treeRoot?: D3TreeNode | null;
@@ -106,21 +111,43 @@ export default function TreePageClient({
   }, [embedded, serverDefault]);
 
   useEffect(() => {
+    if (!loadTreeOnClient) return;
+    const link = document.createElement("link");
+    link.rel = "preload";
+    link.href = "/api/tree";
+    link.as = "fetch";
+    document.head.appendChild(link);
+    return () => {
+      document.head.removeChild(link);
+    };
+  }, [loadTreeOnClient]);
+
+  useEffect(() => {
     if (!loadTreeOnClient) {
       if (treeRoot) setLiveRoot(treeRoot);
       return;
     }
+    const cached = readCachedTreeRoot();
+    if (cached) {
+      setLiveRoot(cached);
+      setTreeFetchPending(false);
+    }
     let cancelled = false;
-    setTreeFetchPending(true);
-    setTreeFetchError(false);
+    if (!cached) {
+      setTreeFetchPending(true);
+      setTreeFetchError(false);
+    }
     void (async () => {
       try {
         const res = await fetch("/api/tree", { credentials: "same-origin" });
         if (!res.ok) throw new Error("tree_fetch_failed");
         const data = (await res.json()) as { root: D3TreeNode | null };
-        if (!cancelled) setLiveRoot(data.root);
+        if (!cancelled && data.root) {
+          setLiveRoot(data.root);
+          writeCachedTreeRoot(data.root);
+        }
       } catch {
-        if (!cancelled) setTreeFetchError(true);
+        if (!cancelled && !cached) setTreeFetchError(true);
       } finally {
         if (!cancelled) setTreeFetchPending(false);
       }
@@ -231,6 +258,7 @@ export default function TreePageClient({
       personPatch?: { id: string; firstName?: string; isDeceased?: boolean },
     ) => {
       if (patch) {
+        invalidateClientTreeCache();
         setLiveRoot((prev) => (prev ? applyTreePatch(prev, patch) : prev));
       } else if (personPatch?.id) {
         setLiveRoot((prev) =>

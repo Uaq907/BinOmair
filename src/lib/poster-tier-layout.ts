@@ -140,17 +140,20 @@ export function packVerticalLayer(
   }
 }
 
+export type LayoutBranchOpts = { skipChildIds?: ReadonlySet<string> };
+
 function layoutUpwardBranch(
   branchRoot: D3TreeNode,
   anchor: CartesianPoint,
   levelGap: number,
   ctx: LayoutMeasureContext | undefined,
   out: Map<string, CartesianPoint>,
+  opts?: LayoutBranchOpts,
 ) {
   out.set(branchRoot.id, { ...anchor });
 
   const placeChildrenOf = (parent: D3TreeNode, depthInBranch: number) => {
-    const children = parent.children ?? [];
+    const children = (parent.children ?? []).filter((c) => !opts?.skipChildIds?.has(c.id));
     if (!children.length) return;
     const parentPos = out.get(parent.id) ?? anchor;
     const gap = siblingGap(children.length, "h");
@@ -197,8 +200,9 @@ export function layoutBranchPosterTiers(
   levelGap: number,
   out: Map<string, CartesianPoint>,
   ctx?: LayoutMeasureContext,
+  branchOpts?: LayoutBranchOpts,
 ) {
   const direction = branchDirection(branch);
-  if (direction === "up") layoutUpwardBranch(branchRoot, anchor, levelGap, ctx, out);
+  if (direction === "up") layoutUpwardBranch(branchRoot, anchor, levelGap, ctx, out, branchOpts);
   else layoutSidewaysBranch(branchRoot, direction, anchor, levelGap, ctx, out);
 }
