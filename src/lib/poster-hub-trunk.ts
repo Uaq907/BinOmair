@@ -71,10 +71,10 @@ export function appendPosterHubTrunk(
   for (const key of ["ali", "khalifa"] as const) {
     const pt = hubs[key];
     if (!pt) continue;
-    const midX = pt.x * 0.48;
+    const shoulderX = pt.x * 0.22;
     trunk
       .append("path")
-      .attr("d", `M0,${splitY} H${midX} V${pt.y}`)
+      .attr("d", `M0,${splitY} H${shoulderX} V${pt.y - 18} H${pt.x} V${pt.y}`)
       .attr("fill", "none")
       .attr("stroke", "url(#gold-pipe)")
       .attr("stroke-width", 4.2)

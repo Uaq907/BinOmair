@@ -10,7 +10,6 @@ import {
   layoutExtent,
   type CartesianPoint,
 } from "@/lib/ornate-cartesian-layout";
-import { allocateMainBranchSectors } from "@/lib/branch-allocation";
 import { resolveLayoutCollisions } from "@/lib/layout-collision";
 import { mainBranchStemLength } from "@/lib/layout-hub-stem";
 import { countCartesianOverlapPairs } from "@/lib/layout-overlap";
@@ -18,35 +17,35 @@ import { repackCartesianSiblingLayers } from "@/lib/layout-repack-siblings";
 import { layoutBranchPosterTiers } from "@/lib/poster-tier-layout";
 import * as d3 from "d3";
 
-export const POSTER_HORIZONTAL_LAYOUT_VERSION = 5;
+export const POSTER_HORIZONTAL_LAYOUT_VERSION = 6;
 
-/** نطاق منطقي حول الجذر — يظهر محمد/علي/خليفة مع تكبير الجذر (~0.58) وتملأ الفروع خارج الإطار */
-const POSTER_MAX_LAYOUT_SPAN = 5_600;
+/** حجم «قلب الملصق» ثابت — لا يُضغط مع الفروع البعيدة */
+const POSTER_HUB_CORE_RADIUS = 360;
+/** امتداد الفروع خارج الإطار دون كبس الجذع الرئيسي */
+const POSTER_MAX_LAYOUT_SPAN = 9_200;
 
-function compressPosterAroundRoot(
+/** يضغط الأجيال البعيدة فقط ويبقي بن عمير/محمد/علي/خليفة بمسافات الملصق */
+function compressPosterPreserveHub(
   positions: Map<string, CartesianPoint>,
   rootId: string,
   maxSpan: number,
 ) {
   const hub = positions.get(rootId) ?? { x: 0, y: 0 };
-  let minX = Infinity;
-  let maxX = -Infinity;
-  let minY = Infinity;
-  let maxY = -Infinity;
+  const maxRadius = maxSpan / 2;
+  let farthest = 0;
   for (const p of positions.values()) {
-    minX = Math.min(minX, p.x);
-    maxX = Math.max(maxX, p.x);
-    minY = Math.min(minY, p.y);
-    maxY = Math.max(maxY, p.y);
+    farthest = Math.max(farthest, Math.hypot(p.x - hub.x, p.y - hub.y));
   }
-  const span = Math.max(maxX - minX, maxY - minY, 1);
-  if (span <= maxSpan) return;
-  const scale = maxSpan / span;
+  if (farthest <= maxRadius) return;
+  const tailScale = (maxRadius - POSTER_HUB_CORE_RADIUS) / Math.max(farthest - POSTER_HUB_CORE_RADIUS, 1);
   for (const [id, p] of positions) {
-    positions.set(id, {
-      x: hub.x + (p.x - hub.x) * scale,
-      y: hub.y + (p.y - hub.y) * scale,
-    });
+    const dx = p.x - hub.x;
+    const dy = p.y - hub.y;
+    const d = Math.hypot(dx, dy);
+    if (d <= POSTER_HUB_CORE_RADIUS || d < 1) continue;
+    const nd = POSTER_HUB_CORE_RADIUS + (d - POSTER_HUB_CORE_RADIUS) * tailScale;
+    const k = nd / d;
+    positions.set(id, { x: hub.x + dx * k, y: hub.y + dy * k });
   }
 }
 
@@ -60,13 +59,19 @@ function finalizePosterHorizontalLayout(
   const repack = () => repackCartesianSiblingLayers(displayRoot, positions, branchMap, layoutCtx);
 
   repack();
-  for (let pass = 0; pass < 8; pass++) {
-    if (countCartesianOverlapPairs(displayRoot, positions, layoutCtx, branchMap) === 0) break;
-    resolveLayoutCollisions(displayRoot, positions, layoutCtx, branchMap, { maxIter: 18 });
+  for (let pass = 0; pass < 14; pass++) {
+    const n = countCartesianOverlapPairs(displayRoot, positions, layoutCtx, branchMap);
+    if (n === 0) break;
+    resolveLayoutCollisions(displayRoot, positions, layoutCtx, branchMap, { maxIter: 22, maxShift: 28 });
     repack();
   }
-  compressPosterAroundRoot(positions, displayRoot.id, POSTER_MAX_LAYOUT_SPAN);
+  compressPosterPreserveHub(positions, displayRoot.id, POSTER_MAX_LAYOUT_SPAN);
   repack();
+  for (let pass = 0; pass < 6; pass++) {
+    if (countCartesianOverlapPairs(displayRoot, positions, layoutCtx, branchMap) === 0) break;
+    resolveLayoutCollisions(displayRoot, positions, layoutCtx, branchMap, { maxIter: 16, maxShift: 22 });
+    repack();
+  }
 }
 
 function findMohammedNode(root: D3TreeNode): D3TreeNode | null {
@@ -100,31 +105,22 @@ export function layoutPosterHorizontal(
 
   layoutBranchPosterTiers(mohammed, "mohammed", moAnchor, levelGap, positions, ctx, { skipChildIds: skip });
 
-  const branchMains: { node: D3TreeNode; branch: Exclude<BranchKey, "center"> }[] = [
-    { node: mohammed, branch: "mohammed" },
-  ];
-  const sideDropY = Math.round(levelGap * 1.05);
+  const sideDropY = Math.round(levelGap * 0.88);
+  const sideReach = (stem: number) => stem + levelGap * 0.52;
 
   if (ali) {
     const stemAli = mainBranchStemLength(ali, "ali", ctx);
-    const aliAnchor: CartesianPoint = { x: moAnchor.x - stemAli, y: sideDropY };
+    const aliAnchor: CartesianPoint = { x: moAnchor.x - sideReach(stemAli), y: sideDropY };
     positions.set(ali.id, aliAnchor);
-    branchMains.push({ node: ali, branch: "ali" });
     layoutBranchPosterTiers(ali, "ali", aliAnchor, levelGap, positions, ctx);
   }
   if (khalifa) {
     const stemKh = mainBranchStemLength(khalifa, "khalifa", ctx);
-    const khAnchor: CartesianPoint = { x: moAnchor.x + stemKh, y: sideDropY };
+    const khAnchor: CartesianPoint = { x: moAnchor.x + sideReach(stemKh), y: sideDropY };
     positions.set(khalifa.id, khAnchor);
-    branchMains.push({ node: khalifa, branch: "khalifa" });
     layoutBranchPosterTiers(khalifa, "khalifa", khAnchor, levelGap, positions, ctx);
   }
 
-  allocateMainBranchSectors(
-    treeRoot,
-    branchMains.filter((b) => b.branch !== "mohammed"),
-    positions,
-  );
   finalizePosterHorizontalLayout(treeRoot, positions, branchMap, ctx);
 
   return positions;

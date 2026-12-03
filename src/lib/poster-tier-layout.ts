@@ -15,9 +15,9 @@ function branchDirection(branch: Exclude<BranchKey, "center">): Direction {
 }
 
 export function siblingGapForCount(count: number, axis: "h" | "v") {
-  const base = axis === "h" ? 46 : 50;
+  const base = axis === "h" ? 54 : 58;
   if (count <= 3) return base;
-  return base + Math.min(78, (count - 3) * 5.5);
+  return base + Math.min(84, (count - 3) * 6);
 }
 
 function siblingGap(count: number, axis: "h" | "v") {

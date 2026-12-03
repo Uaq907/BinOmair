@@ -488,7 +488,13 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
     };
 
     const linkLayer = g.append("g").attr("fill", "none");
-    const links = rootNode.links();
+    const posterLinks = posterStyle
+      ? rootNode.links().filter((lnk) => {
+          if (lnk.source.depth !== 0) return true;
+          return lnk.target.data.data.firstName !== "محمد";
+        })
+      : rootNode.links();
+    const links = posterLinks;
 
     if (posterStyle) {
       linkLayer

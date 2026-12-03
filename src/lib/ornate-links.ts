@@ -32,10 +32,10 @@ export function posterOrthogonalBranchLink(
     (sourceDepth === 0 && Math.abs(dy) >= Math.abs(dx) * 0.85);
 
   if (sourceDepth === 0) {
-    const elbowY = sy + dy * 0.32;
-    const elbowX = sx + dx * 0.68;
-    if (verticalPrimary) return `M${sx},${sy} V${elbowY} H${tx} V${ty}`;
-    return `M${sx},${sy} H${elbowX} V${ty} H${tx}`;
+    const midY = sy + dy * 0.42;
+    if (verticalPrimary) return `M${sx},${sy} V${midY} H${tx} V${ty}`;
+    const midX = sx + dx * 0.42;
+    return `M${sx},${sy} H${midX} V${ty} H${tx}`;
   }
 
   if (verticalPrimary) {
