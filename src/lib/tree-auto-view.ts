@@ -37,11 +37,11 @@ export function computePosterHubTransform(
   centerY: number,
 ): { x: number; y: number; k: number } {
   const hubY = centerY + Math.min(48, viewport.h * 0.06);
-  let k = 0.7;
-  if (viewport.w < 640) k = 0.54;
-  else if (viewport.w < 900) k = 0.62;
-  else if (viewport.w < 1200) k = 0.66;
-  else if (viewport.w >= 1440) k = 0.76;
+  let k = 0.58;
+  if (viewport.w < 640) k = 0.44;
+  else if (viewport.w < 900) k = 0.5;
+  else if (viewport.w < 1200) k = 0.54;
+  else if (viewport.w >= 1440) k = 0.62;
   return {
     k,
     x: centerX - rootX * k,

@@ -611,7 +611,9 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
       const deceased = d.data.data.isDeceased;
       const canCollapse = Boolean(filteredRoot && findNode(filteredRoot, d.data.id)?.children?.length);
       const folded = canCollapse && collapsed.has(d.data.id);
-      const name = folded ? `${d.data.name} …` : d.data.name;
+      const rootLabel =
+        d.data.data.treeDisplayName?.trim() || d.data.name?.trim() || "بن عمير آل علي";
+      const name = folded ? `${d.data.name} …` : isRoot && posterStyle ? rootLabel : d.data.name;
       const nw = nodeWidth(name, isRoot, isMainTier ? "main" : "normal");
       const nh = layoutNodeHeight(isRoot, isMainTier, deceased);
 
@@ -734,11 +736,15 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
       const fs = isRoot
         ? useRadial
           ? 20
-          : 22
+          : posterStyle
+            ? 21
+            : 22
         : isMainTier
           ? useRadial
             ? 26
-            : 28
+            : posterStyle
+              ? 24
+              : 28
           : isCompact
             ? 19
             : heritagePoster

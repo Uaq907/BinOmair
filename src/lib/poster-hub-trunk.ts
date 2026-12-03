@@ -30,8 +30,8 @@ export function appendPosterHubTrunk(
   if (!mo) return;
 
   const trunk = g.append("g").attr("aria-hidden", "true").attr("data-poster-trunk", "true");
-  const hubBottom = ROOT_HUB_RADIUS + 6;
-  const stemTop = mo.y + 42;
+  const hubBottom = ROOT_HUB_RADIUS + 4;
+  const stemTop = mo.y - 28;
 
   const mainPath = `M0,${hubBottom} V${stemTop}`;
   trunk
@@ -59,13 +59,22 @@ export function appendPosterHubTrunk(
     .attr("stroke", "#fff8e8")
     .attr("stroke-width", 1);
 
+  const splitY = mo.y + 18;
+  trunk
+    .append("path")
+    .attr("d", `M0,${stemTop} V${splitY}`)
+    .attr("fill", "none")
+    .attr("stroke", "url(#gold-pipe)")
+    .attr("stroke-width", 5)
+    .attr("stroke-linecap", "round");
+
   for (const key of ["ali", "khalifa"] as const) {
     const pt = hubs[key];
     if (!pt) continue;
-    const midX = pt.x * 0.52;
+    const midX = pt.x * 0.48;
     trunk
       .append("path")
-      .attr("d", `M0,${mo.y + 24} H${midX} V${pt.y}`)
+      .attr("d", `M0,${splitY} H${midX} V${pt.y}`)
       .attr("fill", "none")
       .attr("stroke", "url(#gold-pipe)")
       .attr("stroke-width", 4.2)

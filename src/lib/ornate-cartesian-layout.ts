@@ -86,18 +86,24 @@ export function layoutOrnateCartesian(
     out.set(rootMohammed.id, { ...moAnchor });
     branchMains.push({ node: rootMohammed, branch: "mohammed" });
 
+    /** فرع محمد بالكامل (باقي الأبناء والأجيال للأعلى) */
+    layoutBranchPosterTiers(rootMohammed, "mohammed", moAnchor, levelGap, out, ctx);
+
     const pick = (name: string) => rootMohammed.children?.find((c) => c.data.firstName === name);
     const ali = pick("علي");
     const khalifa = pick("خليفة");
+    const branchDrop = Math.round(levelGap * 0.72);
     if (ali) {
       const stemAli = mainBranchStemLength(ali, "ali", ctx);
-      const aliAnchor = { x: moAnchor.x - stemAli, y: moAnchor.y };
+      const aliAnchor = { x: moAnchor.x - stemAli, y: moAnchor.y + branchDrop };
+      out.set(ali.id, aliAnchor);
       branchMains.push({ node: ali, branch: "ali" });
       layoutBranchPosterTiers(ali, "ali", aliAnchor, levelGap, out, ctx);
     }
     if (khalifa) {
       const stemKh = mainBranchStemLength(khalifa, "khalifa", ctx);
-      const khAnchor = { x: moAnchor.x + stemKh, y: moAnchor.y };
+      const khAnchor = { x: moAnchor.x + stemKh, y: moAnchor.y + branchDrop };
+      out.set(khalifa.id, khAnchor);
       branchMains.push({ node: khalifa, branch: "khalifa" });
       layoutBranchPosterTiers(khalifa, "khalifa", khAnchor, levelGap, out, ctx);
     }
