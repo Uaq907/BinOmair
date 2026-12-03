@@ -2,7 +2,8 @@
 builder = "NIXPACKS"
 
 [deploy]
-startCommand = "npx prisma db push && npm run start"
+# لا نوقف التشغيل إذا تأخر db push — يُعاد المحاولة لاحقاً دون 502
+startCommand = "sh -c 'npx prisma db push || echo \"[warn] prisma db push failed; starting app anyway\"; exec npm run start'"
 # On Railway: mount a volume at /data and set UPLOAD_DIR=/data/uploads
 healthcheckPath = "/api/health"
 healthcheckTimeout = 180

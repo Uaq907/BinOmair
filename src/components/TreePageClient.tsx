@@ -76,6 +76,8 @@ export default function TreePageClient({
   const [wizardOpen, setWizardOpen] = useState(false);
   const [exportPhase, setExportPhase] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [treePainted, setTreePainted] = useState(false);
+  const [treeLoadTimedOut, setTreeLoadTimedOut] = useState(false);
   const viewportRef = useRef<HTMLDivElement>(null);
   const treeRef = useRef<FamilyTreeHandle>(null);
   const isMobile = useIsMobile();
@@ -130,7 +132,16 @@ export default function TreePageClient({
 
   const onTreeViewReady = useCallback(() => {
     setAutoFitOnLayout(false);
+    setTreePainted(true);
+    setTreeLoadTimedOut(false);
   }, []);
+
+  useEffect(() => {
+    setTreePainted(false);
+    setTreeLoadTimedOut(false);
+    const t = window.setTimeout(() => setTreeLoadTimedOut(true), 45_000);
+    return () => window.clearTimeout(t);
+  }, [layoutStyle, liveRoot.id, branchView]);
 
   const stats = useMemo(() => computeTreeStats(liveRoot), [liveRoot]);
 
@@ -329,6 +340,33 @@ export default function TreePageClient({
             showSidePanels ? { horizontal: isMobile ? 20 : 200, vertical: 72 } : undefined
           }
         />
+        {!treePainted && (
+          <div
+            className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-[#f4efe6]/92 text-center"
+            aria-live="polite"
+          >
+            <p className="text-sm font-semibold text-[#14243d]">جاري تحميل الشجرة…</p>
+            {treeLoadTimedOut && (
+              <div className="pointer-events-auto flex flex-wrap justify-center gap-2 text-xs">
+                <p className="w-full text-[#6b5c4a]">إن بقي الرق فارغاً، جرّب ملاءمة الشاشة أو تحديث الصفحة.</p>
+                <button
+                  type="button"
+                  className="rounded-lg border border-[#c9a227] bg-white px-3 py-1.5 font-semibold text-[#1a2f4d]"
+                  onClick={() => treeRef.current?.fitView()}
+                >
+                  ملاءمة
+                </button>
+                <button
+                  type="button"
+                  className="rounded-lg border px-3 py-1.5 text-[#1a2f4d]"
+                  onClick={() => window.location.reload()}
+                >
+                  تحديث
+                </button>
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       <p className="shrink-0 bg-[#f4efe6] px-2 py-1.5 text-center text-[10px] leading-snug text-[#6b5c4a] md:text-xs">
