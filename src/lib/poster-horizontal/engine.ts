@@ -11,12 +11,48 @@ import {
   type CartesianPoint,
 } from "@/lib/ornate-cartesian-layout";
 import { allocateMainBranchSectors } from "@/lib/branch-allocation";
+import { compressLayoutToMaxExtent } from "@/lib/layout-canvas-spread";
+import { resolveLayoutCollisions } from "@/lib/layout-collision";
 import { mainBranchStemLength } from "@/lib/layout-hub-stem";
-import { finalizeCartesianLayout } from "@/lib/layout-overlap";
+import { countCartesianOverlapPairs } from "@/lib/layout-overlap";
+import { repackCartesianSiblingLayers } from "@/lib/layout-repack-siblings";
 import { layoutBranchPosterTiers } from "@/lib/poster-tier-layout";
 import * as d3 from "d3";
 
-export const POSTER_HORIZONTAL_LAYOUT_VERSION = 2;
+export const POSTER_HORIZONTAL_LAYOUT_VERSION = 3;
+
+/** فروع تخرج عن الإطار دون تضخيم إحداثيات تُخفي الأسماء عند تكبير الجذر */
+const POSTER_MAX_LAYOUT_SPAN = 15_500;
+
+function anchorRootAtOrigin(positions: Map<string, CartesianPoint>, rootId: string) {
+  const r = positions.get(rootId);
+  if (!r || (r.x === 0 && r.y === 0)) return;
+  const dx = -r.x;
+  const dy = -r.y;
+  for (const [id, p] of positions) {
+    positions.set(id, { x: p.x + dx, y: p.y + dy });
+  }
+}
+
+/** تسوية خفيفة بدون حلقات inflate التي كانت ترفع الامتداد إلى عشرات آلاف البكسل */
+function finalizePosterHorizontalLayout(
+  displayRoot: D3TreeNode,
+  positions: Map<string, CartesianPoint>,
+  branchMap: Map<string, BranchKey>,
+  layoutCtx: LayoutMeasureContext | undefined,
+) {
+  const repack = () => repackCartesianSiblingLayers(displayRoot, positions, branchMap, layoutCtx);
+
+  repack();
+  for (let pass = 0; pass < 8; pass++) {
+    if (countCartesianOverlapPairs(displayRoot, positions, layoutCtx, branchMap) === 0) break;
+    resolveLayoutCollisions(displayRoot, positions, layoutCtx, branchMap, { maxIter: 18 });
+    repack();
+  }
+  compressLayoutToMaxExtent(displayRoot, positions, POSTER_MAX_LAYOUT_SPAN);
+  repack();
+  anchorRootAtOrigin(positions, displayRoot.id);
+}
 
 function findMohammedNode(root: D3TreeNode): D3TreeNode | null {
   const kids = root.children ?? [];
@@ -70,10 +106,7 @@ export function layoutPosterHorizontal(
   }
 
   allocateMainBranchSectors(treeRoot, branchMains, positions);
-  finalizeCartesianLayout("cartesian", treeRoot, positions, branchMap, ctx, null, {
-    fast: true,
-    skipViewportCompress: true,
-  });
+  finalizePosterHorizontalLayout(treeRoot, positions, branchMap, ctx);
 
   return positions;
 }
