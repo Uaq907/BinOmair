@@ -511,32 +511,38 @@ export default function PersonTreeEditor({
 
           {person && tab === "spouse" && (
             <fieldset className="space-y-3 text-sm" disabled={saving}>
-              <div className="flex gap-2">
+              <label className="block text-xs font-semibold text-[#14243d]">بحث وربط زوج / زوجة</label>
+              <p className="text-xs leading-relaxed text-[#6b5c4a]">
+                اكتب في الحقل — يظهر <strong>الاسم الكامل</strong> في القائمة (من الشجرة أو مسجّل سابقاً). اختر
+                الاسم لربط الزواج.
+              </p>
+              <PersonSearchCombobox
+                gender={person.gender === "MALE" ? "FEMALE" : "MALE"}
+                placeholder={
+                  person.gender === "MALE"
+                    ? "ابحث عن الزوجة بالاسم الكامل…"
+                    : "ابحث عن الزوج بالاسم الكامل…"
+                }
+                onPick={linkSpouseFamily}
+                onManualCreate={() => setSpouseMode("external")}
+              />
+
+              <div className="flex gap-2 border-t border-[#e8dcc8] pt-3">
                 <button
                   type="button"
                   onClick={() => setSpouseMode("family")}
-                  className={`flex-1 rounded py-1.5 text-xs ${spouseMode === "family" ? "bg-[#1a2f4d] text-white" : "border"}`}
+                  className={`flex-1 rounded py-1.5 text-xs ${spouseMode !== "external" ? "bg-[#1a2f4d] text-white" : "border"}`}
                 >
-                  من العائلة
+                  بحث وربط
                 </button>
                 <button
                   type="button"
                   onClick={() => setSpouseMode("external")}
                   className={`flex-1 rounded py-1.5 text-xs ${spouseMode === "external" ? "bg-[#1a2f4d] text-white" : "border"}`}
                 >
-                  من خارج العائلة
+                  إضافة جديد (خارج العائلة)
                 </button>
               </div>
-
-              {spouseMode === "family" && (
-                <>
-                  <p className="text-xs text-gray-600">عند الاختيار يُسترجَع الاسم واسم الأب تلقائياً من السجل.</p>
-                  <PersonSearchCombobox
-                    gender={person.gender === "MALE" ? "FEMALE" : "MALE"}
-                    onPick={linkSpouseFamily}
-                  />
-                </>
-              )}
 
               {spouseMode === "external" && (
                 <>

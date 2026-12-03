@@ -52,13 +52,15 @@ export default function PersonSearchCombobox({
       <input
         type="search"
         disabled={disabled}
-        placeholder={placeholder ?? "ابحث بالاسم أو «فلان بن فلان»..."}
+        placeholder={placeholder ?? "اكتب للبحث — يظهر الاسم الكامل (بن/بنت)…"}
+        aria-label={placeholder ?? "بحث عن شخص بالاسم الكامل"}
+        autoComplete="off"
         value={q}
         onChange={(e) => setQ(e.target.value)}
         className="w-full rounded-lg border border-[#c9baa8] px-3 py-2 text-sm"
       />
       {loading && <p className="mt-1 text-xs text-gray-500">جاري البحث...</p>}
-      {!loading && q.trim().length >= 2 && hits.length === 0 && onManualCreate && (
+      {!loading && q.trim().length >= 1 && hits.length === 0 && onManualCreate && (
         <button
           type="button"
           className="mt-2 w-full rounded-lg border border-dashed border-[#c9a227] px-3 py-2 text-xs text-[#1a2f4d]"
@@ -76,15 +78,15 @@ export default function PersonSearchCombobox({
                 className="block w-full px-3 py-2 text-right text-sm hover:bg-[#f8f4ec]"
                 onClick={() => {
                   onPick(h);
-                  setQ("");
+                  setQ(h.label);
                   setHits([]);
                 }}
               >
-                <span className="block font-medium">{h.label}</span>
-                {h.pathKey && h.pathKey !== h.label && (
-                  <span className="block text-xs text-gray-500">{h.pathKey}</span>
-                )}
-                <span className="text-xs text-gray-400">({h.gender === "MALE" ? "ذكر" : "أنثى"})</span>
+                <span className="block text-sm font-semibold leading-snug text-[#14243d]">{h.label}</span>
+                <span className="mt-0.5 block text-[10px] text-gray-500">
+                  {h.gender === "MALE" ? "ذكر" : "أنثى"}
+                  {h.pathKey && h.pathKey !== h.label ? ` · ${h.pathKey}` : ""}
+                </span>
               </button>
             </li>
           ))}

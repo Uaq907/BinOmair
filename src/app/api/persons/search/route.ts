@@ -15,16 +15,8 @@ export async function GET(req: Request) {
   const gender = searchParams.get("gender");
   if (q.length < 1) return NextResponse.json([]);
 
-  const rows = await prisma.person.findMany({
-    where: {
-      ...(gender === "MALE" || gender === "FEMALE" ? { gender } : {}),
-      OR: [
-        { firstName: { contains: q, mode: "insensitive" } },
-        { treeDisplayName: { contains: q, mode: "insensitive" } },
-        { fatherNameText: { contains: q, mode: "insensitive" } },
-      ],
-    },
-    take: 40,
+  const allRows = await prisma.person.findMany({
+    where: gender === "MALE" || gender === "FEMALE" ? { gender } : undefined,
     orderBy: { firstName: "asc" },
     select: {
       id: true,
@@ -38,26 +30,10 @@ export async function GET(req: Request) {
     },
   });
 
-  const all = await prisma.person.findMany({
-    select: {
-      id: true,
-      firstName: true,
-      fatherId: true,
-      motherId: true,
-      gender: true,
-      isTreeRoot: true,
-      treeDisplayName: true,
-      isDeceased: true,
-      phone: true,
-      photoUrl: true,
-      notes: true,
-      fatherNameText: true,
-    },
-  });
-  const byId = new Map(all.map((p) => [p.id, p as DbPersonRow]));
+  const byId = new Map(allRows.map((p) => [p.id, p as DbPersonRow]));
+  const qLower = q.toLowerCase().replace(/\s+/g, " ");
 
-  const qLower = q.toLowerCase();
-  const mapped = rows.map((p) => {
+  const mapped = allRows.map((p) => {
     const row = p as DbPersonRow;
     const { path, pathKey } = buildPathForPerson(row, byId);
     const fullName = formatArabicPatronymic(path);
@@ -69,15 +45,30 @@ export async function GET(req: Request) {
       pathKey,
       fatherId: p.fatherId,
       motherId: p.motherId,
+      fatherNameText: p.fatherNameText ?? "",
     };
   });
 
-  const filtered = mapped.filter(
-    (m) =>
-      m.firstName.toLowerCase().includes(qLower) ||
-      m.label.toLowerCase().includes(qLower) ||
-      m.pathKey.toLowerCase().includes(qLower),
-  );
+  const normalized = (s: string) => s.toLowerCase().replace(/\s+/g, " ");
+  const filtered = mapped.filter((m) => {
+    const hay = [
+      m.firstName,
+      m.label,
+      m.pathKey,
+      m.fatherNameText,
+      m.label.replace(/\s+/g, " "),
+    ]
+      .filter(Boolean)
+      .map((s) => normalized(s));
+    return hay.some((h) => h.includes(qLower));
+  });
 
-  return NextResponse.json(filtered.slice(0, 24));
+  filtered.sort((a, b) => {
+    const aStarts = normalized(a.firstName).startsWith(qLower) || normalized(a.label).startsWith(qLower);
+    const bStarts = normalized(b.firstName).startsWith(qLower) || normalized(b.label).startsWith(qLower);
+    if (aStarts !== bStarts) return aStarts ? -1 : 1;
+    return a.label.localeCompare(b.label, "ar");
+  });
+
+  return NextResponse.json(filtered.slice(0, 28));
 }

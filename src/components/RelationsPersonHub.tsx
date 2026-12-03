@@ -441,6 +441,23 @@ export default function RelationsPersonHub({
           {addStep === 2 && addKind && (
             <>
               <p className="mb-2 text-sm">إضافة {REL_LABELS[addKind]} لـ {data.firstName}</p>
+              {(addKind === "wife" || addKind === "husband") && (
+                <div className="mb-3">
+                  <p className="mb-1 text-xs text-gray-600">ابحث بالاسم الكامل واختر من القائمة للربط</p>
+                  <PersonSearchCombobox
+                    gender={addKind === "wife" ? "FEMALE" : "MALE"}
+                    placeholder={
+                      addKind === "wife" ? "ابحث عن الزوجة بالاسم الكامل…" : "ابحث عن الزوج بالاسم الكامل…"
+                    }
+                    onPick={(h) => void linkSpouse(h)}
+                  />
+                </div>
+              )}
+              {(addKind === "external" || addKind === "wife" || addKind === "husband") && (
+                <p className="mb-1 text-xs font-semibold text-[#14243d]">
+                  {addKind === "wife" || addKind === "husband" ? "أو إضافة جديد يدوياً" : "بيانات الشخص"}
+                </p>
+              )}
               <input
                 className="mb-2 w-full rounded border px-2 py-2 text-sm"
                 placeholder="الاسم الأول"
@@ -450,7 +467,7 @@ export default function RelationsPersonHub({
               {(addKind === "external" || addKind === "wife" || addKind === "husband") && (
                 <input
                   className="mb-2 w-full rounded border px-2 py-2 text-sm"
-                  placeholder="اسم الأب (للاسم الكامل / خارج العائلة)"
+                  placeholder="اسم الأب بالكامل (بن / بنت …)"
                   value={newFatherText}
                   onChange={(e) => setNewFatherText(e.target.value)}
                 />
