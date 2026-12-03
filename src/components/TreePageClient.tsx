@@ -359,15 +359,17 @@ export default function TreePageClient({
         showAddWizard={canEdit}
         onOpenWizard={() => setWizardOpen(true)}
       />
-      <BranchAddWizard
-        treeRoot={liveRoot!}
-        open={wizardOpen && canEdit && !!liveRoot}
-        onClose={() => setWizardOpen(false)}
-        onSelectPerson={(id) => {
-          setWizardOpen(false);
-          void loadPerson(id);
-        }}
-      />
+      {liveRoot && (
+        <BranchAddWizard
+          treeRoot={liveRoot}
+          open={wizardOpen && canEdit}
+          onClose={() => setWizardOpen(false)}
+          onSelectPerson={(id) => {
+            setWizardOpen(false);
+            void loadPerson(id);
+          }}
+        />
+      )}
 
       <div className="relative min-h-0 flex-1" ref={viewportRef} data-testid="tree-viewport">
         <ParchmentBackground />
