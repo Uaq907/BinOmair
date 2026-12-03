@@ -1,17 +1,13 @@
 import TreePageClient from "@/components/TreePageClient";
 import { getSession } from "@/lib/auth";
-import { loadPublicTree, loadSiteSettings } from "@/lib/load-tree";
+import { loadSiteSettings } from "@/lib/load-tree";
 import { resolveInitialTreeLayout } from "@/lib/user-tree-layout";
 import Link from "next/link";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminTreePage() {
-  const [treeRoot, settings, session] = await Promise.all([
-    loadPublicTree({ lazy: false }),
-    loadSiteSettings(),
-    getSession(),
-  ]);
+  const [settings, session] = await Promise.all([loadSiteSettings(), getSession()]);
 
   if (!session) {
     return (
@@ -24,25 +20,17 @@ export default async function AdminTreePage() {
     );
   }
 
-  if (!treeRoot) {
-    return (
-      <div className="p-6">
-        <h1 className="mb-2 text-xl font-bold">شجرة العائلة</h1>
-        <p className="text-gray-600">لا توجد بيانات شجرة بعد.</p>
-      </div>
-    );
-  }
-
   const siteTitle = settings?.siteTitle ?? "شجرة عائلة بن عمير آل علي";
   const showMalePhotos = settings?.showMalePhotosPublic ?? true;
   const initialLayout = await resolveInitialTreeLayout({
     userId: session.id,
     context: "admin",
+    settings,
   });
 
   return (
     <TreePageClient
-      treeRoot={treeRoot}
+      loadTreeOnClient
       showMalePhotosDefault={showMalePhotos}
       siteTitle={siteTitle}
       canEdit

@@ -1,14 +1,16 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import { jsPDF } from "jspdf";
-import FamilyTree, { type FamilyTreeHandle } from "@/components/FamilyTree";
+import type { FamilyTreeHandle } from "@/components/FamilyTree";
 import PersonModal, { type PersonDetailView } from "@/components/PersonModal";
 import TreeSidePanels from "@/components/TreeSidePanels";
-import HeritageBackdrop from "@/components/HeritageBackdrop";
-import GoldRibbons from "@/components/GoldRibbons";
 import ParchmentBackground from "@/components/ParchmentBackground";
+
+const FamilyTree = dynamic(() => import("@/components/FamilyTree"), { ssr: false });
+const HeritageBackdrop = dynamic(() => import("@/components/HeritageBackdrop"), { ssr: false });
+const GoldRibbons = dynamic(() => import("@/components/GoldRibbons"), { ssr: false });
 import TreeTopBar from "@/components/TreeTopBar";
 import TreeToolbar from "@/components/TreeToolbar";
 import { THEME } from "@/lib/branch-colors";
@@ -32,7 +34,9 @@ import { computeTreeStats } from "@/lib/tree-stats";
 import { useIsMobile } from "@/hooks/use-is-mobile";
 
 type Props = {
-  treeRoot: D3TreeNode;
+  treeRoot?: D3TreeNode | null;
+  /** جلب الشجرة من /api/tree بعد عرض الواجهة — يخفّض حجم HTML ويسرّع أول رسم */
+  loadTreeOnClient?: boolean;
   showMalePhotosDefault: boolean;
   siteTitle: string;
   canEdit: boolean;
@@ -47,8 +51,19 @@ type Props = {
   persistLayoutPreference?: boolean;
 };
 
+function readStoredLayout(fallback: TreeLayoutStyle): TreeLayoutStyle {
+  try {
+    const raw = window.localStorage.getItem(TREE_LAYOUT_STORAGE_KEY);
+    if (raw === "cartesian" || raw === "classic" || raw === "radial") return raw;
+  } catch {
+    /* ignore */
+  }
+  return fallback;
+}
+
 export default function TreePageClient({
-  treeRoot,
+  treeRoot = null,
+  loadTreeOnClient = false,
   showMalePhotosDefault,
   siteTitle,
   canEdit,
@@ -59,18 +74,20 @@ export default function TreePageClient({
   persistLayoutPreference = false,
 }: Props) {
   const serverDefault = parseTreeLayoutStyle(treeLayoutStyle);
-  const [layoutStyle, setLayoutStyle] = useState<TreeLayoutStyle>(serverDefault);
-  const router = useRouter();
+  const [layoutStyle, setLayoutStyle] = useState<TreeLayoutStyle>(() =>
+    embedded ? serverDefault : readStoredLayout(serverDefault),
+  );
   const [search, setSearch] = useState("");
   const [showPhotos, setShowPhotos] = useState(showMalePhotosDefault);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [person, setPerson] = useState<PersonDetailView | null>(null);
   const [personLoading, setPersonLoading] = useState(false);
-  const [liveRoot, setLiveRoot] = useState(treeRoot);
+  const [liveRoot, setLiveRoot] = useState<D3TreeNode | null>(treeRoot ?? null);
+  const [treeFetchPending, setTreeFetchPending] = useState(loadTreeOnClient);
+  const [treeFetchError, setTreeFetchError] = useState(false);
   const [autoFitOnLayout, setAutoFitOnLayout] = useState(true);
-  const [collapsed, setCollapsed] = useState(() =>
-    embedded ? defaultExplorationCollapsed(treeRoot) : new Set<string>(),
-  );
+  const collapsedInitRef = useRef(false);
+  const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
   const [branchView, setBranchView] = useState<"all" | "محمد" | "علي" | "خليفة">("all");
   const [exportScope, setExportScope] = useState<"all" | "محمد" | "علي" | "خليفة">("all");
   const [wizardOpen, setWizardOpen] = useState(false);
@@ -81,15 +98,44 @@ export default function TreePageClient({
   const viewportRef = useRef<HTMLDivElement>(null);
   const treeRef = useRef<FamilyTreeHandle>(null);
   const isMobile = useIsMobile();
+
   useEffect(() => {
-    setLiveRoot(treeRoot);
-  }, [treeRoot]);
+    if (!loadTreeOnClient) {
+      if (treeRoot) setLiveRoot(treeRoot);
+      return;
+    }
+    let cancelled = false;
+    setTreeFetchPending(true);
+    setTreeFetchError(false);
+    void (async () => {
+      try {
+        const res = await fetch("/api/tree", { credentials: "same-origin" });
+        if (!res.ok) throw new Error("tree_fetch_failed");
+        const data = (await res.json()) as { root: D3TreeNode | null };
+        if (!cancelled) setLiveRoot(data.root);
+      } catch {
+        if (!cancelled) setTreeFetchError(true);
+      } finally {
+        if (!cancelled) setTreeFetchPending(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [loadTreeOnClient, treeRoot]);
+
+  useEffect(() => {
+    if (!embedded || !liveRoot || collapsedInitRef.current) return;
+    collapsedInitRef.current = true;
+    setCollapsed(defaultExplorationCollapsed(liveRoot));
+  }, [embedded, liveRoot]);
 
   useEffect(() => {
     if (embedded) return;
+    if (!liveRoot) return;
     setCollapsed(new Set());
     setAutoFitOnLayout(true);
-  }, [embedded, layoutStyle, liveRoot.id]);
+  }, [embedded, layoutStyle, liveRoot?.id]);
 
   useEffect(() => {
     const onFs = () => setIsFullscreen(!!document.fullscreenElement);
@@ -97,18 +143,6 @@ export default function TreePageClient({
     onFs();
     return () => document.removeEventListener("fullscreenchange", onFs);
   }, []);
-
-  useEffect(() => {
-    if (embedded) return;
-    try {
-      const raw = window.localStorage.getItem(TREE_LAYOUT_STORAGE_KEY);
-      if (raw === "cartesian" || raw === "classic" || raw === "radial") {
-        setLayoutStyle(raw);
-      }
-    } catch {
-      /* ignore */
-    }
-  }, [embedded]);
 
   const onLayoutStyleChange = useCallback(
     (next: TreeLayoutStyle) => {
@@ -141,17 +175,18 @@ export default function TreePageClient({
     setTreeLoadTimedOut(false);
     const t = window.setTimeout(() => setTreeLoadTimedOut(true), 45_000);
     return () => window.clearTimeout(t);
-  }, [layoutStyle, liveRoot.id, branchView]);
+  }, [layoutStyle, liveRoot?.id, branchView]);
 
-  const stats = useMemo(() => computeTreeStats(liveRoot), [liveRoot]);
+  const stats = useMemo(() => (liveRoot ? computeTreeStats(liveRoot) : null), [liveRoot]);
 
   const viewRoot = useMemo(() => {
+    if (!liveRoot) return null;
     if (branchView === "all") return liveRoot;
     return sliceForExport(liveRoot, branchView);
   }, [branchView, liveRoot]);
 
   const mergedCollapsed = useMemo(() => {
-    if (exportPhase) return new Set<string>();
+    if (exportPhase || !liveRoot) return new Set<string>();
     const b = collapseOtherMainBranches(liveRoot, branchView);
     return new Set([...collapsed, ...b]);
   }, [branchView, collapsed, exportPhase, liveRoot]);
@@ -190,9 +225,11 @@ export default function TreePageClient({
       personPatch?: { id: string; firstName?: string; isDeceased?: boolean },
     ) => {
       if (patch) {
-        setLiveRoot((prev) => applyTreePatch(prev, patch));
+        setLiveRoot((prev) => (prev ? applyTreePatch(prev, patch) : prev));
       } else if (personPatch?.id) {
-        setLiveRoot((prev) => patchPersonInTree(prev, personPatch.id, personPatch));
+        setLiveRoot((prev) =>
+          prev ? patchPersonInTree(prev, personPatch.id, personPatch) : prev,
+        );
       }
       if (selectedId) await loadPerson(selectedId);
     },
@@ -203,6 +240,7 @@ export default function TreePageClient({
     const q = search.trim();
     if (q.length < 2) return;
     const t = window.setTimeout(() => {
+      if (!liveRoot) return;
       const hit = findFirstNodeByQuery(liveRoot, q);
       if (!hit) return;
       const ancestors = ancestorIdsToReveal(liveRoot, hit.id);
@@ -219,6 +257,7 @@ export default function TreePageClient({
 
   const toggleCollapse = useCallback(
     (id: string) => {
+      if (!liveRoot) return;
       const node = findNodeInTree(liveRoot, id);
       const expanding = collapsed.has(id);
       if (expanding && node?.data.lazyUnloaded) {
@@ -226,7 +265,9 @@ export default function TreePageClient({
           .then((r) => r.json())
           .then((data: { children?: D3TreeNode[] }) => {
             if (data.children?.length) {
-              setLiveRoot((prev) => mergeChildrenIntoTree(prev, id, data.children!));
+              setLiveRoot((prev) =>
+                prev ? mergeChildrenIntoTree(prev, id, data.children!) : prev,
+              );
             }
           });
       }
@@ -313,8 +354,8 @@ export default function TreePageClient({
         onOpenWizard={() => setWizardOpen(true)}
       />
       <BranchAddWizard
-        treeRoot={liveRoot}
-        open={wizardOpen && canEdit}
+        treeRoot={liveRoot!}
+        open={wizardOpen && canEdit && !!liveRoot}
         onClose={() => setWizardOpen(false)}
         onSelectPerson={(id) => {
           setWizardOpen(false);
@@ -326,31 +367,47 @@ export default function TreePageClient({
         <ParchmentBackground />
         <GoldRibbons />
         <HeritageBackdrop />
-        {showSidePanels && (
+        {showSidePanels && stats && (
           <TreeSidePanels stats={stats} onBranchClick={applyBranchView} activeBranch={branchView} />
         )}
-        <FamilyTree
-          ref={treeRef}
-          root={viewRoot}
-          showMalePhotos={showPhotos}
-          onSelect={loadPerson}
-          highlightId={selectedId}
-          searchQuery={search}
-          collapsed={mergedCollapsed}
-          onToggleCollapse={toggleCollapse}
-          layoutStyle={layoutStyle}
-          autoFitOnLayout={autoFitOnLayout}
-          onViewReady={onTreeViewReady}
-          fitViewportInset={
-            showSidePanels ? { horizontal: isMobile ? 20 : 200, vertical: 72 } : undefined
-          }
-        />
-        {!treePainted && (
+        {viewRoot && (
+          <FamilyTree
+            ref={treeRef}
+            root={viewRoot}
+            showMalePhotos={showPhotos}
+            onSelect={loadPerson}
+            highlightId={selectedId}
+            searchQuery={search}
+            collapsed={mergedCollapsed}
+            onToggleCollapse={toggleCollapse}
+            layoutStyle={layoutStyle}
+            autoFitOnLayout={autoFitOnLayout}
+            onViewReady={onTreeViewReady}
+            fitViewportInset={
+              showSidePanels ? { horizontal: isMobile ? 20 : 200, vertical: 72 } : undefined
+            }
+          />
+        )}
+        {(!viewRoot || treeFetchPending || !treePainted) && (
           <div
             className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-[#f4efe6]/92 text-center"
             aria-live="polite"
           >
-            <p className="text-sm font-semibold text-[#14243d]">جاري تحميل الشجرة…</p>
+            <p className="text-sm font-semibold text-[#14243d]">
+              {treeFetchPending ? "جاري جلب بيانات الشجرة…" : "جاري رسم الشجرة…"}
+            </p>
+            {treeFetchError && (
+              <p className="pointer-events-auto text-xs text-red-800">
+                تعذّر تحميل الشجرة.{" "}
+                <button
+                  type="button"
+                  className="underline"
+                  onClick={() => window.location.reload()}
+                >
+                  إعادة المحاولة
+                </button>
+              </p>
+            )}
             {treeLoadTimedOut && (
               <div className="pointer-events-auto flex flex-wrap justify-center gap-2 text-xs">
                 <p className="w-full text-[#6b5c4a]">إن بقي الرق فارغاً، جرّب ملاءمة الشاشة أو تحديث الصفحة.</p>

@@ -3,7 +3,7 @@ import { loadPublicTree } from "@/lib/load-tree";
 import { getCachedFullTree } from "@/lib/tree-data-cache";
 
 const TREE_CACHE_HEADERS = {
-  "Cache-Control": "public, s-maxage=60, stale-while-revalidate=180",
+  "Cache-Control": "public, s-maxage=120, stale-while-revalidate=300",
 };
 
 export async function GET(req: Request) {
