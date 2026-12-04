@@ -8,7 +8,7 @@ import { nodeHeight, nodeWidth } from "@/lib/tree-node-size";
 
 const SEAT_PAD_X = 14;
 const SEAT_PAD_Y = 10;
-const LINK_GUTTER = 64;
+const LINK_GUTTER = 78;
 
 /** أبعاد المقعد — لا تصغير للنص؛ هامش يمنع التداخل البصري */
 export function measureDesignSeat(
@@ -46,10 +46,10 @@ export function verticalStepBetween(
 }
 
 export function siblingGutter(count: number) {
-  if (count <= 1) return 24;
-  if (count <= 4) return 34;
-  if (count <= 8) return 42;
-  return 46 + Math.min(56, (count - 8) * 4);
+  if (count <= 1) return 32;
+  if (count <= 4) return 44;
+  if (count <= 8) return 54;
+  return 58 + Math.min(72, (count - 8) * 5);
 }
 
 export function seatHasCollapseButton(node: D3TreeNode, ctx: LayoutMeasureContext | undefined) {

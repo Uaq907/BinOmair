@@ -162,15 +162,15 @@ function finalizeSeats(
   branchMap: Map<string, BranchKey>,
   ctx: LayoutMeasureContext,
 ) {
-  const gapPad = 12;
-  for (let pass = 0; pass < 28; pass++) {
+  const gapPad = 18;
+  for (let pass = 0; pass < 36; pass++) {
     const n = countCartesianOverlapPairs(displayRoot, positions, ctx, branchMap, gapPad);
     if (n === 0) break;
     resolveLayoutCollisions(displayRoot, positions, ctx, branchMap, {
-      maxIter: 36,
-      maxShift: 22,
+      maxIter: 48,
+      maxShift: 28,
     });
-    if (pass % 4 === 3 && n > 0) spreadFromRoot(positions, displayRoot.id, 1.025);
+    if (pass % 3 === 2 && n > 0) spreadFromRoot(positions, displayRoot.id, 1.03);
   }
 }
 
@@ -219,7 +219,7 @@ export function layoutDesignLabSeats(
   const moLocal = layoutBranch(mohammed, 1, ctx, skipMain);
   mergeAt(moLocal, mohammed, { x: 0, y: -200 }, positions);
 
-  const lane = 120;
+  const lane = 160;
   if (ali) {
     const aliLocal = layoutBranch(ali, 2, ctx);
     const box = bboxOfSubtree(ali, aliLocal, ctx);

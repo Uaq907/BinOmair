@@ -1,11 +1,32 @@
-import type { TreeLayoutStyle } from "@/lib/tree-layout-styles";
+import {
+  DEFAULT_PUBLIC_TREE_LAYOUT,
+  parsePublicTreeLayout,
+  TREE_LAYOUT_STORAGE_KEY,
+  type PublicTreeLayout,
+  type TreeLayoutStyle,
+} from "@/lib/tree-layout-styles";
 
-/** @deprecated العرض العام يستخدم محرك design-lab (مقاعد عمودية بدون تداخل) */
-export const FIXED_TREE_LAYOUT: TreeLayoutStyle = "cartesian";
+export { TREE_LAYOUT_STORAGE_KEY, DEFAULT_PUBLIC_TREE_LAYOUT };
+export type { PublicTreeLayout, TreeLayoutStyle };
 
-/** @deprecated اختيار الشكل أُزيل من الواجهة — يُعاد دائماً الملصق الأفقي */
-export const TREE_LAYOUT_STORAGE_KEY = "binomair.treeLayout.v1";
+export function readStoredPublicTreeLayout(): PublicTreeLayout {
+  if (typeof window === "undefined") return DEFAULT_PUBLIC_TREE_LAYOUT;
+  try {
+    return parsePublicTreeLayout(localStorage.getItem(TREE_LAYOUT_STORAGE_KEY));
+  } catch {
+    return DEFAULT_PUBLIC_TREE_LAYOUT;
+  }
+}
 
+export function writeStoredPublicTreeLayout(layout: PublicTreeLayout) {
+  try {
+    localStorage.setItem(TREE_LAYOUT_STORAGE_KEY, layout);
+  } catch {
+    /* private mode */
+  }
+}
+
+/** إعدادات الإدارة — ملصق أفقي */
 export async function resolveInitialTreeLayout(): Promise<TreeLayoutStyle> {
-  return FIXED_TREE_LAYOUT;
+  return "cartesian";
 }

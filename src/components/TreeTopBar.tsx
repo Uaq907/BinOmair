@@ -3,6 +3,10 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import TreeLogo from "@/components/TreeLogo";
 import { THEME } from "@/lib/branch-colors";
+import {
+  PUBLIC_TREE_LAYOUT_OPTIONS,
+  type PublicTreeLayout,
+} from "@/lib/tree-layout-styles";
 
 type BranchKey = "all" | "محمد" | "علي" | "خليفة";
 
@@ -15,6 +19,8 @@ type Props = {
   showPhotos: boolean;
   onShowPhotos: (v: boolean) => void;
   onExport: (format: "png" | "jpeg" | "pdf") => void;
+  treeLayout?: PublicTreeLayout;
+  onTreeLayout?: (layout: PublicTreeLayout) => void;
   showAdminLink?: boolean;
   backToAdmin?: boolean;
 };
@@ -28,6 +34,8 @@ export default function TreeTopBar({
   showPhotos,
   onShowPhotos,
   onExport,
+  treeLayout = "classic",
+  onTreeLayout,
   showAdminLink = false,
   backToAdmin = false,
 }: Props) {
@@ -110,6 +118,9 @@ export default function TreeTopBar({
               <span className="hidden sm:inline">تسجيل الدخول</span>
             </a>
           )}
+          {onTreeLayout && (
+            <LayoutShapeSwitch value={treeLayout} onChange={onTreeLayout} />
+          )}
           <BranchSwitch value={branchView} onChange={onBranchView} showPhotos={showPhotos} onShowPhotos={onShowPhotos} />
           <ExportMenu onExport={onExport} className="md:hidden" />
           <div className="hidden items-center gap-1.5 md:flex">
@@ -186,6 +197,71 @@ function ExportMenu({
   );
 }
 
+function LayoutShapeSwitch({
+  value,
+  onChange,
+}: {
+  value: PublicTreeLayout;
+  onChange: (layout: PublicTreeLayout) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  useDismissOnOutside(open, () => setOpen(false), rootRef);
+  const current = PUBLIC_TREE_LAYOUT_OPTIONS.find((o) => o.value === value);
+
+  return (
+    <div ref={rootRef} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        aria-haspopup="menu"
+        className="flex max-w-[9.5rem] items-center gap-1.5 rounded-md border border-[#d4af37]/70 bg-[#d4af37]/15 px-2.5 py-1.5 text-xs font-semibold text-[#f5e6bc] hover:bg-[#d4af37]/25 md:max-w-none md:text-sm"
+        title="اختر شكل رسم الشجرة"
+      >
+        <LayoutIcon />
+        <span className="truncate">شكل: {current?.shortLabel ?? "عمودية"}</span>
+        <span className="text-white/60">▾</span>
+      </button>
+      {open && (
+        <div
+          role="menu"
+          className="absolute right-0 top-full z-[200] mt-1 w-[min(100vw-1.5rem,19rem)] rounded-lg border border-[#d4c4a8] bg-white py-1 text-[#1a365d] shadow-xl"
+        >
+          <p className="border-b px-3 py-2 text-[11px] leading-snug text-gray-500">
+            جرّب شكلاً آخر إن تداخلت الأسماء — يُحفظ اختيارك على هذا الجهاز.
+          </p>
+          {PUBLIC_TREE_LAYOUT_OPTIONS.map((opt) => (
+            <button
+              key={opt.value}
+              type="button"
+              role="menuitemradio"
+              aria-checked={value === opt.value}
+              className={`block w-full px-3 py-2.5 text-right hover:bg-[#f8f4ec] ${value === opt.value ? "bg-[#f3ece0] font-semibold" : ""}`}
+              onClick={() => {
+                onChange(opt.value);
+                setOpen(false);
+              }}
+            >
+              <span className="block text-sm text-[#14243d]">
+                {opt.label}
+                {"recommended" in opt && opt.recommended ? (
+                  <span className="ms-1 rounded bg-[#e8f5e9] px-1.5 py-0.5 text-[10px] font-bold text-[#2e7d32]">
+                    موصى
+                  </span>
+                ) : null}
+              </span>
+              <span className="mt-0.5 block text-[11px] font-normal leading-snug text-gray-600">
+                {opt.description}
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function BranchSwitch({
   value,
   onChange,
@@ -217,7 +293,7 @@ function BranchSwitch({
         className="flex items-center gap-1.5 rounded-md border border-white/50 bg-transparent px-2.5 py-1.5 text-xs font-medium text-white hover:bg-white/10 md:text-sm"
       >
         <TreeSwitchIcon />
-        تبديل الشجرة
+        الفرع
         <span className="text-white/60">▾</span>
       </button>
       {open && (
@@ -302,6 +378,17 @@ function TreeSwitchIcon() {
       <circle cx="18" cy="6" r="2" />
       <circle cx="12" cy="18" r="2" />
       <path d="M8 6h8M7 8l4 8M17 8l-4 8" />
+    </svg>
+  );
+}
+
+function LayoutIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+      <rect x="10" y="2" width="4" height="4" rx="1" />
+      <rect x="4" y="12" width="4" height="4" rx="1" />
+      <rect x="16" y="12" width="4" height="4" rx="1" />
+      <path d="M12 6v4M6 12h3M15 12h3M8 12l2-2M16 12l-2-2" />
     </svg>
   );
 }

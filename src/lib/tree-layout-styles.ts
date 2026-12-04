@@ -46,9 +46,53 @@ export const TREE_LAYOUT_OPTIONS = [
 
 export type TreeLayoutStyle = (typeof TREE_LAYOUT_OPTIONS)[number]["value"];
 
+/** أشكال العرض على الصفحة العامة — يشمل مقاعد المختبر */
+export const PUBLIC_TREE_LAYOUT_OPTIONS = [
+  {
+    value: "classic",
+    label: "عمودية بالأجيال",
+    shortLabel: "عمودية",
+    description: "صفوف من الأعلى للأسفل — الأوضح لمعظم العائلات.",
+    recommended: true,
+  },
+  {
+    value: "cartesian",
+    label: "ملصق أفقي",
+    shortLabel: "أفقي",
+    description: "محمد في الوسط وفروع علي وخليفة يميناً ويساراً.",
+  },
+  {
+    value: "radial",
+    label: "دائرية ذهبية",
+    shortLabel: "دائرية",
+    description: "حلقات حول الجذر — مناسب للمعاينة السريعة.",
+  },
+  {
+    value: "seats",
+    label: "مقاعد (أب فوق الابن)",
+    shortLabel: "مقاعد",
+    description: "تخطيط مضغوط — يُفضّل مع فروع مطوية أو فرع واحد.",
+  },
+] as const;
+
+export type PublicTreeLayout = (typeof PUBLIC_TREE_LAYOUT_OPTIONS)[number]["value"];
+
+export const TREE_LAYOUT_STORAGE_KEY = "binomair.publicTreeLayout.v2";
+export const DEFAULT_PUBLIC_TREE_LAYOUT: PublicTreeLayout = "classic";
+
 export function parseTreeLayoutStyle(raw: string | null | undefined): TreeLayoutStyle {
   if (raw === "radial" || raw === "classic" || raw === "cartesian") return raw;
   return "cartesian";
+}
+
+export function parsePublicTreeLayout(raw: string | null | undefined): PublicTreeLayout {
+  if (raw === "seats") return "seats";
+  if (raw === "radial" || raw === "classic" || raw === "cartesian") return raw;
+  return DEFAULT_PUBLIC_TREE_LAYOUT;
+}
+
+export function isFamilyTreeLayout(layout: PublicTreeLayout): layout is TreeLayoutStyle {
+  return layout !== "seats";
 }
 
 export type LayoutMode = "cartesian" | "radial";
