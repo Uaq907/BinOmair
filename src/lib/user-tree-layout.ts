@@ -1,6 +1,6 @@
 import type { TreeLayoutStyle } from "@/lib/tree-layout-styles";
 
-/** شكل واحد فقط — ملصق أفقي كالمرجع الرسمي */
+/** @deprecated العرض العام يستخدم محرك design-lab (مقاعد عمودية بدون تداخل) */
 export const FIXED_TREE_LAYOUT: TreeLayoutStyle = "cartesian";
 
 /** @deprecated اختيار الشكل أُزيل من الواجهة — يُعاد دائماً الملصق الأفقي */

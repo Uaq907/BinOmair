@@ -3,19 +3,18 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { jsPDF } from "jspdf";
-import type { FamilyTreeHandle } from "@/components/FamilyTree";
+import type { DesignLabTreeHandle } from "@/components/DesignLabTree";
 import PersonModal, { type PersonDetailView } from "@/components/PersonModal";
 import TreeSidePanels from "@/components/TreeSidePanels";
 import ParchmentBackground from "@/components/ParchmentBackground";
 
-const FamilyTree = dynamic(() => import("@/components/FamilyTree"), { ssr: false });
+const DesignLabTree = dynamic(() => import("@/components/DesignLabTree"), { ssr: false });
 const HeritageBackdrop = dynamic(() => import("@/components/HeritageBackdrop"), { ssr: false });
 const GoldRibbons = dynamic(() => import("@/components/GoldRibbons"), { ssr: false });
 const PosterGoldFrame = dynamic(() => import("@/components/PosterGoldFrame"), { ssr: false });
 import TreeTopBar from "@/components/TreeTopBar";
 import TreeToolbar from "@/components/TreeToolbar";
 import { THEME } from "@/lib/branch-colors";
-import { FIXED_TREE_LAYOUT } from "@/lib/user-tree-layout";
 import type { D3TreeNode } from "@/lib/tree";
 import {
   ancestorIdsToReveal,
@@ -60,7 +59,6 @@ export default function TreePageClient({
   showAdminLink = false,
   showSidePanels = false,
 }: Props) {
-  const layoutStyle = FIXED_TREE_LAYOUT;
   const [search, setSearch] = useState("");
   const [showPhotos, setShowPhotos] = useState(showMalePhotosDefault);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -80,7 +78,7 @@ export default function TreePageClient({
   const [treePainted, setTreePainted] = useState(false);
   const [treeLoadTimedOut, setTreeLoadTimedOut] = useState(false);
   const viewportRef = useRef<HTMLDivElement>(null);
-  const treeRef = useRef<FamilyTreeHandle>(null);
+  const treeRef = useRef<DesignLabTreeHandle>(null);
   const isMobile = useIsMobile();
 
   useEffect(() => {
@@ -357,7 +355,7 @@ export default function TreePageClient({
           <TreeSidePanels stats={stats} onBranchClick={applyBranchView} activeBranch={branchView} />
         )}
         {viewRoot && (
-          <FamilyTree
+          <DesignLabTree
             ref={treeRef}
             root={viewRoot}
             showMalePhotos={showPhotos}
@@ -366,12 +364,7 @@ export default function TreePageClient({
             searchQuery={search}
             collapsed={mergedCollapsed}
             onToggleCollapse={toggleCollapse}
-            layoutStyle={layoutStyle}
-            autoFitOnLayout={autoFitOnLayout}
             onViewReady={onTreeViewReady}
-            fitViewportInset={
-              showSidePanels ? { horizontal: isMobile ? 20 : 200, vertical: 72 } : undefined
-            }
           />
         )}
         {(!viewRoot || treeFetchPending || !treePainted) && (
@@ -438,7 +431,7 @@ function waitForTreeExportReady(timeoutMs = 120_000): Promise<void> {
   return new Promise((resolve, reject) => {
     const t0 = Date.now();
     const tick = () => {
-      const ready = document.querySelector('[data-tree-canvas][data-tree-ready="true"]');
+      const ready = document.querySelector('[data-design-lab="true"][data-tree-ready="true"]');
       if (ready) resolve();
       else if (Date.now() - t0 > timeoutMs) reject(new Error("tree export timeout"));
       else requestAnimationFrame(tick);

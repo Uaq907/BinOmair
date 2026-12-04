@@ -1,4 +1,5 @@
 import type { D3TreeNode } from "@/lib/tree";
+import { measureDesignSeat } from "@/lib/design-lab/metrics";
 import { nodeHeight, nodeWidth } from "@/lib/tree-node-size";
 
 export type LayoutMeasureContext = {
@@ -7,6 +8,10 @@ export type LayoutMeasureContext = {
   collapsed: Set<string>;
   /** تخطيط أسرع في المتصفح دون المساس بالدقة في سكربتات الاختبار */
   fastRadial?: boolean;
+  /** ملصق أفقي — كبسولات أكبر لتطابق القراءة في الملصق */
+  posterLayout?: boolean;
+  /** مختبر التصميم — مقاعد أوسع */
+  designLab?: boolean;
 };
 
 function findNode(root: D3TreeNode, id: string): D3TreeNode | null {
@@ -41,12 +46,19 @@ export function measureLayoutNode(
   ctx: LayoutMeasureContext | undefined,
   opts?: { isTreeRoot?: boolean },
 ) {
+  if (ctx?.designLab) {
+    return measureDesignSeat(node, depthInBranch, ctx, opts);
+  }
   const isMain = depthInBranch === 0 && !opts?.isTreeRoot;
   const tier = isMain ? "main" : "normal";
   const name = layoutDisplayName(node, ctx);
   const isRoot = Boolean(opts?.isTreeRoot);
   let w = nodeWidth(name, isRoot, tier);
   let h = nodeHeight(isRoot, isMain, node.data.isDeceased);
+  if (ctx?.posterLayout && !isRoot) {
+    w = Math.round(w * (isMain ? 1.16 : 1.2)) + 6;
+    h = Math.round(h * (isMain ? 1.12 : 1.14)) + 4;
+  }
   if (!isRoot && hasCollapsibleChildren(node, ctx)) {
     w += 18;
     h += 6;

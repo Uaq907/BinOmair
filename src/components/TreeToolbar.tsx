@@ -1,10 +1,10 @@
 "use client";
 
-import type { FamilyTreeHandle } from "@/components/FamilyTree";
+import type { TreeViewHandle } from "@/lib/tree-view-handle";
 import type { ReactNode, RefObject } from "react";
 
 type Props = {
-  treeRef: RefObject<FamilyTreeHandle | null>;
+  treeRef: RefObject<TreeViewHandle | null>;
   isFullscreen?: boolean;
   onFullscreen: () => void;
 };
