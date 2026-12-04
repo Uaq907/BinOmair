@@ -1,7 +1,41 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { displayFirstName } from "@/lib/tree";
+import { displayNameFor } from "@/lib/person-display";
 import { buildPathForPerson, type DbPersonRow } from "@/lib/person-paths";
+
+const childSelect = {
+  id: true,
+  firstName: true,
+  gender: true,
+  isDeceased: true,
+  isTreeRoot: true,
+  treeDisplayName: true,
+  photoUrl: true,
+  showPhotoPublic: true,
+  fatherId: true,
+  motherId: true,
+  siblingOrder: true,
+  fatherNameText: true,
+  showFullNamePublic: true,
+  showFatherNamePublic: true,
+} as const;
+
+const pathSelect = {
+  id: true,
+  firstName: true,
+  fatherId: true,
+  motherId: true,
+  gender: true,
+  isTreeRoot: true,
+  treeDisplayName: true,
+  isDeceased: true,
+  phone: true,
+  photoUrl: true,
+  notes: true,
+  fatherNameText: true,
+  showFullNamePublic: true,
+  showFatherNamePublic: true,
+} as const;
 
 export async function GET(
   _req: Request,
@@ -14,37 +48,10 @@ export async function GET(
     prisma.person.findMany({
       where: { fatherId: parentId },
       orderBy: [{ siblingOrder: "asc" }, { firstName: "asc" }],
-      select: {
-        id: true,
-        firstName: true,
-        gender: true,
-        isDeceased: true,
-        isTreeRoot: true,
-        treeDisplayName: true,
-        photoUrl: true,
-        showPhotoPublic: true,
-        fatherId: true,
-        motherId: true,
-        siblingOrder: true,
-      },
+      select: childSelect,
     }),
     prisma.person.findMany({ select: { id: true, fatherId: true } }),
-    prisma.person.findMany({
-      select: {
-        id: true,
-        firstName: true,
-        fatherId: true,
-        motherId: true,
-        gender: true,
-        isTreeRoot: true,
-        treeDisplayName: true,
-        isDeceased: true,
-        phone: true,
-        photoUrl: true,
-        notes: true,
-        fatherNameText: true,
-      },
-    }),
+    prisma.person.findMany({ select: pathSelect }),
   ]);
 
   if (!parent) return NextResponse.json({ error: "غير موجود" }, { status: 404 });
@@ -54,13 +61,20 @@ export async function GET(
 
   const nodes = children.map((c) => {
     const childCount = countKids(c.id);
-    const { pathKey } = buildPathForPerson({ ...c, phone: null, notes: null, fatherNameText: null }, byId);
+    const lookup = { ...c, phone: null, notes: null };
+    const displayName = displayNameFor(lookup, byId, true);
+    const { pathKey } = buildPathForPerson(lookup, byId);
     return {
       id: c.id,
-      name: displayFirstName(c),
+      name: displayName,
       pathKey,
       childCount,
-      data: { ...c, childCount, lazyUnloaded: childCount > 0 },
+      data: {
+        ...c,
+        displayName,
+        childCount,
+        lazyUnloaded: childCount > 0,
+      },
     };
   });
 

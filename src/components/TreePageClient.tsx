@@ -74,7 +74,9 @@ export default function TreePageClient({
   const [person, setPerson] = useState<PersonDetailView | null>(null);
   const [personLoading, setPersonLoading] = useState(false);
   const [liveRoot, setLiveRoot] = useState<D3TreeNode | null>(treeRoot ?? null);
-  const [treeFetchPending, setTreeFetchPending] = useState(loadTreeOnClient);
+  const [treeFetchPending, setTreeFetchPending] = useState(
+    loadTreeOnClient && !treeRoot,
+  );
   const [treeFetchError, setTreeFetchError] = useState(false);
   const [autoFitOnLayout, setAutoFitOnLayout] = useState(true);
   const collapsedInitRef = useRef(false);
@@ -106,10 +108,16 @@ export default function TreePageClient({
   }, [loadTreeOnClient]);
 
   useEffect(() => {
-    if (!loadTreeOnClient) {
-      if (treeRoot) setLiveRoot(treeRoot);
-      return;
+    if (treeRoot) {
+      setLiveRoot(treeRoot);
+      writeCachedTreeRoot(treeRoot);
+      setTreeFetchPending(false);
+      setTreeFetchError(false);
     }
+  }, [treeRoot]);
+
+  useEffect(() => {
+    if (!loadTreeOnClient) return;
     const cached = readCachedTreeRoot();
     if (cached) {
       setLiveRoot(cached);
@@ -222,6 +230,20 @@ export default function TreePageClient({
     setPersonLoading(false);
   }, []);
 
+  const refetchTreeFromApi = useCallback(async () => {
+    try {
+      const res = await fetch("/api/tree", { credentials: "same-origin" });
+      if (!res.ok) return;
+      const data = (await res.json()) as { root: D3TreeNode | null };
+      if (data.root) {
+        setLiveRoot(data.root);
+        writeCachedTreeRoot(data.root);
+      }
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
   const refreshTree = useCallback(
     async (
       patch?: TreePatchCreateChild,
@@ -230,14 +252,19 @@ export default function TreePageClient({
       if (patch) {
         invalidateClientTreeCache();
         setLiveRoot((prev) => (prev ? applyTreePatch(prev, patch) : prev));
+        void refetchTreeFromApi();
       } else if (personPatch?.id) {
         setLiveRoot((prev) =>
           prev ? patchPersonInTree(prev, personPatch.id, personPatch) : prev,
         );
+        void refetchTreeFromApi();
+      } else if (canEdit) {
+        invalidateClientTreeCache();
+        await refetchTreeFromApi();
       }
       if (selectedId) await loadPerson(selectedId);
     },
-    [selectedId, loadPerson],
+    [canEdit, refetchTreeFromApi, selectedId, loadPerson],
   );
 
   useEffect(() => {

@@ -6,9 +6,11 @@ export function findFirstNodeByQuery(root: D3TreeNode, query: string): D3TreeNod
   let found: D3TreeNode | null = null;
   const walk = (node: D3TreeNode) => {
     if (found) return;
+    const display = node.data.displayName?.toLowerCase() ?? "";
     if (
       node.name.toLowerCase().includes(q) ||
-      node.data.firstName.toLowerCase().includes(q)
+      node.data.firstName.toLowerCase().includes(q) ||
+      display.includes(q)
     ) {
       found = node;
       return;

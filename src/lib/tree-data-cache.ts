@@ -3,6 +3,10 @@ import { prisma } from "@/lib/prisma";
 import { buildForest, toD3Hierarchy, type D3TreeNode } from "@/lib/tree";
 import { buildLazyD3Tree } from "@/lib/tree-lazy";
 import type { DbPersonRow } from "@/lib/person-paths";
+import {
+  enrichPeopleForTree,
+  type TreePersonDbRow,
+} from "@/lib/tree-person-enrich";
 
 export const TREE_DATA_CACHE_TAG = "tree-data";
 
@@ -18,6 +22,9 @@ const personSelect = {
   fatherId: true,
   motherId: true,
   siblingOrder: true,
+  fatherNameText: true,
+  showFullNamePublic: true,
+  showFatherNamePublic: true,
 } as const;
 
 const ancestrySelect = {
@@ -51,17 +58,17 @@ async function fetchTreePeople() {
 }
 
 /** شجرة كاملة — تُخزَّن مؤقتاً وتُبطَل عند الإضافة/التعديل */
+function buildD3FromDbRows(rows: TreePersonDbRow[]): D3TreeNode | null {
+  if (!rows.length) return null;
+  return toD3Hierarchy(buildForest(enrichPeopleForTree(rows, true)));
+}
+
 export const getCachedFullTree = unstable_cache(
   async (): Promise<D3TreeNode | null> => {
     const people = await fetchTreePeople();
-    if (!people.length) return null;
-    const enriched = people.map((p) => ({
-      ...p,
-      displayName: p.treeDisplayName ?? p.firstName,
-    }));
-    return toD3Hierarchy(buildForest(enriched));
+    return buildD3FromDbRows(people as TreePersonDbRow[]);
   },
-  ["binomair-full-tree-v1"],
+  ["binomair-full-tree-v2-names"],
   { tags: [TREE_DATA_CACHE_TAG], revalidate: 120 },
 );
 
@@ -90,11 +97,10 @@ export async function loadPublicTreeCached(options?: {
   if (options?.lazy) {
     const people = await fetchTreePeople();
     if (!people.length) return null;
-    const enriched = people.map((p) => ({
-      ...p,
-      displayName: p.treeDisplayName ?? p.firstName,
-    }));
-    return buildLazyD3Tree(enriched, options.maxDepth ?? 4);
+    return buildLazyD3Tree(
+      enrichPeopleForTree(people as TreePersonDbRow[], true),
+      options.maxDepth ?? 4,
+    );
   }
   return getCachedFullTree();
 }

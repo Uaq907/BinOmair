@@ -1,11 +1,11 @@
 import type { D3TreeNode } from "@/lib/tree";
-import { POSTER_HORIZONTAL_LAYOUT_VERSION } from "@/lib/poster-horizontal/engine";
 
-const KEY = `binomair.tree.client.v${POSTER_HORIZONTAL_LAYOUT_VERSION}`;
+/** يُحدَّث عند تغيير بنية الأسماء أو الشجرة */
+const KEY = "binomair.tree.client.v3-full-names";
 
 type Entry = { root: D3TreeNode; savedAt: number };
 
-export function readCachedTreeRoot(maxAgeMs = 5 * 60_000): D3TreeNode | null {
+export function readCachedTreeRoot(maxAgeMs = 24 * 60 * 60_000): D3TreeNode | null {
   if (typeof window === "undefined") return null;
   try {
     const raw = sessionStorage.getItem(KEY);

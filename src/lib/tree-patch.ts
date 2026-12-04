@@ -1,4 +1,5 @@
 import type { D3TreeNode } from "@/lib/tree";
+import { displayFirstName } from "@/lib/tree";
 import { appendChildToTree, personRowToD3Node, type TreePersonRow } from "@/lib/tree-lazy";
 
 export type TreePatchCreateChild = {
@@ -45,9 +46,7 @@ export function patchPersonInTree(
           }
         : node.data;
     const name =
-      node.id === personId
-        ? nextData.treeDisplayName ?? nextData.firstName ?? node.name
-        : node.name;
+      node.id === personId ? displayFirstName(nextData) : node.name;
     const children = node.children?.map(walk);
     return {
       ...node,

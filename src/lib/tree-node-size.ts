@@ -7,7 +7,7 @@ export function nodeWidth(
   if (isRoot) return Math.min(300, Math.max(232, name.length * 13.5 + 64));
   const pad = tier === "main" ? 64 : 48;
   const base = Math.max(96, name.length * (tier === "main" ? 17 : 16) + pad);
-  return Math.min(base, tier === "main" ? 210 : 328);
+  return Math.min(base, tier === "main" ? 240 : 380);
 }
 
 export function nodeHeight(isRoot: boolean, isMain: boolean, deceased: boolean) {

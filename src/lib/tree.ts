@@ -28,7 +28,8 @@ export type D3TreeNode = {
 
 export function displayFirstName(p: TreePerson) {
   if (p.isTreeRoot) return p.treeDisplayName ?? p.displayName ?? p.firstName;
-  return p.firstName;
+  const labeled = p.displayName?.trim();
+  return labeled || p.firstName;
 }
 
 export function buildForest(people: TreePerson[]): TreeNode[] {
@@ -101,7 +102,9 @@ export function filterTreeBySearch(root: D3TreeNode | null, query: string): D3Tr
   const q = query.trim().toLowerCase();
 
   const filterNode = (node: D3TreeNode): D3TreeNode | null => {
-    const nameMatch = node.name.toLowerCase().includes(q);
+    const nameMatch =
+      node.name.toLowerCase().includes(q) ||
+      (node.data.displayName?.toLowerCase().includes(q) ?? false);
     const kids = (node.children ?? [])
       .map(filterNode)
       .filter((x): x is D3TreeNode => x !== null);

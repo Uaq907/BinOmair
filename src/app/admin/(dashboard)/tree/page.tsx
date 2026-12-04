@@ -1,12 +1,17 @@
 import TreePageClient from "@/components/TreePageClient";
 import { getSession } from "@/lib/auth";
 import { loadSiteSettings } from "@/lib/load-tree";
+import { getCachedFullTree } from "@/lib/tree-data-cache";
 import Link from "next/link";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminTreePage() {
-  const [settings, session] = await Promise.all([loadSiteSettings(), getSession()]);
+  const [settings, session, treeRoot] = await Promise.all([
+    loadSiteSettings(),
+    getSession(),
+    getCachedFullTree(),
+  ]);
 
   if (!session) {
     return (
@@ -23,7 +28,8 @@ export default async function AdminTreePage() {
   const showMalePhotos = settings?.showMalePhotosPublic ?? true;
   return (
     <TreePageClient
-      loadTreeOnClient
+      treeRoot={treeRoot}
+      loadTreeOnClient={false}
       showMalePhotosDefault={showMalePhotos}
       siteTitle={siteTitle}
       canEdit
