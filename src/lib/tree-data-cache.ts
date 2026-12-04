@@ -60,7 +60,7 @@ async function fetchTreePeople() {
 /** شجرة كاملة — تُخزَّن مؤقتاً وتُبطَل عند الإضافة/التعديل */
 function buildD3FromDbRows(rows: TreePersonDbRow[]): D3TreeNode | null {
   if (!rows.length) return null;
-  return toD3Hierarchy(buildForest(enrichPeopleForTree(rows, true)));
+  return toD3Hierarchy(buildForest(enrichPeopleForTree(rows)));
 }
 
 export const getCachedFullTree = unstable_cache(
@@ -68,7 +68,7 @@ export const getCachedFullTree = unstable_cache(
     const people = await fetchTreePeople();
     return buildD3FromDbRows(people as TreePersonDbRow[]);
   },
-  ["binomair-full-tree-v2-names"],
+  ["binomair-full-tree-v3-firstname"],
   { tags: [TREE_DATA_CACHE_TAG], revalidate: 120 },
 );
 
@@ -98,7 +98,7 @@ export async function loadPublicTreeCached(options?: {
     const people = await fetchTreePeople();
     if (!people.length) return null;
     return buildLazyD3Tree(
-      enrichPeopleForTree(people as TreePersonDbRow[], true),
+      enrichPeopleForTree(people as TreePersonDbRow[]),
       options.maxDepth ?? 4,
     );
   }

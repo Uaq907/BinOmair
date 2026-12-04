@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { displayNameFor } from "@/lib/person-display";
 import { buildPathForPerson, type DbPersonRow } from "@/lib/person-paths";
 
 const childSelect = {
@@ -62,16 +61,15 @@ export async function GET(
   const nodes = children.map((c) => {
     const childCount = countKids(c.id);
     const lookup = { ...c, phone: null, notes: null };
-    const displayName = displayNameFor(lookup, byId, true);
     const { pathKey } = buildPathForPerson(lookup, byId);
     return {
       id: c.id,
-      name: displayName,
+      name: c.firstName,
       pathKey,
       childCount,
       data: {
         ...c,
-        displayName,
+        displayName: c.firstName,
         childCount,
         lazyUnloaded: childCount > 0,
       },

@@ -50,19 +50,9 @@ export function maxDepth(node: D3TreeNode, depth = 0): number {
   return Math.max(...kids.map((c) => maxDepth(c, depth + 1)));
 }
 
-/** الطي الافتراضي: إظهار الجذر والفروع الرئيسية، وطي الأجيال الأعمق لتفادي التكدّس */
+/** طي الأجيال العميقة جداً فقط — الأبناء (مثل أبناء مصعب) يظهرون بعد فتح + */
 export function defaultExplorationCollapsed(root: D3TreeNode): Set<string> {
-  const collapsed = new Set<string>();
-  const walk = (node: D3TreeNode, depth: number) => {
-    for (const child of node.children ?? []) {
-      if (depth >= 2 && (child.children?.length ?? 0) > 0) {
-        collapsed.add(child.id);
-      }
-      walk(child, depth + 1);
-    }
-  };
-  walk(root, 0);
-  return collapsed;
+  return buildDefaultCollapsedSet(root, 6);
 }
 
 export function ancestorIdsToReveal(

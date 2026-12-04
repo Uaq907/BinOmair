@@ -28,8 +28,7 @@ export type D3TreeNode = {
 
 export function displayFirstName(p: TreePerson) {
   if (p.isTreeRoot) return p.treeDisplayName ?? p.displayName ?? p.firstName;
-  const labeled = p.displayName?.trim();
-  return labeled || p.firstName;
+  return p.firstName?.trim() || p.displayName?.trim() || "";
 }
 
 export function buildForest(people: TreePerson[]): TreeNode[] {

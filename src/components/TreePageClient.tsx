@@ -275,13 +275,13 @@ export default function TreePageClient({
       const hit = findFirstNodeByQuery(liveRoot, q);
       if (!hit) return;
       const ancestors = ancestorIdsToReveal(liveRoot, hit.id);
-      if (ancestors?.length) {
-        setCollapsed((prev) => {
-          const next = new Set(prev);
-          for (const id of ancestors) next.delete(id);
-          return next;
-        });
-      }
+      setCollapsed((prev) => {
+        const next = new Set(prev);
+        for (const id of ancestors ?? []) next.delete(id);
+        if ((hit.children?.length ?? 0) > 0) next.delete(hit.id);
+        return next;
+      });
+      window.setTimeout(() => treeRef.current?.fitView(), 300);
     }, 400);
     return () => window.clearTimeout(t);
   }, [search, liveRoot]);

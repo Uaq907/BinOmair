@@ -1,7 +1,7 @@
 import type { D3TreeNode } from "@/lib/tree";
 
 /** يُحدَّث عند تغيير بنية الأسماء أو الشجرة */
-const KEY = "binomair.tree.client.v3-full-names";
+const KEY = "binomair.tree.client.v4-firstname";
 
 type Entry = { root: D3TreeNode; savedAt: number };
 
