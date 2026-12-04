@@ -7,6 +7,7 @@ import {
   enrichPeopleForTree,
   type TreePersonDbRow,
 } from "@/lib/tree-person-enrich";
+import { findDetachedPersons, type DetachedPersonSummary } from "@/lib/tree-detached";
 
 export const TREE_DATA_CACHE_TAG = "tree-data";
 
@@ -68,7 +69,7 @@ export const getCachedFullTree = unstable_cache(
     const people = await fetchTreePeople();
     return buildD3FromDbRows(people as TreePersonDbRow[]);
   },
-  ["binomair-full-tree-v3-firstname"],
+  ["binomair-full-tree-v4-full-open"],
   { tags: [TREE_DATA_CACHE_TAG], revalidate: 120 },
 );
 
@@ -104,3 +105,12 @@ export async function loadPublicTreeCached(options?: {
   }
   return getCachedFullTree();
 }
+
+export const getCachedDetachedPersons = unstable_cache(
+  async (): Promise<DetachedPersonSummary[]> => {
+    const [people, root] = await Promise.all([fetchTreePeople(), getCachedFullTree()]);
+    return findDetachedPersons(root, people);
+  },
+  ["binomair-detached-persons-v1"],
+  { tags: [TREE_DATA_CACHE_TAG], revalidate: 120 },
+);

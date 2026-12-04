@@ -1,14 +1,17 @@
 import Link from "next/link";
+import DetachedPersonsBanner from "@/components/admin/DetachedPersonsBanner";
 import { prisma } from "@/lib/prisma";
+import { getCachedDetachedPersons } from "@/lib/tree-data-cache";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminDashboardPage() {
-  const [total, deceased, pending, users] = await Promise.all([
+  const [total, deceased, pending, users, detached] = await Promise.all([
     prisma.person.count(),
     prisma.person.count({ where: { isDeceased: true } }),
     prisma.changeRequest.count({ where: { status: "PENDING" } }),
     prisma.user.count(),
+    getCachedDetachedPersons(),
   ]);
 
   const stats = [
@@ -21,6 +24,7 @@ export default async function AdminDashboardPage() {
   return (
     <div>
       <h1 className="mb-6 text-2xl font-bold">الإحصائيات</h1>
+      <DetachedPersonsBanner persons={detached} />
       <div className="mb-6 rounded-xl border border-blue-100 bg-blue-50 p-4 text-sm">
         <p className="font-medium text-blue-900">الاستيراد والتصدير (Excel)</p>
         <p className="mt-1 text-blue-800">

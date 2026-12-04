@@ -10,7 +10,7 @@ import TreeTopBar from "@/components/TreeTopBar";
 import TreeToolbar from "@/components/TreeToolbar";
 import { THEME } from "@/lib/branch-colors";
 import type { D3TreeNode } from "@/lib/tree";
-import { ancestorIdsToReveal, defaultExplorationCollapsed, sliceForExport } from "@/lib/tree-ui";
+import { ancestorIdsToReveal, sliceForExport } from "@/lib/tree-ui";
 import { findFirstNodeByQuery } from "@/lib/tree-search";
 import { findNodeInTree, mergeChildrenIntoTree } from "@/lib/tree-lazy";
 import { computeTreeStats } from "@/lib/tree-stats";
@@ -99,7 +99,7 @@ export default function DesignLabPageClient() {
   useEffect(() => {
     if (!liveRoot || collapsedInitRef.current) return;
     collapsedInitRef.current = true;
-    setCollapsed(defaultExplorationCollapsed(liveRoot));
+    setCollapsed(new Set());
   }, [liveRoot]);
 
   const stats = useMemo(() => (liveRoot ? computeTreeStats(liveRoot) : null), [liveRoot]);

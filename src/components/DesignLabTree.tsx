@@ -448,7 +448,7 @@ const DesignLabTree = forwardRef<DesignLabTreeHandle, Props>(function DesignLabT
 
     requestAnimationFrame(() => {
       if (!userAdjustedZoomRef.current) {
-        applyFit(true, hasInitialFitRef.current ? "fit" : "hub");
+        applyFit(true, "fit");
       } else containerRef.current?.setAttribute("data-tree-ready", "true");
     });
   }, [

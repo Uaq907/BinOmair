@@ -20,7 +20,6 @@ import type { D3TreeNode } from "@/lib/tree";
 import {
   ancestorIdsToReveal,
   collapseOtherMainBranches,
-  defaultExplorationCollapsed,
   sliceForExport,
 } from "@/lib/tree-ui";
 import { findFirstNodeByQuery } from "@/lib/tree-search";
@@ -156,7 +155,7 @@ export default function TreePageClient({
   useEffect(() => {
     if (!liveRoot || collapsedInitRef.current) return;
     collapsedInitRef.current = true;
-    setCollapsed(defaultExplorationCollapsed(liveRoot));
+    setCollapsed(new Set());
     setAutoFitOnLayout(true);
   }, [liveRoot]);
 
@@ -332,6 +331,9 @@ export default function TreePageClient({
       }
       setCollapsed(new Set());
       setExportPhase(true);
+      await waitForTreeExportReady();
+      tree.fitView();
+      await new Promise((r) => setTimeout(r, 450));
       await waitForTreeExportReady();
       const rasterMime = format === "jpeg" ? "image/jpeg" : "image/png";
       const pixelRatio = format === "pdf" ? 3 : 4;

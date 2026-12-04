@@ -50,9 +50,9 @@ export function maxDepth(node: D3TreeNode, depth = 0): number {
   return Math.max(...kids.map((c) => maxDepth(c, depth + 1)));
 }
 
-/** طي الأجيال العميقة جداً فقط — الأبناء (مثل أبناء مصعب) يظهرون بعد فتح + */
-export function defaultExplorationCollapsed(root: D3TreeNode): Set<string> {
-  return buildDefaultCollapsedSet(root, 6);
+/** الشجرة تُفتح كاملة — الطي يدوي فقط عبر +/− */
+export function defaultExplorationCollapsed(_root: D3TreeNode): Set<string> {
+  return new Set();
 }
 
 export function ancestorIdsToReveal(

@@ -1,6 +1,5 @@
 import type { D3TreeNode } from "@/lib/tree";
 import type { LayoutBounds } from "@/lib/layout-bounds";
-import { defaultExplorationCollapsed } from "@/lib/tree-ui";
 
 export type ViewportSize = { w: number; h: number };
 
@@ -20,13 +19,13 @@ function fitPaddingFor(viewport: ViewportSize, fullCanvas = false): number {
   return 0.76;
 }
 
-/** طي الأجيال العميقة عند أول فتح — الشكل العمودي يبقى مقروءاً */
+/** الشجرة كاملة عند الفتح — الطي اختياري */
 export function resolveInitialCollapsed(
-  root: D3TreeNode,
+  _root: D3TreeNode,
   _viewport: ViewportSize,
   _canEdit: boolean,
 ): Set<string> {
-  return defaultExplorationCollapsed(root);
+  return new Set();
 }
 
 /** العرض الأفقي (ملصق): الجذر في وسط الشاشة وتكبير واضح للأسماء مع امتداد الفروع خارج الإطار */
