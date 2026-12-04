@@ -217,18 +217,26 @@ export function layoutDesignLabSeats(
   if (khalifa) skipMain.add(khalifa.id);
 
   const moLocal = layoutBranch(mohammed, 1, ctx, skipMain);
-  mergeAt(moLocal, mohammed, { x: 0, y: -200 }, positions);
+  const mohammedY =
+    verticalStepBetween(displayRoot, mohammed, 0, ctx) +
+    measureDesignSeat(displayRoot, 0, ctx, { isTreeRoot: true }).h * 0.12;
+  mergeAt(moLocal, mohammed, { x: 0, y: mohammedY }, positions);
 
-  const lane = 160;
+  const branchChild = ali ?? khalifa;
+  const branchBaseY = branchChild
+    ? mohammedY + verticalStepBetween(mohammed, branchChild, 1, ctx)
+    : mohammedY;
+
+  const lane = 200;
   if (ali) {
     const aliLocal = layoutBranch(ali, 2, ctx);
     const box = bboxOfSubtree(ali, aliLocal, ctx);
-    mergeAt(aliLocal, ali, { x: -(box.w / 2 + lane), y: 150 }, positions);
+    mergeAt(aliLocal, ali, { x: -(box.w / 2 + lane), y: branchBaseY }, positions);
   }
   if (khalifa) {
     const khLocal = layoutBranch(khalifa, 2, ctx);
     const box = bboxOfSubtree(khalifa, khLocal, ctx);
-    mergeAt(khLocal, khalifa, { x: box.w / 2 + lane, y: 150 }, positions);
+    mergeAt(khLocal, khalifa, { x: box.w / 2 + lane, y: branchBaseY }, positions);
   }
 
   centerOnRoot(displayRoot, positions);

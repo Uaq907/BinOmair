@@ -25,13 +25,9 @@ function findNode(root: D3TreeNode, id: string): D3TreeNode | null {
 
 export function layoutDisplayName(
   node: D3TreeNode,
-  ctx: LayoutMeasureContext | undefined,
+  _ctx: LayoutMeasureContext | undefined,
 ): string {
-  if (!ctx) return node.name;
-  const full = findNode(ctx.filteredRoot, node.id);
-  const hasChildren = Boolean(full?.children?.length);
-  const folded = hasChildren && ctx.collapsed.has(node.id);
-  return folded ? `${node.name} …` : node.name;
+  return node.name;
 }
 
 export function hasCollapsibleChildren(node: D3TreeNode, ctx: LayoutMeasureContext | undefined): boolean {

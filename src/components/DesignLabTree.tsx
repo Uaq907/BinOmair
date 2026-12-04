@@ -24,7 +24,7 @@ import { designLabParentChildLink } from "@/lib/design-lab/links";
 import { boundsFromDesignLayout } from "@/lib/design-lab/bounds";
 import { measureDesignSeat } from "@/lib/design-lab/metrics";
 import type { LayoutBounds } from "@/lib/layout-bounds";
-import type { LayoutMeasureContext } from "@/lib/layout-node-metrics";
+import { layoutDisplayName, type LayoutMeasureContext } from "@/lib/layout-node-metrics";
 import {
   computeFitTransform,
   computeRootCenterTransform,
@@ -294,13 +294,15 @@ const DesignLabTree = forwardRef<DesignLabTreeHandle, Props>(function DesignLabT
       const isRoot = p.isTreeRoot;
       const isMain = d.depth === 1 && !isRoot;
       const deceased = p.isDeceased;
-      const name = d.data.name;
+      const label = layoutBundle.ctx
+        ? layoutDisplayName(d.data, layoutBundle.ctx)
+        : d.data.name;
       const seat = measureDesignSeat(d.data, Math.max(0, d.depth - 1), layoutBundle.ctx, {
         isTreeRoot: isRoot,
       });
       const nw = seat.w - 28;
       const nh = seat.h - 20;
-      const fs = isRoot ? 22 : isMain ? 18 : 16;
+      const fs = isRoot ? (label.length > 14 ? 17 : 22) : isMain ? 18 : 16;
 
       if (isRoot) {
         gNode
@@ -359,7 +361,7 @@ const DesignLabTree = forwardRef<DesignLabTreeHandle, Props>(function DesignLabT
         .attr("font-size", fs)
         .attr("font-weight", 700)
         .attr("fill", isRoot ? nodePillTextPoster("center", false, true) : styles.stroke)
-        .text(name);
+        .text(label);
 
       const full = layoutBundle.ctx.filteredRoot;
       const hasKids = Boolean(
