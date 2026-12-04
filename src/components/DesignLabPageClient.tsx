@@ -10,7 +10,7 @@ import TreeTopBar from "@/components/TreeTopBar";
 import TreeToolbar from "@/components/TreeToolbar";
 import { THEME } from "@/lib/branch-colors";
 import type { D3TreeNode } from "@/lib/tree";
-import { ancestorIdsToReveal, sliceForExport } from "@/lib/tree-ui";
+import { ancestorIdsToReveal, defaultExplorationCollapsed, sliceForExport } from "@/lib/tree-ui";
 import { findFirstNodeByQuery } from "@/lib/tree-search";
 import { findNodeInTree, mergeChildrenIntoTree } from "@/lib/tree-lazy";
 import { computeTreeStats } from "@/lib/tree-stats";
@@ -36,6 +36,7 @@ export default function DesignLabPageClient() {
   const [treeFetchPending, setTreeFetchPending] = useState(true);
   const [treeFetchError, setTreeFetchError] = useState(false);
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
+  const collapsedInitRef = useRef(false);
   const [branchView, setBranchView] = useState<"all" | "محمد" | "علي" | "خليفة">("all");
   const [exportScope, setExportScope] = useState<"all" | "محمد" | "علي" | "خليفة">("all");
   const [exportPhase, setExportPhase] = useState(false);
@@ -89,6 +90,17 @@ export default function DesignLabPageClient() {
     onFs();
     return () => document.removeEventListener("fullscreenchange", onFs);
   }, []);
+
+  useEffect(() => {
+    if (!liveRoot) return;
+    collapsedInitRef.current = false;
+  }, [liveRoot?.id]);
+
+  useEffect(() => {
+    if (!liveRoot || collapsedInitRef.current) return;
+    collapsedInitRef.current = true;
+    setCollapsed(defaultExplorationCollapsed(liveRoot));
+  }, [liveRoot]);
 
   const stats = useMemo(() => (liveRoot ? computeTreeStats(liveRoot) : null), [liveRoot]);
 

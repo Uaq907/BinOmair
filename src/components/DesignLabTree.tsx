@@ -27,6 +27,7 @@ import type { LayoutBounds } from "@/lib/layout-bounds";
 import type { LayoutMeasureContext } from "@/lib/layout-node-metrics";
 import {
   computeFitTransform,
+  computeRootCenterTransform,
   constrainPanTransform,
 } from "@/lib/tree-auto-view";
 import { rasterizeTreeSvg } from "@/lib/tree-svg-export";
@@ -142,12 +143,16 @@ const DesignLabTree = forwardRef<DesignLabTreeHandle, Props>(function DesignLabT
   }, []);
 
   const applyFit = useCallback(
-    (immediate: boolean) => {
+    (immediate: boolean, mode: "fit" | "hub" = "fit") => {
       const bounds = layoutBoundsRef.current;
       const svg = svgRef.current;
       const zoom = zoomBehaviorRef.current;
       if (!bounds || !svg || !zoom) return;
-      const { x, y, k } = computeFitTransform(bounds, size, size.w / 2, size.h / 2, true);
+      const hub = rootPosRef.current;
+      const { x, y, k } =
+        mode === "hub"
+          ? computeRootCenterTransform(hub.x, hub.y, size, size.w / 2, size.h / 2)
+          : computeFitTransform(bounds, size, size.w / 2, size.h / 2, true);
       const transform = d3.zoomIdentity.translate(x, y).scale(k);
       if (immediate) {
         d3.select(svg).call(zoom.transform, transform);
@@ -187,7 +192,7 @@ const DesignLabTree = forwardRef<DesignLabTreeHandle, Props>(function DesignLabT
 
   const focusRoot = useCallback(() => {
     userAdjustedZoomRef.current = false;
-    applyFit(true);
+    applyFit(true, "hub");
   }, [applyFit]);
 
   const exportTreeImage = useCallback(
@@ -440,8 +445,9 @@ const DesignLabTree = forwardRef<DesignLabTreeHandle, Props>(function DesignLabT
     });
 
     requestAnimationFrame(() => {
-      if (!userAdjustedZoomRef.current) applyFit(true);
-      else containerRef.current?.setAttribute("data-tree-ready", "true");
+      if (!userAdjustedZoomRef.current) {
+        applyFit(true, hasInitialFitRef.current ? "fit" : "hub");
+      } else containerRef.current?.setAttribute("data-tree-ready", "true");
     });
   }, [
     applyFit,

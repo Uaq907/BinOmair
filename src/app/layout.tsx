@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import type { ReactNode } from "react";
 import { Amiri, Cairo, Noto_Sans_Arabic } from "next/font/google";
 import "./globals.css";
 
@@ -33,7 +34,7 @@ export const viewport: Viewport = {
   themeColor: "#14243d",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="ar" dir="rtl" className={`${notoArabic.variable} ${amiri.variable} ${cairo.variable} h-full`}>
       <body className="min-h-full bg-[#faf8f5] font-[family-name:var(--font-arabic)] text-gray-900 antialiased">

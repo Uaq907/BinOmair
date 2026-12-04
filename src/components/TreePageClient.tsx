@@ -129,17 +129,16 @@ export default function TreePageClient({
   }, [loadTreeOnClient, treeRoot]);
 
   useEffect(() => {
-    if (!embedded || !liveRoot || collapsedInitRef.current) return;
-    collapsedInitRef.current = true;
-    setCollapsed(defaultExplorationCollapsed(liveRoot));
-  }, [embedded, liveRoot]);
+    if (!liveRoot) return;
+    collapsedInitRef.current = false;
+  }, [liveRoot?.id]);
 
   useEffect(() => {
-    if (embedded) return;
-    if (!liveRoot) return;
-    setCollapsed(new Set());
+    if (!liveRoot || collapsedInitRef.current) return;
+    collapsedInitRef.current = true;
+    setCollapsed(defaultExplorationCollapsed(liveRoot));
     setAutoFitOnLayout(true);
-  }, [embedded, liveRoot?.id]);
+  }, [liveRoot]);
 
   useEffect(() => {
     const onFs = () => setIsFullscreen(!!document.fullscreenElement);
