@@ -211,6 +211,9 @@ export default function DesignLabPageClient() {
       setCollapsed(new Set());
       setExportPhase(true);
       await waitForTreeExportReady();
+      tree.fitView();
+      await new Promise((r) => setTimeout(r, 450));
+      await waitForTreeExportReady();
       const rasterMime = format === "jpeg" ? "image/jpeg" : "image/png";
       const { dataUrl, width, height } = await tree.exportTreeImage(rasterMime, 4);
 
