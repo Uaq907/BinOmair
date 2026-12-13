@@ -485,7 +485,7 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
       (lnk) => lnk.source.depth,
       (lnk) => lnk.target.data.data.firstName ?? "",
       (lnk) => lnk.target.x,
-      useRadial ? 1.15 : 720,
+      useRadial ? Math.PI * 2 : 720,
     );
 
     const nodeHalf = (node: d3.HierarchyPointNode<D3TreeNode>) => {

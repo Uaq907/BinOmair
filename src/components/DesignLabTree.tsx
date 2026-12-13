@@ -149,10 +149,18 @@ const DesignLabTree = forwardRef<DesignLabTreeHandle, Props>(function DesignLabT
       const zoom = zoomBehaviorRef.current;
       if (!bounds || !svg || !zoom) return;
       const hub = rootPosRef.current;
+      const fitted = computeFitTransform(bounds, size, size.w / 2, size.h / 2, true);
+      const readable = fitted.k < 0.55;
       const { x, y, k } =
         mode === "hub"
           ? computeRootCenterTransform(hub.x, hub.y, size, size.w / 2, size.h / 2)
-          : computeFitTransform(bounds, size, size.w / 2, size.h / 2, true);
+          : readable
+            ? {
+                k: 0.82,
+                x: size.w / 2 - hub.x * 0.82,
+                y: Math.max(72, size.h * 0.14) - hub.y * 0.82,
+              }
+            : fitted;
       const transform = d3.zoomIdentity.translate(x, y).scale(k);
       if (immediate) {
         d3.select(svg).call(zoom.transform, transform);

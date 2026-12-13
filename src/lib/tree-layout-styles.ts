@@ -19,7 +19,7 @@ import {
 } from "@/lib/layout-bounds";
 import type { LayoutMeasureContext } from "@/lib/layout-node-metrics";
 import type { BranchKey } from "@/lib/branch-colors";
-import { scalePolarHierarchyToViewport, type ViewportSpread } from "@/lib/layout-canvas-spread";
+import { type ViewportSpread } from "@/lib/layout-canvas-spread";
 import { layoutRadialWithAutoSpacing } from "@/lib/layout-overlap";
 import { layoutClassicByGenerations } from "@/lib/layout-classic-generations";
 
@@ -150,9 +150,6 @@ export function computeLayout(
       (h, gap) => layoutOrnateThreeBranches(h, gap, layoutCtx),
       layoutCtx,
     );
-    if (viewportSpread) {
-      scalePolarHierarchyToViewport(rootNode, viewportSpread);
-    }
     const layoutBounds = boundsFromPolar(rootNode);
     return {
       mode: "radial",

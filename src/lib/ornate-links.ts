@@ -239,24 +239,41 @@ export function radialFamilyBracket(
   polarToScreen: (x: number, y: number) => XY,
 ): string {
   if (!targets.length) return "";
-  const angles = targets.map((target) => target.x).sort((a, b) => a - b);
-  const a0 = angles[0] ?? source.x;
-  const a1 = angles[angles.length - 1] ?? source.x;
-  const avgR = targets.reduce((sum, target) => sum + target.y, 0) / targets.length;
-  const railR = source.y + (avgR - source.y) * 0.46;
-  const hub = polarToScreen(source.x, Math.max(source.y, 0));
-  const stem = polarToScreen(source.x, Math.max(railR, 0));
-  let path = `M${hub.x},${hub.y} L${stem.x},${stem.y}`;
-  if (a1 - a0 > 0.03 && railR > 8) {
+  if (targets.length === 1) {
+    const only = targets[0]!;
+    const from = polarToScreen(source.x, source.y);
+    const to = polarToScreen(only.x, only.y);
+    return `M${from.x},${from.y} L${to.x},${to.y}`;
+  }
+  const origin = targets[0]!.x;
+  const norm = (angle: number) => {
+    let delta = angle - origin;
+    while (delta > Math.PI) delta -= Math.PI * 2;
+    while (delta < -Math.PI) delta += Math.PI * 2;
+    return origin + delta;
+  };
+  const angled = targets
+    .map((target) => ({ ...target, a: norm(target.x) }))
+    .sort((a, b) => a.a - b.a);
+  const a0 = angled[0]!.a;
+  const a1 = angled[angled.length - 1]!.a;
+  const avgR = angled.reduce((sum, target) => sum + target.y, 0) / angled.length;
+  const railR = Math.max(12, source.y + (avgR - source.y) * 0.55);
+  const mid = (a0 + a1) / 2;
+  const hub = polarToScreen(source.x, source.y);
+  const joint = polarToScreen(mid, railR);
+  let path = `M${hub.x},${hub.y} L${joint.x},${joint.y}`;
+  if (a1 - a0 > 0.03) {
     const p0 = polarToScreen(a0, railR);
     const p1 = polarToScreen(a1, railR);
     const span = a1 - a0;
-    const large = span > Math.PI ? 1 : 0;
-    path += ` M${p0.x},${p0.y} A${railR},${railR} 0 ${large} 1 ${p1.x},${p1.y}`;
+    const large = Math.abs(span) > Math.PI ? 1 : 0;
+    const sweep = span >= 0 ? 1 : 0;
+    path += ` M${p0.x},${p0.y} A${railR},${railR} 0 ${large} ${sweep} ${p1.x},${p1.y}`;
   }
-  for (const target of targets) {
-    const from = polarToScreen(target.x, railR);
-    const to = polarToScreen(target.x, target.y);
+  for (const target of angled) {
+    const from = polarToScreen(target.a, railR);
+    const to = polarToScreen(target.a, target.y);
     path += ` M${from.x},${from.y} L${to.x},${to.y}`;
   }
   return path;

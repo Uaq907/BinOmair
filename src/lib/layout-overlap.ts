@@ -9,7 +9,6 @@ import * as d3 from "d3";
 import { measureLayoutNode } from "@/lib/layout-node-metrics";
 import { polarToScreen } from "@/lib/tree-layout-styles";
 import { tierForDepth } from "@/lib/tree-node-size";
-import { packPolarAngles } from "@/lib/ornate-tree-layout";
 
 function collectIds(root: D3TreeNode, acc: string[] = []): string[] {
   acc.push(root.id);
@@ -137,16 +136,6 @@ function inflateFromCenter(
   }
 }
 
-function inflatePolarRadii(
-  rootNode: d3.HierarchyPointNode<D3TreeNode>,
-  factor: number,
-): void {
-  rootNode.each((n) => {
-    const pt = n as d3.HierarchyPointNode<D3TreeNode>;
-    if (pt.depth > 0) pt.y *= factor;
-  });
-}
-
 /** تسوية سريعة بعد التخطيط الهندسي — بلا حلقات ثقيلة */
 export function finalizeCartesianLayout(
   style: "cartesian" | "classic",
@@ -218,14 +207,7 @@ export function layoutRadialWithAutoSpacing(
   hierarchy: d3.HierarchyNode<D3TreeNode>,
   baseGap: number,
   layoutFn: (h: d3.HierarchyNode<D3TreeNode>, gap: number) => d3.HierarchyPointNode<D3TreeNode>,
-  ctx?: LayoutMeasureContext,
+  _ctx?: LayoutMeasureContext,
 ): d3.HierarchyPointNode<D3TreeNode> {
-  const root = layoutFn(hierarchy, baseGap * 1.16);
-  const radialPasses = ctx?.fastRadial ? 10 : 16;
-  const inflate = ctx?.fastRadial ? 1.022 : 1.026;
-  for (let pass = 0; pass < radialPasses; pass++) {
-    inflatePolarRadii(root, inflate);
-    packPolarAngles(root, ctx);
-  }
-  return root;
+  return layoutFn(hierarchy, baseGap);
 }

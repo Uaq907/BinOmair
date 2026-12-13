@@ -6,15 +6,31 @@ import type { D3TreeNode } from "@/lib/tree";
 import type { BranchKey } from "@/lib/branch-colors";
 import type { LayoutMeasureContext } from "@/lib/layout-node-metrics";
 import type { CartesianPoint } from "@/lib/ornate-cartesian-layout";
-import { countCartesianOverlapPairs } from "@/lib/layout-overlap";
-import { resolveLayoutCollisions } from "@/lib/layout-collision";
 import { measureDesignSeat, siblingGutter, verticalStepBetween } from "@/lib/design-lab/metrics";
 import { findMohammedNode } from "@/lib/poster-horizontal/layout-shared";
 
-function collectIds(node: D3TreeNode, acc: string[] = []): string[] {
-  acc.push(node.id);
-  for (const c of node.children ?? []) collectIds(c, acc);
-  return acc;
+function boundsOf(
+  node: D3TreeNode,
+  positions: Map<string, CartesianPoint>,
+  ctx: LayoutMeasureContext,
+  depth: number,
+): { minX: number; maxX: number; minY: number; maxY: number } {
+  const point = positions.get(node.id) ?? { x: 0, y: 0 };
+  const seat = measureDesignSeat(node, Math.max(0, depth - 1), ctx, {
+    isTreeRoot: node.data.isTreeRoot,
+  });
+  let minX = point.x - seat.w / 2;
+  let maxX = point.x + seat.w / 2;
+  let minY = point.y - seat.h / 2;
+  let maxY = point.y + seat.h / 2;
+  for (const child of node.children ?? []) {
+    const box = boundsOf(child, positions, ctx, depth + 1);
+    minX = Math.min(minX, box.minX);
+    maxX = Math.max(maxX, box.maxX);
+    minY = Math.min(minY, box.minY);
+    maxY = Math.max(maxY, box.maxY);
+  }
+  return { minX, maxX, minY, maxY };
 }
 
 function bboxOfSubtree(
@@ -22,27 +38,9 @@ function bboxOfSubtree(
   local: Map<string, CartesianPoint>,
   ctx: LayoutMeasureContext,
 ) {
-  const ids = collectIds(subRoot);
-  let minX = Infinity;
-  let maxX = -Infinity;
-  let minY = Infinity;
-  let maxY = -Infinity;
-  for (const id of ids) {
-    const p = local.get(id);
-    if (!p) continue;
-    const n = id === subRoot.id ? subRoot : undefined;
-    const d = id === subRoot.id ? subRoot : subRoot;
-    const depth = 0;
-    const seat = measureDesignSeat(n ?? subRoot, depth, ctx, {
-      isTreeRoot: (n ?? subRoot).data.isTreeRoot,
-    });
-    minX = Math.min(minX, p.x - seat.w / 2);
-    maxX = Math.max(maxX, p.x + seat.w / 2);
-    minY = Math.min(minY, p.y - seat.h / 2);
-    maxY = Math.max(maxY, p.y + seat.h / 2);
-  }
-  if (!Number.isFinite(minX)) return { w: 0, h: 0 };
-  return { w: maxX - minX, h: maxY - minY };
+  const box = boundsOf(subRoot, local, ctx, 0);
+  if (!Number.isFinite(box.minX)) return { w: 0, h: 0 };
+  return { w: box.maxX - box.minX, h: box.maxY - box.minY };
 }
 
 function mergeAt(
@@ -60,7 +58,10 @@ function mergeAt(
 type SeatBlock = {
   node: D3TreeNode;
   width: number;
+  /** منتصف الكتلة بالنسبة لحافتها اليسرى */
   anchorX: number;
+  /** الحافة اليسرى داخل الأب */
+  left: number;
   children: SeatBlock[];
   depth: number;
 };
@@ -78,7 +79,7 @@ function buildBlock(
 
   if (!children.length) {
     const w = Math.max(self.w, 48);
-    return { node, width: w, anchorX: w / 2, children: [], depth };
+    return { node, width: w, anchorX: w / 2, left: 0, children: [], depth };
   }
 
   const gap = siblingGutter(children.length);
@@ -89,17 +90,14 @@ function buildBlock(
   let cursor = innerStart;
   const placed: SeatBlock[] = [];
   for (const block of childBlocks) {
-    const shifted: SeatBlock = {
-      ...block,
-      anchorX: cursor + block.anchorX,
-    };
-    placed.push(shifted);
+    placed.push({ ...block, left: cursor });
     cursor += block.width + gap;
   }
   return {
     node,
     width,
     anchorX: width / 2,
+    left: 0,
     children: placed,
     depth,
   };
@@ -126,7 +124,7 @@ function assignPositions(
     );
 
   for (const child of block.children) {
-    assignPositions(child, leftX, childY, ctx, positions);
+    assignPositions(child, leftX + child.left, childY, ctx, positions);
   }
 }
 
@@ -137,40 +135,6 @@ function centerOnRoot(root: D3TreeNode, positions: Map<string, CartesianPoint>) 
   const dy = -hub.y;
   for (const [id, p] of positions) {
     positions.set(id, { x: p.x + dx, y: p.y + dy });
-  }
-}
-
-function spreadFromRoot(
-  positions: Map<string, CartesianPoint>,
-  rootId: string,
-  factor: number,
-) {
-  const hub = positions.get(rootId);
-  if (!hub) return;
-  for (const [id, p] of positions) {
-    if (id === rootId) continue;
-    positions.set(id, {
-      x: hub.x + (p.x - hub.x) * factor,
-      y: hub.y + (p.y - hub.y) * factor,
-    });
-  }
-}
-
-function finalizeSeats(
-  displayRoot: D3TreeNode,
-  positions: Map<string, CartesianPoint>,
-  branchMap: Map<string, BranchKey>,
-  ctx: LayoutMeasureContext,
-) {
-  const gapPad = 18;
-  for (let pass = 0; pass < 36; pass++) {
-    const n = countCartesianOverlapPairs(displayRoot, positions, ctx, branchMap, gapPad);
-    if (n === 0) break;
-    resolveLayoutCollisions(displayRoot, positions, ctx, branchMap, {
-      maxIter: 48,
-      maxShift: 28,
-    });
-    if (pass % 3 === 2 && n > 0) spreadFromRoot(positions, displayRoot.id, 1.03);
   }
 }
 
@@ -189,7 +153,7 @@ function layoutBranch(
 
 export function layoutDesignLabSeats(
   displayRoot: D3TreeNode,
-  branchMap: Map<string, BranchKey>,
+  _branchMap: Map<string, BranchKey>,
   collapsed: Set<string> = new Set(),
 ): Map<string, CartesianPoint> {
   const ctx: LayoutMeasureContext = {
@@ -204,7 +168,6 @@ export function layoutDesignLabSeats(
   if (!mohammed) {
     const single = layoutBranch(displayRoot, 0, ctx);
     for (const [id, p] of single) positions.set(id, p);
-    finalizeSeats(displayRoot, positions, branchMap, ctx);
     return positions;
   }
 
@@ -227,7 +190,7 @@ export function layoutDesignLabSeats(
     ? mohammedY + verticalStepBetween(mohammed, branchChild, 1, ctx)
     : mohammedY;
 
-  const lane = 200;
+  const lane = 420;
   if (ali) {
     const aliLocal = layoutBranch(ali, 2, ctx);
     const box = bboxOfSubtree(ali, aliLocal, ctx);
@@ -240,6 +203,5 @@ export function layoutDesignLabSeats(
   }
 
   centerOnRoot(displayRoot, positions);
-  finalizeSeats(displayRoot, positions, branchMap, ctx);
   return positions;
 }
