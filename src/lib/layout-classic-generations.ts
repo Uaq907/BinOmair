@@ -1,12 +1,8 @@
 import type { D3TreeNode } from "@/lib/tree";
 import type { CartesianPoint } from "@/lib/ornate-cartesian-layout";
-import type { LayoutMeasureContext } from "@/lib/layout-node-metrics";
-import { packHorizontalLayer, siblingGapForCount } from "@/lib/poster-tier-layout";
+import { measureLayoutNode, type LayoutMeasureContext } from "@/lib/layout-node-metrics";
+import { siblingGapForCount } from "@/lib/poster-tier-layout";
 import { maxDepth } from "@/lib/tree-ui";
-
-function generationStepY(levelGap: number, depth: number): number {
-  return levelGap * (0.92 + Math.min(depth, 6) * 0.03);
-}
 
 function nodesAtDepth(root: D3TreeNode, targetDepth: number): D3TreeNode[] {
   const layer: D3TreeNode[] = [];
@@ -32,17 +28,28 @@ export function layoutClassicByGenerations(
 ): Map<string, CartesianPoint> {
   const positions = new Map<string, CartesianPoint>();
   const depthLimit = maxDepth(treeRoot);
+  let y = 0;
 
   for (let d = 0; d <= depthLimit; d++) {
     const layer = nodesAtDepth(treeRoot, d);
     if (!layer.length) continue;
-    const y = d * generationStepY(levelGap, d);
-    const gap = siblingGapForCount(layer.length, "h");
-    for (let i = 0; i < layer.length; i++) {
-      const n = layer[i]!;
-      positions.set(n.id, { x: i * 140, y });
+    const sized = layer.map((node) => {
+      const isRoot = Boolean(node.data.isTreeRoot);
+      const depthInBranch = d <= 1 || isRoot ? 0 : d - 1;
+      const box = measureLayoutNode(node, depthInBranch, ctx, { isTreeRoot: isRoot });
+      return { node, w: box.w, h: box.h };
+    });
+    const gap = Math.max(40, siblingGapForCount(layer.length, "h"));
+    const totalW = sized.reduce((sum, item, i) => sum + item.w + (i > 0 ? gap : 0), 0);
+    let x = -totalW / 2;
+    let rowH = 0;
+    for (const item of sized) {
+      x += item.w / 2;
+      positions.set(item.node.id, { x, y });
+      x += item.w / 2 + gap;
+      rowH = Math.max(rowH, item.h);
     }
-    packHorizontalLayer(layer, Math.max(0, d - 1), y, gap, ctx, positions);
+    y += Math.max(levelGap, rowH + 48);
   }
 
   const rootPos = positions.get(treeRoot.id);

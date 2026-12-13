@@ -20,10 +20,7 @@ import {
 import type { LayoutMeasureContext } from "@/lib/layout-node-metrics";
 import type { BranchKey } from "@/lib/branch-colors";
 import { scalePolarHierarchyToViewport, type ViewportSpread } from "@/lib/layout-canvas-spread";
-import {
-  applyViewportLayoutPass,
-  layoutRadialWithAutoSpacing,
-} from "@/lib/layout-overlap";
+import { layoutRadialWithAutoSpacing } from "@/lib/layout-overlap";
 import { layoutClassicByGenerations } from "@/lib/layout-classic-generations";
 
 export const TREE_LAYOUT_OPTIONS = [
@@ -176,19 +173,6 @@ export function computeLayout(
           layoutCtx,
           branchMap ?? computeBranchMap(displayRoot),
         );
-
-  if (style === "classic" && branchMap) {
-    applyViewportLayoutPass(
-      style,
-      displayRoot,
-      positions,
-      displayRoot.id,
-      viewportSpread ?? { w: 1280, h: 800 },
-      layoutCtx,
-      branchMap,
-      { fast: true },
-    );
-  }
 
   const rootNode = applyCartesianToHierarchy(hierarchy, positions);
   const layoutBounds = boundsFromCartesian(displayRoot, positions, 44);
