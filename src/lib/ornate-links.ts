@@ -80,9 +80,32 @@ export function ornateBranchLink(source: XY, target: XY, branch: BranchKey): str
   return posterOrthogonalBranchLink(source, target, branch, 0);
 }
 
-export function classicVerticalLink(source: XY, target: XY): string {
-  const midY = (source.y + target.y) / 2;
-  return `M${source.x},${source.y} V${midY} H${target.x} V${target.y}`;
+/**
+ * قوس واحد من الأب إلى أبنائه فقط: ساق ثم قضيب ثم نزول لكل ابن.
+ * لا يمتد القضيب إلى أبناء الأخ.
+ */
+export function classicFamilyBracket(
+  source: XY,
+  targets: { x: number; y: number; halfH: number }[],
+  sourceHalfH: number,
+): string {
+  if (!targets.length) return "";
+  const sy = source.y + sourceHalfH;
+  const childY = targets[0]?.y ?? source.y;
+  const tops = targets.map((target) => target.y - target.halfH);
+  const minTop = Math.min(...tops);
+  let rail = sy + Math.max(18, (childY - source.y) * 0.42);
+  rail = Math.min(rail, minTop - 8);
+  if (rail < sy + 8) rail = Math.min(sy + 8, minTop - 4);
+  const xs = targets.map((target) => target.x);
+  const left = Math.min(...xs);
+  const right = Math.max(...xs);
+  let path = `M${source.x},${sy} V${rail}`;
+  if (right - left > 0.5) path += ` M${left},${rail} H${right}`;
+  for (const target of targets) {
+    path += ` M${target.x},${rail} V${target.y - target.halfH}`;
+  }
+  return path;
 }
 
 /** رابط منحني بين عقدتين في التخطيط القطبي (x زاوية، y نصف قطر) */

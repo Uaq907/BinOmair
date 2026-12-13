@@ -31,7 +31,7 @@ import {
 import {
   capsuleLinkAnchors,
   posterOrthogonalBranchLink,
-  classicVerticalLink,
+  classicFamilyBracket,
   ornateRadialLink,
 } from "@/lib/ornate-links";
 import { measureLayoutNode } from "@/lib/layout-node-metrics";
@@ -483,7 +483,6 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
     };
 
     const linkPaths = (d: d3.HierarchyPointLink<D3TreeNode>) => {
-      if (useClassicLinks) return classicVerticalLink(d.source, d.target);
       if (useRadial) return ornateRadialLink(d.source, d.target, polarToScreen);
       const key: BranchKey = branchMap.get(d.target.data.id) ?? "center";
       if (posterStyle && layoutCtx) {
@@ -530,37 +529,92 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
         .attr("d", linkPaths);
     }
 
-    linkLayer
-      .selectAll("path.pipe-main")
-      .data(links)
-      .join("path")
-      .attr("class", "pipe-main")
-      .attr("stroke", (d) => (posterStyle ? "url(#gold-pipe)" : linkColor(d)))
-      .attr("stroke-width", (d) =>
-        useRadial
-          ? d.source.depth === 0
-            ? 3.6
-            : d.source.depth === 1
-              ? 2.8
-              : 2.1
-          : posterStyle
+    const classicHalfH = (node: d3.HierarchyPointNode<D3TreeNode>) => {
+      if (node.data.data.isTreeRoot) return 142;
+      return layoutNodeHeight(false, node.depth === 1, node.data.data.isDeceased) / 2;
+    };
+
+    if (useClassicLinks) {
+      const families: d3.HierarchyPointLink<D3TreeNode>[][] = [];
+      const grouped = new Map<string, d3.HierarchyPointLink<D3TreeNode>[]>();
+      for (const lnk of rootNode.links()) {
+        const id = lnk.source.data.id;
+        const list = grouped.get(id);
+        if (list) list.push(lnk);
+        else grouped.set(id, [lnk]);
+      }
+      for (const family of grouped.values()) families.push(family);
+
+      linkLayer
+        .selectAll("path.pipe-main")
+        .data(families)
+        .join("path")
+        .attr("class", "pipe-main")
+        .attr("stroke", (family) => {
+          const keys = new Set(
+            family.map((lnk) => branchMap.get(lnk.target.data.id) ?? "center"),
+          );
+          if (keys.size === 1) {
+            const key = family[0] ? (branchMap.get(family[0].target.data.id) ?? "center") : "center";
+            return BRANCH_STYLES[key].link;
+          }
+          return THEME.gold;
+        })
+        .attr("stroke-width", (family) => {
+          const depth = family[0]?.source.depth ?? 0;
+          if (depth === 0) return 3.2;
+          if (depth === 1) return 2.5;
+          return 2;
+        })
+        .attr("stroke-opacity", (family) => ((family[0]?.source.depth ?? 0) === 0 ? 0.95 : 0.88))
+        .attr("stroke-linecap", "round")
+        .attr("stroke-linejoin", "round")
+        .attr("d", (family) => {
+          const source = family[0]?.source;
+          if (!source) return "";
+          return classicFamilyBracket(
+            source,
+            family.map((lnk) => ({
+              x: lnk.target.x,
+              y: lnk.target.y,
+              halfH: classicHalfH(lnk.target),
+            })),
+            classicHalfH(source),
+          );
+        });
+    } else {
+      linkLayer
+        .selectAll("path.pipe-main")
+        .data(links)
+        .join("path")
+        .attr("class", "pipe-main")
+        .attr("stroke", (d) => (posterStyle ? "url(#gold-pipe)" : linkColor(d)))
+        .attr("stroke-width", (d) =>
+          useRadial
             ? d.source.depth === 0
-              ? 4.2
+              ? 3.6
               : d.source.depth === 1
-                ? 3.5
-                : 2.8
-            : d.source.depth === 0
-              ? 3.2
-              : d.source.depth === 1
-                ? 2.5
-                : 2,
-      )
-      .attr("stroke-opacity", (d) =>
-        useRadial ? 0.92 : posterStyle ? 0.98 : d.source.depth === 0 ? 0.95 : 0.88,
-      )
-      .attr("stroke-linecap", "round")
-      .attr("stroke-linejoin", "round")
-      .attr("d", linkPaths);
+                ? 2.8
+                : 2.1
+            : posterStyle
+              ? d.source.depth === 0
+                ? 4.2
+                : d.source.depth === 1
+                  ? 3.5
+                  : 2.8
+              : d.source.depth === 0
+                ? 3.2
+                : d.source.depth === 1
+                  ? 2.5
+                  : 2,
+        )
+        .attr("stroke-opacity", (d) =>
+          useRadial ? 0.92 : posterStyle ? 0.98 : d.source.depth === 0 ? 0.95 : 0.88,
+        )
+        .attr("stroke-linecap", "round")
+        .attr("stroke-linejoin", "round")
+        .attr("d", linkPaths);
+    }
 
     if (posterStyle) {
       const joints = g.append("g").attr("aria-hidden", "true");
