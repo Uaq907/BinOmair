@@ -551,14 +551,12 @@ const FamilyTree = forwardRef<FamilyTreeHandle, Props>(function FamilyTree(
         .join("path")
         .attr("class", "pipe-main")
         .attr("stroke", (family) => {
-          const keys = new Set(
-            family.map((lnk) => branchMap.get(lnk.target.data.id) ?? "center"),
-          );
-          if (keys.size === 1) {
-            const key = family[0] ? (branchMap.get(family[0].target.data.id) ?? "center") : "center";
-            return BRANCH_STYLES[key].link;
-          }
-          return THEME.gold;
+          const first = family[0];
+          const key: BranchKey = first
+            ? (branchMap.get(first.target.data.id) ?? "center")
+            : "center";
+          const mixed = family.some((lnk) => (branchMap.get(lnk.target.data.id) ?? "center") !== key);
+          return mixed ? THEME.gold : BRANCH_STYLES[key].link;
         })
         .attr("stroke-width", (family) => {
           const depth = family[0]?.source.depth ?? 0;
