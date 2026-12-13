@@ -20,7 +20,7 @@ import {
 } from "@/lib/branch-colors";
 import { applyCollapsed, computeBranchMap } from "@/lib/tree-ui";
 import { layoutDesignLabSeats } from "@/lib/design-lab/seat-tree-layout";
-import { designLabParentChildLink } from "@/lib/design-lab/links";
+import { familyBracket, partitionFatherLinks } from "@/lib/ornate-links";
 import { boundsFromDesignLayout } from "@/lib/design-lab/bounds";
 import { measureDesignSeat } from "@/lib/design-lab/metrics";
 import type { LayoutBounds } from "@/lib/layout-bounds";
@@ -256,18 +256,39 @@ const DesignLabTree = forwardRef<DesignLabTreeHandle, Props>(function DesignLabT
 
     const linkG = g.append("g").attr("fill", "none").attr("stroke-linecap", "round");
 
-    for (const l of layoutBundle.links) {
-      const branch = branchOf(l.source.id, l.source.data.data);
-      const sSize = measureDesignSeat(l.source.data, Math.max(0, l.source.depth - 1), layoutBundle.ctx, {
-        isTreeRoot: l.source.data.data.isTreeRoot,
-      });
-      const tSize = measureDesignSeat(l.target.data, Math.max(0, l.target.depth - 1), layoutBundle.ctx);
-      const d = designLabParentChildLink(
-        l.source,
-        l.target,
-        sSize,
-        tSize,
-        branch,
+    const seatFamilies = partitionFatherLinks(
+      layoutBundle.links,
+      (link) => link.source.id,
+      (link) => link.source.depth,
+      (link) => link.target.data.data.firstName ?? "",
+      (link) => link.target.x,
+    );
+    for (const family of seatFamilies) {
+      const source = family[0]?.source;
+      if (!source) continue;
+      const sourceSize = measureDesignSeat(
+        source.data,
+        Math.max(0, source.depth - 1),
+        layoutBundle.ctx,
+        { isTreeRoot: source.data.data.isTreeRoot },
+      );
+      const d = familyBracket(
+        source,
+        family.map((link) => {
+          const size = measureDesignSeat(
+            link.target.data,
+            Math.max(0, link.target.depth - 1),
+            layoutBundle.ctx,
+          );
+          return {
+            x: link.target.x,
+            y: link.target.y,
+            halfH: size.h / 2,
+            halfW: size.w / 2,
+          };
+        }),
+        source.data.data.isTreeRoot ? sourceSize.h * 0.42 : sourceSize.h / 2,
+        sourceSize.w / 2,
       );
       linkG
         .append("path")

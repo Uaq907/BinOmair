@@ -106,17 +106,19 @@ export function packPolarAngles(
   root: d3.HierarchyPointNode<D3TreeNode>,
   ctx?: LayoutMeasureContext,
 ): void {
-  const layers = new Map<number, d3.HierarchyPointNode<D3TreeNode>[]>();
+  const byParent = new Map<string, d3.HierarchyPointNode<D3TreeNode>[]>();
   root.each((n) => {
     const pt = n as d3.HierarchyPointNode<D3TreeNode>;
-    const hit = layers.get(pt.depth) ?? [];
-    hit.push(pt);
-    layers.set(pt.depth, hit);
+    if (!pt.parent || pt.depth < 1) return;
+    const list = byParent.get(pt.parent.data.id) ?? [];
+    list.push(pt);
+    byParent.set(pt.parent.data.id, list);
   });
 
-  for (const [depth, layer] of layers) {
-    if (depth < 2 || layer.length < 2) continue;
+  for (const layer of byParent.values()) {
+    if (layer.length < 2) continue;
     layer.sort((a, b) => a.x - b.x);
+    const depth = layer[0]?.depth ?? 2;
     for (let i = 1; i < layer.length; i++) {
       const prev = layer[i - 1]!;
       const cur = layer[i]!;
